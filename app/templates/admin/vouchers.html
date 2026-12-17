@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Ваучеры · Visum Center{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vouchers.css">{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
+{% block content %}
+<div class="vc">
+<header><div><a href="/admin">← Заказы</a><h1>Туристические ваучеры</h1></div><b>{{ 'Рабочий выпуск' if live else 'Учебный режим · PDF с водяным знаком' }}</b></header>
+{% if case %}
+<section class="card">
+<a href="/admin/cases/{{ case.id }}">Дело {{ case.id[:8] }} · {{ case.order_ref or 'один заявитель' }}</a>
+{% if voucher %}
+<h2>{{ voucher.number or 'Черновик' }}</h2>
+<p>{{ summary.city }} · {{ summary.name }} · {{ summary.address }}</p>
+<p>Основание — {{ reference }}</p>
+<a class="btn btn-ghost" target="_blank" rel="noopener" href="/admin/vouchers/{{ voucher.id }}/pdf">Открыть PDF</a>
+{% if voucher.state=='draft' and user.role=='admin' %}
+<form method="post" action="/admin/vouchers/{{ voucher.id }}/issue">{{ token() }}
+<label><input required type="checkbox" name="confirmed" value="true"> Проверены участники, даты, размещение, основание и предпросмотр. Подтверждаю выпуск.</label>
+<button class="btn">{{ 'Выпустить ваучер' if live else 'Создать учебный PDF' }}</button></form>{% endif %}
+{% if voucher.state=='draft' or user.role=='admin' %}
+<details><summary>Отменить документ</summary><form method="post" action="/admin/vouchers/{{ voucher.id }}/cancel">{{ token() }}<input required name="reason" placeholder="Причина отмены" maxlength="200"><button class="btn btn-danger">Подтвердить отмену</button></form></details>{% endif %}
+{% elif eligible %}
+<h2>Размещение и состав группы</h2>
+<form method="get"><input type="hidden" name="cid" value="{{ case.id }}"><label>Город <select name="city" required><option value="">Выберите город</option>{% for x in cities %}<option {{ 'selected' if city==x }}>{{ x }}</option>{% endfor %}</select></label><button class="btn btn-ghost">Показать гостиницы</button></form>
+{% if city %}
+<form method="post" action="/admin/vouchers/draft">{{ token() }}<input type="hidden" name="cid" value="{{ case.id }}">
+<label>Гостиница<select name="hotel_id" required><option value="">Выберите размещение</option>{% for h in hotels if h.active and h.city==city %}<option value="{{ h.id }}">{{ h.name }} · {{ h.address }}</option>{% endfor %}</select></label>
+{% for p in group %}<label><input type="checkbox" name="participants" value="{{ p.id }}" {% if p.id==case.id %}checked required{% endif %}> {{ p.answers.get('last_name_latin','—') }} {{ p.answers.get('first_name_latin','') }} · {{ p.answers.get('arrival_date','?') }} — {{ p.answers.get('departure_date','?') }} · {{ p.id[:8] }}</label>{% endfor %}
+<label>Основание размещения<input name="evidence" required maxlength="180" placeholder="Номер подтверждения или ссылка на договор в учётной системе"></label>
+<button class="btn">Подготовить черновик</button></form>
+{% endif %}{% else %}Для этой услуги выпуск недоступен.{% endif %}</section>
+{% else %}<p>Чтобы оформить ваучер, откройте туристическую анкету на обычную визу России в разделе заказов.</p>{% endif %}
+<section class="card"><h2>Справочник гостиниц</h2>
+<details><summary>Исторические подсказки из 466 маршрутов</summary><p>Это совпадения слов в одной строке, в том числе в поездках по нескольким городам. Проверьте город и адрес самостоятельно. Число обозначает количество подходящих строк.</p>
+{% for r in candidates %}<p><b>{{ r.city }} ({{ r.routes }})</b> · {{ r.names|join(', ') or 'уточнить по документам' }}</p>{% endfor %}</details>
+<form action="/admin/vouchers/hotels" method="post">{{ token() }}
+<div class="cols"><label>Город и регион<input name="city" required maxlength="80"></label><label>Название<input name="name" required maxlength="100"></label></div>
+<label>Проверенный адрес<input name="address" required maxlength="160"></label>
+{% if case %}<input type="hidden" name="cid" value="{{ case.id }}">{% endif %}<button class="btn btn-ghost">Добавить гостиницу</button></form>
+{% for h in hotels %}<form class="row" method="post" action="/admin/vouchers/hotels/{{ h.id }}/toggle">{{ token() }}<span>{{ h.city }} · {{ h.name }} · {{ h.address }}</span><button class="btn btn-sm btn-ghost">{{ 'В архив' if h.active else 'Вернуть' }}</button></form>{% endfor %}</section>
+<section class="card"><h2>Реестр по участникам</h2><p>Последние 100 записей</p>
+{% for v,c in registry %}<div class="row"><a href="/admin/vouchers?cid={{ c }}">{{ c[:8] }}</a><span>{{ v.number or v.id[:8] }}</span><b>{{ {'issued':'Выдан','draft':'Черновик','demo':'Образец','cancelled':'Отменён'}[v.state] }}</b></div>{% else %}Пока нет документов.{% endfor %}</section>
+</div>{% endblock %}

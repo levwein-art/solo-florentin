@@ -15,3 +15,5 @@ tzdata>=2024.1
 faster-whisper==1.2.1
 av==15.1.0  # av 16+ несовместим с faster-whisper 1.2.1 (metadata_errors)
 python-docx==1.2.0
+
+reportlab>=4.2,<5

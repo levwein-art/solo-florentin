@@ -106,6 +106,7 @@
     R("birth_country", /country of birth|birth country|geburtsland/),
     R("passport_country", /issuing country|country of issue|issuing state/),
     R("citizenship", /citizenship|nationality|staatsangeh/),
+    R("voucher_number", /tourist voucher (number|no)|voucher number|nummer des vouchers|номер туристического ваучера/),
     R("passport_number", /passport (no|number)|document number|reisepassnummer|passnummer/),
     R("passport_issue_date", /(date of )?issu(e|ance)( date)?|ausstellungsdatum/),
     R("passport_expiry_date", /expir|valid until|date of expiry|gültig bis/),

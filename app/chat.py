@@ -277,15 +277,29 @@ def case_rule_based(case: Case, text: str, lang: str) -> str:
     return head + " ".join(parts)
 
 
-def case_reply(case: Case, user_text: str, history: list[dict], lang: str) -> str:
+def case_reply(case: Case, user_text: str, history: list[dict], lang: str, voucher_status: str = "") -> str:
     """history: [{role: user|assistant, content}] — см. casechat.history_for_bot."""
     text = user_text.strip()[:2000]
     msgs = [dict(m) for m in history[-20:]]
     msgs.append({"role": "user", "content": text})
     if llm.configured():
-        answer = llm.complete(case_system_prompt(case, lang), msgs)
+        prompt = case_system_prompt(case, lang)
+        if voucher_status:
+            prompt += ("\nТуристический ваучер: " + voucher_status +
+                       ". Если вопрос о размещении, уточни город, даты и наличие подтверждения. "
+                       "Не обещай бронирование. Не выдавай ваучер. Направь в раздел ваучера в деле. "
+                       "Не запрашивай паспорт в чате. Групповой документ выдаёт офис.")
+        answer = llm.complete(prompt, msgs)
         if answer:
             return answer
+    if voucher_status and any(k in text.casefold() for k in ("ваучер", "voucher", "gutschein")):
+        if voucher_status == "issued":
+            return {"ru":"Ваучер выпущен. Проверьте раздел ваучера в деле. Групповой документ выдаёт офис.",
+                    "en":"The voucher has been issued. See your case. Group documents are available from the office.",
+                    "de":"Der Voucher wurde ausgestellt. Prüfen Sie Ihren Auftrag. Gruppendokumente erhalten Sie im Büro."}[lang]
+        return {"ru":"Ваучер пока не выпущен. Уточните город, даты и наличие подтверждения размещения.",
+                "en":"No voucher has been issued yet. Please confirm the city, dates and whether you have accommodation confirmation.",
+                "de":"Noch kein Voucher ausgestellt. Bitte nennen Sie Ort, Reisedaten und ob eine Unterkunftsbestätigung vorliegt."}[lang]
     return case_rule_based(case, text, lang)
 
 

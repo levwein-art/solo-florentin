@@ -6,6 +6,8 @@
   <span class="badge badge-{{ case.status }}">{{ t('status_' ~ case.status) }}</span>
 </div>
 
+{% if case.service_key == 'ru-consular-visa' and case.answers.get('purpose') == 'tourist' %}
+<p><a href="/cases/{{ case.id }}/voucher">{{ {'de':'Touristischer Voucher und Unterkunft','ru':'Туристический ваучер и размещение','en':'Travel voucher and accommodation'}[lang] }}</a></p>{% endif %}
 <p class="case-meta">
   {% if case.order_ref %}{{ t('case_order') }} <code>{{ case.order_ref }}</code> · {% endif %}
   {% if case.option_key and opt %}{{ t('case_option') }}: {{ option_label(opt, lang) }} · {% endif %}

@@ -228,7 +228,13 @@ async def case_chat(case_id: str, request: Request, user: User = Depends(require
         history = casechat.history_for_bot(case)
         # отвечаем на языке сообщения клиента; без букв — на языке сайта
         lang = chat.detect_lang(text) if any(c.isalpha() for c in text) else current_lang(request)
-        reply = chat.case_reply(case, text, history, lang)
+        if case.service_key == "ru-consular-visa" and case.answers.get("purpose") == "tourist":
+            from .vouchers import active
+            voucher = active(db, case.id)
+            status = "issued" if voucher and voucher.state == "issued" else "not_issued"
+            reply = chat.case_reply(case, text, history, lang, voucher_status=status)
+        else:
+            reply = chat.case_reply(case, text, history, lang)
         casechat.post(db, case, "user", text)
         casechat.post(db, case, "assistant", reply)
     else:

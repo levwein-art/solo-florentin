@@ -4,6 +4,7 @@
 Капчу, оплату и кнопку «Отправить» делает сотрудник. Доступ — по личному ключу сотрудника (Bearer),
 ключ хранится в базе только как SHA-256, его можно отозвать. Каждое обращение пишется в журнал.
 """
+from .vouchers import individual
 import hashlib
 import io
 import secrets
@@ -143,6 +144,12 @@ def ext_case(case_id: str, staff: User = Depends(ext_staff), db: Session = Depen
     docs = [{"id": d.id, "kind": d.kind, "label": labels.get(d.kind, d.kind), "name": d.original_name,
              "content_type": d.content_type, "review": d.review}
             for d in case.documents if d.kind != DELIVERABLE_KIND and d.review != "rejected"]
+    voucher = individual(db, case)
+    if voucher:
+        answers["voucher_number"] = voucher.number
+        docs.append({"id": "voucher-" + voucher.id, "kind": "tourist_voucher",
+                     "label": "Туристический ваучер", "name": voucher.number + ".pdf",
+                     "content_type": "application/pdf", "review": "accepted"})
     g = submission.guide(svc)
     audit(db, "ext_case_opened", user_id=staff.id, case_id=case.id)
     return {"id": case.id, "short": case.id[:8], "service_key": case.service_key, "service": loc(svc["title"], "ru"),
@@ -155,6 +162,13 @@ def ext_case(case_id: str, staff: User = Depends(ext_staff), db: Session = Depen
 @router.get("/api/ext/cases/{case_id}/documents/{doc_id}")
 def ext_document(case_id: str, doc_id: str, staff: User = Depends(ext_staff), db: Session = Depends(get_db)):
     case = _ext_case(db, case_id)
+    if doc_id.startswith("voucher-"):
+        voucher = individual(db, case)
+        if not voucher or doc_id != "voucher-" + voucher.id:
+            raise HTTPException(404, "not_found")
+        data = files._fernet().decrypt(voucher.encrypted_pdf.encode())
+        audit(db, "voucher_ext_read", staff.id, case.id, voucher.id)
+        return Response(data, media_type="application/pdf", headers={"Cache-Control": "no-store"})
     doc = next((d for d in case.documents if d.id == doc_id), None)
     if doc is None:
         raise HTTPException(404, "not_found")

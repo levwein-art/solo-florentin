@@ -243,3 +243,31 @@ class ExtToken(Base):
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     user: Mapped["User"] = relationship()
+
+class VoucherHotel(Base):
+    __tablename__ = "voucher_hotels"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    city: Mapped[str] = mapped_column(String(80))
+    name: Mapped[str] = mapped_column(String(100))
+    address: Mapped[str] = mapped_column(String(160))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Voucher(Base):
+    __tablename__ = "vouchers"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    hotel_id: Mapped[str] = mapped_column(ForeignKey("voucher_hotels.id"))
+    state: Mapped[str] = mapped_column(String(16), default="draft")
+    digest: Mapped[str] = mapped_column(String(64))
+    evidence: Mapped[str] = mapped_column(Text)
+    number: Mapped[str | None] = mapped_column(String(64), unique=True)
+    encrypted_pdf: Mapped[str | None] = mapped_column(Text)
+    reason: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class VoucherMember(Base):
+    __tablename__ = "voucher_members"
+    voucher_id: Mapped[str] = mapped_column(ForeignKey("vouchers.id"), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey("cases.id"), primary_key=True)
+    active_case: Mapped[str | None] = mapped_column(String(32), unique=True)

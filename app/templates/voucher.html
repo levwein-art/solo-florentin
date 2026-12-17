@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+{% set ru=lang=='ru' %}{% set de=lang=='de' %}
+<section class="card"><a href="/cases/{{ case.id }}">← {{ 'К делу' if ru else 'Zum Auftrag' if de else 'Back to case' }}</a>
+<h1>{{ 'Туристический ваучер' if ru else 'Touristischer Voucher' if de else 'Travel voucher' }}</h1>
+{% if ready %}<a class="btn" href="?pdf=true">PDF ↓</a>
+{% else %}<p>{{ 'Индивидуальный PDF пока недоступен. Уточнить размещение или получить групповой документ можно в чате дела.' if ru else 'Ein persönliches PDF ist noch nicht verfügbar. Fragen zur Unterkunft oder zum Gruppenvoucher klären wir im Auftragschat.' if de else 'An individual PDF is not available yet. Ask about accommodation or a group voucher in your case chat.' }}</p>{% endif %}</section>
+{% endblock %}

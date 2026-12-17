@@ -84,6 +84,8 @@ async def http_error(request: Request, exc: StarletteHTTPException):
 
 
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+from .vouchers import router as voucher_router
+app.include_router(voucher_router)
 app.include_router(public_router)
 app.include_router(catalog_router)
 app.include_router(auth_router)

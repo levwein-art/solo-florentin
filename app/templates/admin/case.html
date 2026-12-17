@@ -9,6 +9,8 @@
   <span class="badge badge-{{ case.status }}">{{ t('status_' ~ case.status) }}</span>
 </div>
 
+{% if case.service_key == 'ru-consular-visa' and case.answers.get('purpose') == 'tourist' %}
+<p><a class="btn btn-ghost" href="/admin/vouchers?cid={{ case.id }}">Voucher · {{ 'Оформить ваучер' if lang=='ru' else 'Tourist voucher' }}</a></p>{% endif %}
 <div class="case-layout">
   <div class="case-main">
     <section class="card">
