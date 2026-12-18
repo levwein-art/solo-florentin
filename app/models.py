@@ -282,3 +282,20 @@ class VoucherMember(Base):
     voucher_id: Mapped[str] = mapped_column(ForeignKey("vouchers.id"), primary_key=True)
     case_id: Mapped[str] = mapped_column(ForeignKey("cases.id"), primary_key=True)
     active_case: Mapped[str | None] = mapped_column(String(32), unique=True)
+
+
+class StaffTask(Base):
+    """Шаг, который может сделать только человек: капча, вход, оплата, финальное «Отправить» на портале.
+    Создаётся расширением (или будущей серверной автоматизацией), показывается в панели и уходит уведомлением."""
+    __tablename__ = "staff_tasks"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    case_id: Mapped[str] = mapped_column(ForeignKey("cases.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    url: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    note: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    done_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    case: Mapped["Case"] = relationship()

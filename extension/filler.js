@@ -309,8 +309,16 @@
       mark(el, ok); if (ok) { filled++; usedKeys.add(key); } else unknown++;
     }
     panel(payload, v, filled, unknown);
-    return { filled, unknown };
+    return { filled, unknown, captcha: hasCaptcha() };
   };
+
+  // ---------- капча на странице: её проходит только человек ----------
+  function hasCaptcha() {
+    if (document.querySelector('iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="turnstile"], .g-recaptcha, .h-captcha, .cf-turnstile')) return true;
+    const nodes = Array.from(document.querySelectorAll("input, img"));
+    return nodes.some((el) => visible(el) && /captcha|капч|картинк/i.test([el.name, el.id, el.alt, el.src, labelOf(el)].join(" ")));
+  }
+  window.__vcHasCaptcha = hasCaptcha;
 
   // ---------- файлы: фото и скан в поле загрузки ----------
   window.__vcAttach = function (p) {

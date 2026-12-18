@@ -8,11 +8,11 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import casechat, config, catalog, docgen, files, finplan, insurance, security, submission, tracking
+from . import casechat, config, catalog, docgen, files, finplan, insurance, security, submission, tasks, tracking
 from .db import SessionLocal, get_db
 from .models import (
     CHAT_KIND, DELIVERABLE_KIND, EDITABLE_STATUSES, InsuranceClick, OPERATOR_STATUSES, QUEUE_STATUSES, ROLES, STAFF_ROLES, STATUSES,
-    AuditLog, Case, CaseNote, Document, User,
+    AuditLog, Case, CaseNote, Document, StaffTask, User,
 )
 from .routes_auth import EMAIL_RE
 from .web import audit, csrf_guard, flash, render, require_admin, require_staff
@@ -90,6 +90,7 @@ def dashboard(
                  if submission.followup_due(c)]
     return render(
         request, "admin/dashboard.html", user=staff, cases=cases, total=total, page=page, followups=followups,
+        open_tasks=tasks.open_tasks(db), task_kinds=tasks.KINDS,
         pages=max(1, -(-total // PAGE_SIZE)), counts=counts, mine_open=mine_open, unassigned=unassigned,
         f={"status": status, "service": service, "who": who, "q": q},
         statuses=STATUSES, services=catalog.CATALOG,
@@ -188,6 +189,18 @@ def track(
     db.commit()
     flash(request, "adm_status_saved")
     return back
+
+
+@router.post("/tasks/{task_id}/done", dependencies=[Depends(csrf_guard)])
+def task_done(task_id: str, request: Request, staff: User = Depends(require_staff), db: Session = Depends(get_db)):
+    task = db.get(StaffTask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="not found")
+    if task.done_at is None:
+        tasks.finish(task, staff.id)
+        db.commit()
+        audit(db, "staff_task_done", user_id=staff.id, case_id=task.case_id, detail=task.kind)
+    return RedirectResponse("/admin#tasks", status_code=303)
 
 
 @router.post("/cases/{case_id}/assign", dependencies=[Depends(csrf_guard)])

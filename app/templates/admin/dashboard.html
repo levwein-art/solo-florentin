@@ -13,6 +13,17 @@
   <a class="kpi" href="/admin?status=submitted"><b>{{ counts.get('submitted', 0) }}</b><span>{{ t('adm_kpi_submitted') }}</span></a>
 </div>
 
+{% if open_tasks %}
+<section class="card tasks" id="tasks">
+  <h2>Требуется ваше действие ({{ open_tasks|length }})</h2>
+  <ul>{% for tk in open_tasks %}<li>
+    <b>{{ task_kinds[tk.kind] }}</b> · <a href="/admin/cases/{{ tk.case_id }}"><code>{{ tk.case_id[:8] }}</code> {{ loc(services[tk.case.service_key].title) if tk.case.service_key in services else tk.case.service_key }}</a>
+    {% if tk.note %}· {{ tk.note }}{% endif %} · <small>{{ fmt_dt(tk.created_at) }}</small>
+    {% if tk.url %}· <a href="{{ tk.url }}" target="_blank" rel="noopener noreferrer">Открыть страницу портала ↗</a>{% endif %}
+    <form method="post" action="/admin/tasks/{{ tk.id }}/done" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-sm" type="submit">Готово</button></form>
+  </li>{% endfor %}</ul>
+</section>
+{% endif %}
 {% if followups %}
 <section class="card followups">
   <h2>{{ t('adm_followups') }}</h2>

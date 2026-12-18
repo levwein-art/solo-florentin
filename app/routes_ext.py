@@ -11,12 +11,12 @@ import secrets
 import zipfile
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import BackgroundTasks, APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import catalog, config, files, security, submission
+from . import catalog, config, files, security, submission, tasks
 from .catalog import active, loc
 from .db import get_db
 from .models import DELIVERABLE_KIND, Case, ExtToken, User
@@ -175,3 +175,24 @@ def ext_document(case_id: str, doc_id: str, staff: User = Depends(ext_staff), db
     data = files.read_decrypted(case.id, doc.stored_name)
     audit(db, "ext_document_read", user_id=staff.id, case_id=case.id)
     return Response(data, media_type=doc.content_type or "application/octet-stream", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/ext/cases/{case_id}/tasks")
+async def ext_task(case_id: str, request: Request, background: BackgroundTasks,
+                   staff: User = Depends(ext_staff), db: Session = Depends(get_db)):
+    """Расширение сообщает, что на портале нужен человек (капча, вход, оплата, «Отправить»)."""
+    case = _ext_case(db, case_id)
+    try:
+        body = await request.json()
+    except ValueError:
+        raise HTTPException(422, "bad_json")
+    kind = str(body.get("kind", "")) if isinstance(body, dict) else ""
+    if kind not in tasks.KINDS:
+        raise HTTPException(422, "bad_kind")
+    task, fresh = tasks.create(db, case, kind, url=str(body.get("url", "")), note=str(body.get("note", "")), by=staff.id)
+    db.commit()
+    audit(db, "ext_task_" + kind, user_id=staff.id, case_id=case.id, detail=task.id)
+    if fresh:
+        db.refresh(task)
+        background.add_task(tasks.notify_staff, task)
+    return {"id": task.id, "new": fresh}

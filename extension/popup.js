@@ -88,7 +88,28 @@ $("fill").onclick = async () => {
     const r = res.result || {};
     $("result").textContent = "Заполнено полей: " + (r.filled || 0) + ". Не распознано на странице: " + (r.unknown || 0) +
       ". Проверьте подсвеченные поля и данные в панели справа внизу.";
+    if (r.captcha) {
+      await task("captcha", "");
+      $("result").textContent += " На странице капча: задача «Пройдите капчу» отправлена сотрудникам.";
+    }
   } catch (e) { err(e.message); $("result").textContent = ""; }
+};
+
+async function task(kind, note) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const r = await fetch(cfg.site.replace(/\/$/, "") + "/api/ext/cases/" + current.id + "/tasks", {
+    method: "POST", credentials: "omit",
+    headers: { Authorization: "Bearer " + cfg.token, "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, note, url: tab && /^https:/.test(tab.url || "") ? tab.url : "" }),
+  });
+  if (!r.ok) throw new Error("Сайт ответил " + r.status);
+  return r.json();
+}
+
+$("ready").onclick = async () => {
+  err("");
+  try { await task("ready", ""); $("result").textContent = "Сотрудники получили задачу «Проверьте и нажмите Отправить»."; }
+  catch (e) { err(e.message); }
 };
 
 async function attach(doc, btn) {

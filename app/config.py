@@ -35,6 +35,11 @@ WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
 WHATSAPP_APP_SECRET = os.getenv("WHATSAPP_APP_SECRET", "")
 WHATSAPP_VERIFY_TOKEN = os.getenv("WHATSAPP_VERIFY_TOKEN", "")
 WHATSAPP_GRAPH_VERSION = os.getenv("WHATSAPP_GRAPH_VERSION", "v23.0")
+# Уведомления сотрудникам «нужна капча» / «готово к отправке» (app/tasks.py). Telegram надёжнее:
+# WhatsApp доставляет свободный текст только в течение 24 часов после сообщения сотрудника на номер бизнеса.
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+STAFF_TELEGRAM_CHAT_IDS = [x.strip() for x in os.getenv("STAFF_TELEGRAM_CHAT_IDS", "").split(",") if x.strip()]
+STAFF_ALERT_WHATSAPP = [x.strip().replace("+", "") for x in os.getenv("STAFF_ALERT_WHATSAPP", "").split(",") if x.strip()]
 # Анонимные диалоги с сайта храним ограниченное время (DSGVO).
 CHAT_RETENTION_DAYS = int(os.getenv("CHAT_RETENTION_DAYS", "30"))
 # Голосовые сообщения: local — faster-whisper на нашем сервере, openai — API, off — выключено
