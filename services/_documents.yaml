@@ -11,3 +11,13 @@ groups:
         service: financial-plan
         details: {ru: "Рентабельность на 3 года + ликвидность на 12 месяцев", de: "Rentabilität 3 Jahre + Liquidität 12 Monate", en: "Profitability 3 years + liquidity 12 months"}
         options: [{key: standard, days: 3, unit: workdays, price: 290}, {key: express, days: 1, unit: workdays, price: 390}]
+  - key: it
+    name: {ru: "Разработка программ и IT", de: "Softwareentwicklung und IT", en: "Software development and IT"}
+    items:
+      - code: TS
+        service: tech-spec
+        details: {ru: "ТЗ (Lastenheft) по анкете с подсказками · DE, EN или RU", de: "Lastenheft per geführtem Fragebogen · DE, EN oder RU", en: "Specification via guided questionnaire · DE, EN or RU"}
+        options: [{key: standard, days: 5, unit: workdays, price: 390}, {key: express, days: 2, unit: workdays, price: 590}]
+      - code: DEV
+        service: dev-request
+        details: {ru: "Сайты, приложения, чат-боты, автоматизация, техподдержка · оценка бесплатно", de: "Websites, Apps, Chatbots, Automatisierung, Support · Schätzung kostenlos", en: "Websites, apps, chatbots, automation, support · free estimate"}

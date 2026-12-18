@@ -92,7 +92,10 @@ DEFAULT_STEPS = {
 def load_catalog() -> tuple[dict[str, dict], list[dict], list[dict]]:
     """Вернуть (все заказываемые услуги по ключу, страны с продуктами, группы консульских услуг)."""
     catalog: dict[str, dict] = {}
-    forms = {**(_load_yaml("_form_blocks.yaml") or {}), **(_load_yaml("_forms.yaml") or {})}
+    # общие блоки анкет: _form_blocks.yaml, _forms.yaml и тематические _forms_*.yaml (например, _forms_it.yaml)
+    forms: dict = {}
+    for path in sorted(config.SERVICES_DIR.glob("_form*.yaml")):
+        forms.update(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
     for name, form in forms.items():
         form["fields"] = expand_fields(form.get("fields", []), forms, f"_forms.yaml:{name}")
     for path in sorted(config.SERVICES_DIR.glob("*.yaml")):
@@ -237,8 +240,9 @@ def catalog_digest(lang: str) -> str:
         lines.append(insurance_digest(lang))
     for g in DOCUMENT_GROUPS:
         for it in g["items"]:
-            variants = ", ".join(f"{option_label(o, lang)} — {o['price']} €" for o in it.get("options", []))
-            lines.append(f"- {loc(g['name'], lang)}: {loc(it['title'], lang)} ({loc(it.get('details', ''), lang)}); {variants}; /documents")
+            variants = (", ".join(f"{option_label(o, lang)} — {o['price']} €" for o in it["options"]) if it.get("options")
+                        else {"ru": "оценка бесплатно", "en": "free estimate"}.get(lang, "Schätzung kostenlos"))
+            lines.append(f"- {loc(g['name'], lang)}: {loc(it['title'], lang)} ({loc(it.get('details', ''), lang)}); {variants}; /order/{it['key']}")
     return "\n".join(lines)
 
 

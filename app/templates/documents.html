@@ -23,6 +23,11 @@
       <div class="option-price">{{ o.price }} €</div>
       <a class="btn" href="/order/{{ p.key }}?option={{ o.key }}">{{ t('docs_order') }}</a>
     </div>
+    {% else %}
+    <div class="option">
+      <div><small>{{ t('docs_free_hint') }}</small><b>{{ t('docs_free') }}</b></div>
+      <a class="btn" href="/order/{{ p.key }}">{{ t('docs_request') }}</a>
+    </div>
     {% endfor %}
   </div>
   <details>

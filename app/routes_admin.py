@@ -123,7 +123,7 @@ def case_detail(case_id: str, request: Request, staff: User = Depends(require_st
         sub_fields=submission.portal_fields(svc, case.answers or {}),
         sub_default_decision=submission.default_decision(svc), today=date.today().isoformat(),
         is_doc=docgen.is_document_service(svc), deliverables=[d for d in case.documents if d.kind == DELIVERABLE_KIND],
-        fin=finplan.compute(case.answers or {}) if docgen.is_document_service(svc) else None, finplan=finplan,
+        fin=finplan.compute(case.answers or {}) if docgen.uses_finplan(svc) else None, finplan=finplan,
         track=tracking.steps(case, "ru"), track_result=(case.tracking or {}).get("result"),
         order_size=len(tracking.order_cases(db, case)),
     )

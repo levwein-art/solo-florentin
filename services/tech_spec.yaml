@@ -1,0 +1,33 @@
+key: tech-spec
+kind: document
+title:
+  ru: Техническое задание на разработку
+  de: Lastenheft für Softwareentwicklung
+  en: Software requirements specification
+summary:
+  ru: Понятное ТЗ для сайта, приложения, чат-бота или автоматизации. Вы отвечаете на вопросы с подсказками и примерами, мы составляем документ, который можно отдать любому разработчику для оценки и договора.
+  de: Ein verständliches Lastenheft für Website, App, Chatbot oder Automatisierung. Sie beantworten Fragen mit Hinweisen und Beispielen, wir erstellen ein Dokument, das Sie jedem Entwickler für Angebot und Vertrag geben können.
+  en: A clear specification for a website, app, chatbot or automation. You answer questions with hints and examples, we write a document you can give to any developer for a quote and a contract.
+notes_internal: >
+  Черновик ТЗ пишет ИИ строго по анкете (пробелы — [ОТКРЫТО: …]), сотрудник уточняет у клиента и выдаёт DOCX.
+  Оценку стоимости разработки в ТЗ не пишем — это отдельное предложение.
+fields:
+  - key: plan_language
+    type: select
+    required: true
+    label: {ru: "Язык документа", de: "Sprache des Dokuments", en: "Language of the document"}
+    help: {ru: "Для немецкого подрядчика лучше немецкий или английский.", de: "Für deutsche Dienstleister am besten Deutsch oder Englisch.", en: "For a German contractor, German or English is best."}
+    choices:
+      - {value: de, label: {ru: "Немецкий", de: "Deutsch", en: "German"}}
+      - {value: en, label: {ru: "Английский", de: "Englisch", en: "English"}}
+      - {value: ru, label: {ru: "Русский", de: "Russisch", en: "Russian"}}
+  - {use: tech_spec}
+documents:
+  - kind: extra
+    required: false
+    label: {ru: "Наброски, скриншоты, старые ТЗ, выгрузки, документы", de: "Skizzen, Screenshots, alte Lastenhefte, Exporte, Unterlagen", en: "Sketches, screenshots, old specs, exports, documents"}
+steps:
+  - {ru: "Ответьте на вопросы анкеты: к каждому есть подсказка и пример", de: "Fragebogen beantworten: zu jeder Frage gibt es Hinweis und Beispiel", en: "Answer the questionnaire: every question has a hint and an example"}
+  - {ru: "Мы составляем ТЗ и отмечаем, что нужно уточнить", de: "Wir erstellen das Lastenheft und markieren offene Punkte", en: "We write the specification and mark open points"}
+  - {ru: "Сотрудник уточняет детали в чате дела", de: "Ein Mitarbeiter klärt Details im Chat", en: "Our staff clarify details in the case chat"}
+  - {ru: "Готовый DOCX в вашем кабинете", de: "Fertiges DOCX in Ihrem Bereich", en: "Finished DOCX in your area"}
