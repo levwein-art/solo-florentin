@@ -332,6 +332,8 @@ def staff_update(
     if role not in ROLES:
         flash(request, "err_generic", "err")
         return RedirectResponse("/admin/staff", status_code=303)
+    if person.role != role or person.is_active != bool(active):
+        person.session_version = (person.session_version or 0) + 1  # новые права — только после нового входа
     person.role = role
     person.is_active = bool(active)
     if role == "client" or not person.is_active:

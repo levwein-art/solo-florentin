@@ -54,6 +54,7 @@ EN = {
     "account_title": "Account", "account_delete_title": "Delete account and all data",
     "account_delete_text": "Your cases, documents and chat history will be deleted permanently. Enter your password to confirm.",
     "account_delete_btn": "Delete permanently", "account_delete_bad": "Wrong password.",
+    "account_sessions_title": "Devices", "account_sessions_text": "If you signed in on someone else's computer or lost your phone, end all other sessions.", "account_sessions_btn": "Sign out on all other devices",
     "footer_impressum": "Legal notice", "footer_privacy": "Privacy policy",
     "legal_todo": "This page is not filled in yet: the legal text must be added before launch.",
     "not_found": "Page not found", "back": "Back",

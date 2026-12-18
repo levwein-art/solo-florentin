@@ -41,6 +41,9 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # Версия сессий: +1 выкидывает человека со всех устройств (смена роли, отключение, «выйти везде»,
+    # позже смена пароля и 2FA). Номер лежит в подписанной cookie и сверяется при каждом запросе.
+    session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     cases: Mapped[list["Case"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", foreign_keys="Case.user_id"

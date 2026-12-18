@@ -9,7 +9,7 @@ import hashlib
 import io
 import secrets
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import BackgroundTasks, APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
@@ -89,6 +89,9 @@ def ext_staff(request: Request, db: Session = Depends(get_db)) -> User:
     t = db.scalar(select(ExtToken).options(selectinload(ExtToken.user)).where(ExtToken.token_hash == _hash(token)))
     if t is None or t.revoked or not t.user.is_active or not t.user.is_staff:
         raise HTTPException(401, "bad_token")
+    created = t.created_at if t.created_at.tzinfo else t.created_at.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) - created > timedelta(days=config.EXT_TOKEN_DAYS):
+        raise HTTPException(401, "token_expired")
     t.last_used_at = datetime.now(timezone.utc)
     db.commit()
     return t.user

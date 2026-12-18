@@ -62,6 +62,10 @@ PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
 SESSION_DAYS = int(os.getenv("SESSION_DAYS", "7"))
 COOKIE_SECURE = IS_PROD
+# Сотрудник видит паспорта всех клиентов: его сессия заканчивается после простоя (минуты)
+STAFF_IDLE_MINUTES = int(os.getenv("STAFF_IDLE_MINUTES", "240"))
+# Ключ расширения перестаёт работать через столько дней; сотрудник создаёт новый в админке
+EXT_TOKEN_DAYS = int(os.getenv("EXT_TOKEN_DAYS", "90"))
 
 # IP-телефония (у офиса Webex Calling, см. docs/TELEPHONY.md). off — модуль выключен, вебхук отвечает 404.
 TELEPHONY_PROVIDER = os.getenv("TELEPHONY_PROVIDER", "off").strip().lower()

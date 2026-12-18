@@ -1,4 +1,5 @@
 import re
+import time
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -27,6 +28,9 @@ def _login_session(request: Request, user: User) -> None:
     chat_id = request.session.get("chat_id")  # переписку в виджете до входа переносим в аккаунт
     request.session.clear()  # защита от фиксации сессии
     request.session["uid"] = user.id
+    request.session["sv"] = user.session_version or 0
+    if user.is_staff:
+        request.session["seen"] = int(time.time())
     request.session["lang"] = lang
     if chat_id:
         request.session["chat_id"] = chat_id
@@ -92,15 +96,38 @@ def login(
     db: Session = Depends(get_db),
 ):
     email = email.strip().lower()
-    if not security.login_limiter.allow(f"{client_ip(request)}|{email}"):
+    ip = client_ip(request)
+    if not security.login_ip_limiter.allow(ip) or not security.login_limiter.allow(f"{ip}|{email}"):
         return render(request, "login.html", status_code=429, error="err_rate", next=safe_next(next) or "")
     user = db.scalar(select(User).where(User.email == email))
     if not security.verify_password(password[:200], user.password_hash if user else None) or not user or not user.is_active:
+        if user is not None:
+            # видно в журнале: подбор пароля к конкретному аккаунту (сам адрес в журнал не пишем)
+            audit(db, "login_failed", user_id=user.id)
         return render(request, "login.html", status_code=401, error="err_login", email=email, next=safe_next(next) or "")
+    if needs_second_factor(user):
+        # Точка подключения 2FA (см. docs/SECURITY.md): здесь будет шаг ввода кода, а не вход сразу
+        raise NotImplementedError("2FA step is not implemented yet")
     audit(db, "login", user_id=user.id)
     _login_session(request, user)
     target = home_for(user) if user.is_staff else (safe_next(next) or "/cabinet")
     return RedirectResponse(target, status_code=303)
+
+
+def needs_second_factor(user: User) -> bool:
+    """Нужен ли второй фактор после верного пароля. Пока 2FA нет — всегда False.
+    План: сначала обязательна для сотрудников (user.is_staff), затем по желанию для клиентов."""
+    return False
+
+
+@router.post("/account/logout-all", dependencies=[Depends(csrf_guard)])
+def logout_all(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    """Выйти на всех устройствах: старые cookie перестают действовать."""
+    user.session_version = (user.session_version or 0) + 1
+    db.commit()
+    audit(db, "logout_all", user_id=user.id)
+    _login_session(request, user)  # текущее устройство остаётся в системе с новой версией
+    return RedirectResponse("/account", status_code=303)
 
 
 @router.post("/logout", dependencies=[Depends(csrf_guard)])
