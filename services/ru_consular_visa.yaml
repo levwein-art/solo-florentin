@@ -26,6 +26,8 @@ fields:
   - {use: passport}
   - {use: contact}
   - {use: marital}
+  - {use: parents}
+  - {use: relatives_ru}
   - {use: employment}
   - key: purpose
     section: {ru: "Поездка в Россию", de: "Reise nach Russland", en: "Trip to Russia"}

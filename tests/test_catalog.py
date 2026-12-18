@@ -121,3 +121,23 @@ def test_english_catalog_has_titles(make_session):
     assert "30-day e-tourist visa" in c.get("/visa/india").text
     assert "Egypt" in c.get("/prices").text
     assert "Apostille für russische" in c.get("/consular?lang=de").text
+
+
+def test_ru_consular_asks_for_family():
+    """Анкета visa.kdmid.ru: родители, супруг(а) с датой рождения и дети, супруг и дети только по условию."""
+    svc = catalog.get_service("ru-consular-visa")
+    keys = [f["key"] for f in svc["fields"]]
+    for k in ("father_name", "mother_name", "father_birth_date", "mother_birth_date",
+              "spouse_name", "spouse_birth_date", "has_children", "children_details"):
+        assert k in keys, k
+    assert keys.index("marital_status") < keys.index("spouse_birth_date")
+    single = {"marital_status": "single", "has_children": "no"}
+    _, errors = catalog.validate_answers(svc, single, "ru")
+    assert "spouse_birth_date" not in errors and "children_details" not in errors
+    assert errors.get("father_name") == "required" and "father_birth_date" not in errors
+    married = {"marital_status": "married", "has_children": "yes", "spouse_birth_date": "1980-13-01"}
+    _, errors = catalog.validate_answers(svc, married, "ru")
+    assert errors["spouse_birth_date"] == "bad_date"
+    assert errors["children_details"] == "required" and errors["spouse_travels_with"] == "required"
+    # электронная виза эти вопросы не задаёт
+    assert "father_name" not in [f["key"] for f in catalog.get_service("ru-evisa")["fields"]]
