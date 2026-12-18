@@ -63,6 +63,18 @@ MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
 SESSION_DAYS = int(os.getenv("SESSION_DAYS", "7"))
 COOKIE_SECURE = IS_PROD
 
+# IP-телефония (у офиса Webex Calling, см. docs/TELEPHONY.md). off — модуль выключен, вебхук отвечает 404.
+TELEPHONY_PROVIDER = os.getenv("TELEPHONY_PROVIDER", "off").strip().lower()
+# 1 — разрешены исходящие вызовы API провайдера (набор номера, перевод). По умолчанию тестовый режим: только лог.
+TELEPHONY_LIVE = os.getenv("VC_TELEPHONY_LIVE", "0") == "1"
+WEBEX_API_BASE = os.getenv("WEBEX_API_BASE", "https://webexapis.com/v1").rstrip("/")
+WEBEX_ACCESS_TOKEN = os.getenv("WEBEX_ACCESS_TOKEN", "").strip()  # токен Service App из Control Hub
+WEBEX_WEBHOOK_SECRET = os.getenv("WEBEX_WEBHOOK_SECRET", "").strip()
+# Линии, звонок на которые всегда срочный (сразу уведомление сотруднику). По умолчанию экспресс-хотлайн.
+TELEPHONY_URGENT_LINES = [x.strip() for x in os.getenv("TELEPHONY_URGENT_LINES", "+491623555000").split(",") if x.strip()]
+# Webex personId/номер сотрудника, которому переводим срочный звонок из автоматики (пусто — только уведомление)
+TELEPHONY_ESCALATE_TO = os.getenv("TELEPHONY_ESCALATE_TO", "").strip()
+
 # Данные офиса — с действующего сайта visumcenter.de
 OFFICE = {
     "name": "Visumcenter Frankfurt",

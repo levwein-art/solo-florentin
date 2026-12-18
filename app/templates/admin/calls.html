@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Звонки · Visumcenter{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
+{% block content %}
+<p><a href="/admin">← Заказы</a></p>
+<h1>Звонки</h1>
+<p>{% if not enabled %}Телефония не подключена (TELEPHONY_PROVIDER=off).{% elif live %}Webex Calling · рабочий режим{% else %}Webex Calling · тестовый режим: набор номера из панели не выполняется{% endif %}</p>
+
+<section class="card" id="callbacks">
+  <h2>Перезвонить ({{ callbacks|length }})</h2>
+  {% if callbacks %}<ul>{% for c in callbacks %}<li>
+    {% if c.urgent %}<b>🚨 срочно</b> · {% endif %}
+    <a href="tel:{{ c.remote_number }}">{{ c.remote_number or 'номер скрыт' }}</a>{% if c.remote_name %} · {{ c.remote_name }}{% endif %}
+    · <small>{{ fmt_dt(c.started_at) }}</small>
+    {% if c.remote_number %}<form method="post" action="/admin/calls/{{ c.id }}/dial" class="inline">{{ token() }}<button class="btn btn-sm" type="submit">Набрать через Webex</button></form>{% endif %}
+    <form method="post" action="/admin/calls/{{ c.id }}/done" class="inline">{{ token() }}<button class="btn btn-sm" type="submit">Перезвонили</button></form>
+  </li>{% endfor %}</ul>{% else %}<p>Нет пропущенных звонков.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Последние звонки</h2>
+  <table><thead><tr><th>Время</th><th></th><th>Номер</th><th>Статус</th></tr></thead><tbody>
+  {% for c in recent %}<tr>
+    <td>{{ fmt_dt(c.started_at) }}</td><td>{{ '↙' if c.direction == 'in' else '↗' }}{% if c.urgent %} 🚨{% endif %}</td>
+    <td>{{ c.remote_number or 'скрыт' }}{% if c.remote_name %} · {{ c.remote_name }}{% endif %}</td>
+    <td>{% if c.missed %}пропущен{% if c.callback_done_at %}, перезвонили{% endif %}{% elif c.answered_at %}принят{% else %}{{ c.state }}{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

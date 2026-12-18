@@ -94,3 +94,5 @@ app.include_router(chat_router)
 app.include_router(inbox_router)
 app.include_router(ext_router)
 app.include_router(admin_router)
+from .routes_telephony import router as telephony_router
+app.include_router(telephony_router)
