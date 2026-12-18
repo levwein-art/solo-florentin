@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Подключения · Visumcenter{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
+{% block content %}
+<h1>Подключения</h1>
+<p>Ключи хранятся в базе в зашифрованном виде и после сохранения больше не показываются. Пустое поле секрета — оставить как есть.
+Значение из панели важнее значения из .env на сервере; «сбросить» возвращает .env.</p>
+
+{% for it in items %}
+<section class="card narrow-card" id="{{ it.i.slug }}">
+  <h2>{{ it.i.title }} {% if it.configured %}<small>· задано</small>{% else %}<small>· не подключено</small>{% endif %}</h2>
+  <p><small>{{ it.i.about }}</small></p>
+  {% if result and result.slug == it.i.slug %}<div class="flash flash-{{ 'ok' if result.ok else 'err' }}" role="status">{{ result.text }}</div>{% endif %}
+  <form method="post" action="/admin/integrations/{{ it.i.slug }}" class="form" autocomplete="off">
+    {{ token() }}
+    {% for r in it.rows %}
+      {% if r.f.kind == 'bool' %}
+        <label class="check"><input type="checkbox" name="{{ r.f.key }}" value="1" {% if r.bool %}checked{% endif %}> {{ r.f.label }}</label>
+      {% elif r.f.kind == 'choice' %}
+        <label>{{ r.f.label }}<select name="{{ r.f.key }}">{% for ch in r.f.choices %}<option value="{{ ch }}" {% if r.value == ch %}selected{% endif %}>{{ ch }}</option>{% endfor %}</select></label>
+      {% elif r.f.secret %}
+        <label>{{ r.f.label }} {% if r.set %}<small>{{ r.masked }} · {{ r.source }}</small>{% endif %}
+          <input type="password" name="{{ r.f.key }}" maxlength="500" autocomplete="new-password" placeholder="{{ 'оставить как есть' if r.set else 'не задано' }}"></label>
+      {% else %}
+        <label>{{ r.f.label }} {% if r.source %}<small>· {{ r.source }}</small>{% endif %}<input type="text" name="{{ r.f.key }}" maxlength="500" value="{{ r.value }}"></label>
+      {% endif %}
+      {% if r.f.hint %}<small>{{ r.f.hint }}</small>{% endif %}
+      {% if r.row %}<label class="check"><input type="checkbox" name="reset_{{ r.f.key }}" value="1"> сбросить к .env</label>{% endif %}
+    {% endfor %}
+    <button class="btn" type="submit">Сохранить</button>
+  </form>
+  {% if it.i.checkable %}<form method="post" action="/admin/integrations/{{ it.i.slug }}/check" class="inline">{{ token() }}<button class="btn btn-ghost btn-sm" type="submit">Проверить подключение</button></form>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}
