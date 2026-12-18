@@ -1,0 +1,51 @@
+key: dev-request
+kind: document
+title:
+  ru: Заявка на разработку программы
+  de: Anfrage Softwareentwicklung
+  en: Software development request
+summary:
+  ru: Расскажите, что нужно сделать — сайт, приложение, чат-бот, автоматизацию или доработку старой программы. Анкета с подсказками заменяет ТЗ; по ней мы готовим оценку сроков и стоимости бесплатно.
+  de: Beschreiben Sie Ihr Vorhaben — Website, App, Chatbot, Automatisierung oder Weiterentwicklung eines Altsystems. Der Fragebogen mit Hinweisen ersetzt das Lastenheft; danach erhalten Sie kostenlos eine Aufwands- und Kostenschätzung.
+  en: Tell us what you need — a website, app, chatbot, automation or an upgrade of an old system. The guided questionnaire replaces a formal spec; we then send you a free estimate of time and cost.
+notes_internal: >
+  Бесплатный приём заявки. ИИ сводит ответы в краткое ТЗ с открытыми вопросами; сотрудник уточняет,
+  готовит предложение (сроки, этапы, цена) и выдаёт ТЗ клиенту на согласование.
+fields:
+  - key: request_type
+    type: select
+    required: true
+    label: {ru: "Что вам нужно", de: "Was Sie brauchen", en: "What you need"}
+    choices:
+      - {value: develop, label: {ru: "Разработка под ключ", de: "Entwicklung schlüsselfertig", en: "Turnkey development"}}
+      - {value: support, label: {ru: "Техподдержка и доработка существующей системы", de: "Support und Weiterentwicklung eines bestehenden Systems", en: "Support and upgrades of an existing system"}}
+      - {value: consulting, label: {ru: "Консультация: как лучше сделать, с чего начать", de: "Beratung: wie am besten umsetzen, womit anfangen", en: "Consulting: how best to do it and where to start"}}
+  - key: has_spec
+    type: select
+    required: true
+    label: {ru: "Есть ли у вас уже ТЗ", de: "Haben Sie bereits ein Lastenheft", en: "Do you already have a specification"}
+    help: {ru: "Если есть — загрузите его внизу страницы, а в анкете ответьте только на то, чего в нём нет.", de: "Wenn ja, laden Sie es unten hoch und beantworten Sie nur, was darin fehlt.", en: "If so, upload it at the bottom and answer only what it doesn't cover."}
+    choices:
+      - {value: "no", label: {ru: "Нет", de: "Nein", en: "No"}}
+      - {value: "yes", label: {ru: "Да, загружу файлом", de: "Ja, ich lade es hoch", en: "Yes, I'll upload it"}}
+  - key: plan_language
+    type: select
+    required: true
+    label: {ru: "Язык общения и документов", de: "Sprache für Kommunikation und Dokumente", en: "Language for communication and documents"}
+    choices:
+      - {value: ru, label: {ru: "Русский", de: "Russisch", en: "Russian"}}
+      - {value: de, label: {ru: "Немецкий", de: "Deutsch", en: "German"}}
+      - {value: en, label: {ru: "Английский", de: "Englisch", en: "English"}}
+  - {use: tech_spec}
+documents:
+  - kind: spec
+    required: false
+    label: {ru: "Готовое ТЗ (если есть)", de: "Vorhandenes Lastenheft (falls vorhanden)", en: "Existing specification (if any)"}
+  - kind: extra
+    required: false
+    label: {ru: "Наброски, скриншоты, выгрузки, документы", de: "Skizzen, Screenshots, Exporte, Unterlagen", en: "Sketches, screenshots, exports, documents"}
+steps:
+  - {ru: "Ответьте на вопросы: к каждому есть подсказка и пример", de: "Fragen beantworten: zu jeder gibt es Hinweis und Beispiel", en: "Answer the questions: each has a hint and an example"}
+  - {ru: "Мы сводим ответы в ТЗ и уточняем детали в чате", de: "Wir fassen alles im Lastenheft zusammen und klären Details im Chat", en: "We turn your answers into a spec and clarify details in the chat"}
+  - {ru: "Бесплатное предложение: этапы, сроки, цена", de: "Kostenloses Angebot: Phasen, Termine, Preis", en: "Free proposal: phases, timeline, price"}
+  - {ru: "После согласования — договор и старт разработки", de: "Nach Freigabe — Vertrag und Projektstart", en: "Once approved — contract and project start"}

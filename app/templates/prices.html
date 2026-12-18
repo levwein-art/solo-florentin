@@ -35,7 +35,8 @@
 <section class="card price-group">
   <h3>{{ loc(g.name) }}</h3>
   {% for it in g['items'] %}{% for o in services[it.key].options %}<div class="price-row"><span>{{ loc(it.title) }} · {{ option_label(o, lang) }}</span><b>{{ o.price }} €</b>
-    <a class="btn btn-sm" href="/order/{{ it.key }}?option={{ o.key }}">{{ t('docs_order') }}</a></div>{% endfor %}{% endfor %}
+    <a class="btn btn-sm" href="/order/{{ it.key }}?option={{ o.key }}">{{ t('docs_order') }}</a></div>{% else %}<div class="price-row"><span>{{ loc(it.title) }}</span><b>{{ t('docs_free') }}</b>
+    <a class="btn btn-sm" href="/order/{{ it.key }}">{{ t('docs_request') }}</a></div>{% endfor %}{% endfor %}
 </section>
 {% endfor %}
 {% endblock %}

@@ -1,0 +1,230 @@
+# IT-услуги: анкета технического задания (ТЗ, Lastenheft) на разработку ПО.
+# Один блок используется в двух услугах: «Составление ТЗ» (tech_spec.yaml) и «Заявка на разработку» (dev_request.yaml).
+# У каждого вопроса: help — подсказка, зачем спрашиваем и что написать; example — пример хорошего ответа
+# (показывается под полем и серым текстом в пустом поле). Обязательны только вопросы, без которых ТЗ не написать.
+tech_spec:
+  fields:
+    # ---------- О проекте ----------
+    - key: project_name
+      type: text
+      required: true
+      section: {ru: "О проекте", de: "Zum Projekt", en: "About the project"}
+      intro:
+        ru: "Отвечайте своими словами, как объяснили бы знакомому. Технические термины не нужны. Если не знаете ответа — оставьте поле пустым, сотрудник уточнит."
+        de: "Antworten Sie in eigenen Worten, so wie Sie es einem Bekannten erklären würden. Fachbegriffe sind nicht nötig. Wenn Sie etwas nicht wissen, lassen Sie das Feld leer — wir fragen nach."
+        en: "Answer in your own words, as you would explain it to a friend. No technical terms needed. If you don't know an answer, leave it empty and we will ask."
+      label: {ru: "Название проекта (можно рабочее)", de: "Projektname (Arbeitstitel genügt)", en: "Project name (working title is fine)"}
+      example: {ru: "Онлайн-запись для салона «Лиза»", de: "Online-Terminbuchung für Salon Lisa", en: "Online booking for Salon Lisa"}
+    - key: project_type
+      type: select
+      required: true
+      label: {ru: "Что нужно сделать", de: "Was soll entstehen", en: "What should be built"}
+      help: {ru: "Если подходит несколько вариантов — выберите главный, остальное опишите ниже.", de: "Wenn mehreres passt, wählen Sie das Wichtigste und beschreiben den Rest unten.", en: "If several apply, pick the main one and describe the rest below."}
+      choices:
+        - {value: website, label: {ru: "Сайт (визитка, лендинг, корпоративный)", de: "Website (Visitenkarte, Landingpage, Firmenseite)", en: "Website (business card, landing page, corporate)"}}
+        - {value: shop, label: {ru: "Интернет-магазин", de: "Onlineshop", en: "Online shop"}}
+        - {value: webapp, label: {ru: "Веб-сервис / личный кабинет / портал", de: "Webanwendung / Kundenportal", en: "Web application / customer portal"}}
+        - {value: mobile, label: {ru: "Мобильное приложение", de: "Mobile App", en: "Mobile app"}}
+        - {value: bot, label: {ru: "Чат-бот или ИИ-ассистент", de: "Chatbot oder KI-Assistent", en: "Chatbot or AI assistant"}}
+        - {value: automation, label: {ru: "Автоматизация, интеграция, отчёты (CRM, 1C, DATEV, Excel)", de: "Automatisierung, Schnittstellen, Berichte (CRM, DATEV, Excel)", en: "Automation, integrations, reports (CRM, accounting, Excel)"}}
+        - {value: desktop, label: {ru: "Программа для компьютера", de: "Desktop-Programm", en: "Desktop program"}}
+        - {value: unsure, label: {ru: "Не знаю, помогите выбрать", de: "Weiß ich nicht, bitte beraten", en: "Not sure, please advise"}}
+    - key: starting_point
+      type: select
+      required: true
+      label: {ru: "С чего начинаем", de: "Ausgangslage", en: "Starting point"}
+      choices:
+        - {value: new, label: {ru: "Делаем с нуля", de: "Neu von Grund auf", en: "Build from scratch"}}
+        - {value: improve, label: {ru: "Доработать то, что уже есть", de: "Bestehendes erweitern", en: "Extend an existing system"}}
+        - {value: replace, label: {ru: "Заменить старую программу новой", de: "Altes System ablösen", en: "Replace an old system"}}
+    - key: existing_system
+      type: textarea
+      required: true
+      show_if: {field: starting_point, in: [improve, replace]}
+      label: {ru: "Что есть сейчас и что в нём не устраивает", de: "Was gibt es heute und was stört daran", en: "What exists today and what is wrong with it"}
+      help: {ru: "Название программы или ссылка, кто делал, на чём написано (если знаете), есть ли доступ к коду и данным.", de: "Name oder Link, wer es gebaut hat, Technik (falls bekannt), ob Zugang zu Code und Daten besteht.", en: "Name or link, who built it, technology (if known), whether you have access to code and data."}
+      example:
+        ru: "Заказы ведём в Access-базе 2013 года, работает только на одном компьютере в офисе. Нужен доступ из дома и с телефона, данные за 10 лет перенести."
+        de: "Aufträge laufen in einer Access-Datenbank von 2013, nur auf einem Bürorechner. Wir brauchen Zugriff von zu Hause und vom Handy, Daten aus 10 Jahren übernehmen."
+        en: "Orders are kept in a 2013 Access database that runs on one office PC only. We need access from home and phone, and 10 years of data migrated."
+    - key: problem
+      type: textarea
+      required: true
+      label: {ru: "Какую проблему решаем и почему сейчас", de: "Welches Problem soll gelöst werden und warum jetzt", en: "Which problem are we solving and why now"}
+      help: {ru: "Опишите, что сейчас неудобно, дорого или отнимает время. Это главный вопрос: от него зависят все решения.", de: "Was ist heute umständlich, teuer oder zeitraubend? Die wichtigste Frage — alle Entscheidungen hängen davon ab.", en: "What is inconvenient, expensive or slow today? This is the key question: every decision depends on it."}
+      example:
+        ru: "Клиенты записываются по телефону, администратор тратит 2 часа в день на звонки, часть клиентов не дозванивается и уходит к конкурентам."
+        de: "Kunden buchen telefonisch, die Rezeption verbringt 2 Stunden täglich am Telefon, ein Teil erreicht uns nicht und geht zur Konkurrenz."
+        en: "Clients book by phone, reception spends 2 hours a day on calls, and some clients can't get through and go to competitors."
+    - key: goals
+      type: textarea
+      required: true
+      label: {ru: "Цели: что изменится, когда всё заработает", de: "Ziele: was ändert sich, wenn alles läuft", en: "Goals: what changes once it works"}
+      help: {ru: "Лучше с цифрами — так потом легко проверить результат.", de: "Am besten mit Zahlen — dann lässt sich das Ergebnis prüfen.", en: "Numbers are best: they make the result easy to check."}
+      example:
+        ru: "Не меньше 60% записей онлайн; звонков на запись в 3 раза меньше; клиент записывается за 1 минуту с телефона."
+        de: "Mindestens 60 % der Termine online; dreimal weniger Anrufe; Buchung in 1 Minute vom Handy."
+        en: "At least 60% of bookings online; three times fewer calls; booking from a phone in 1 minute."
+
+    # ---------- Пользователи ----------
+    - key: users
+      type: textarea
+      required: true
+      section: {ru: "Кто будет пользоваться", de: "Wer nutzt das System", en: "Who will use it"}
+      label: {ru: "Пользователи и их роли", de: "Nutzer und ihre Rollen", en: "Users and their roles"}
+      help: {ru: "Перечислите группы людей: кто они, сколько их, что каждый должен уметь делать в системе.", de: "Nennen Sie die Gruppen: wer, wie viele, was jede Gruppe im System tun darf.", en: "List the groups: who they are, how many, and what each may do in the system."}
+      example:
+        ru: "Клиенты — около 500 в месяц, в основном с телефона. Мастера (5 чел.) — видят своё расписание. Администратор — правит записи и цены. Владелец — смотрит отчёты."
+        de: "Kunden — ca. 500 pro Monat, meist mobil. Mitarbeiter (5) — sehen ihren Kalender. Rezeption — ändert Termine und Preise. Inhaberin — sieht Berichte."
+        en: "Clients — about 500 a month, mostly on phones. Staff (5) — see their own schedule. Reception — edits bookings and prices. Owner — sees reports."
+    - key: ui_languages
+      type: text
+      required: false
+      label: {ru: "Языки интерфейса", de: "Sprachen der Oberfläche", en: "Interface languages"}
+      example: {ru: "немецкий, русский; позже английский", de: "Deutsch, Russisch; später Englisch", en: "German, Russian; English later"}
+
+    # ---------- Функции ----------
+    - key: must_have
+      type: textarea
+      required: true
+      section: {ru: "Что система должна делать", de: "Was das System können muss", en: "What the system must do"}
+      label: {ru: "Обязательные функции (без них запуск не имеет смысла)", de: "Muss-Funktionen (ohne sie kein Start)", en: "Must-have features (no launch without them)"}
+      help: {ru: "Пишите списком, каждая строка — «кто может что сделать». Это станет основой ТЗ и оценки стоимости.", de: "Als Liste, jede Zeile „wer kann was tun“. Daraus entstehen Lastenheft und Kostenschätzung.", en: "As a list, one line per \"who can do what\". This becomes the basis of the spec and the estimate."}
+      example:
+        ru: "- клиент выбирает услугу, мастера и свободное время\n- клиент получает подтверждение и напоминание за день (e-mail/WhatsApp)\n- администратор видит календарь всех мастеров и может перенести запись\n- оплата предоплаты картой"
+        de: "- Kunde wählt Leistung, Mitarbeiter und freien Termin\n- Kunde erhält Bestätigung und Erinnerung am Vortag (E-Mail/WhatsApp)\n- Rezeption sieht den Kalender aller Mitarbeiter und kann Termine verschieben\n- Anzahlung per Karte"
+        en: "- client picks a service, staff member and free slot\n- client gets a confirmation and a reminder the day before (email/WhatsApp)\n- reception sees all calendars and can move bookings\n- deposit paid by card"
+    - key: nice_to_have
+      type: textarea
+      required: false
+      label: {ru: "Желательно, но можно позже", de: "Wünschenswert, kann später kommen", en: "Nice to have, can come later"}
+      help: {ru: "Сюда — всё, без чего можно запуститься. Так первая версия выйдет быстрее и дешевле.", de: "Alles, ohne das man starten kann. So wird die erste Version schneller und günstiger.", en: "Everything you could launch without. That keeps the first version faster and cheaper."}
+      example: {ru: "бонусная программа; отзывы клиентов; приложение для мастеров", de: "Bonusprogramm; Kundenbewertungen; App für Mitarbeiter", en: "loyalty programme; client reviews; app for staff"}
+    - key: scenario
+      type: textarea
+      required: false
+      label: {ru: "Опишите один типичный случай по шагам", de: "Beschreiben Sie einen typischen Ablauf Schritt für Schritt", en: "Describe one typical case step by step"}
+      help: {ru: "Один живой пример заменяет страницу описаний: разработчик сразу видит, как всё должно работать.", de: "Ein echtes Beispiel ersetzt eine Seite Beschreibung: Entwickler sehen sofort den Ablauf.", en: "One real example is worth a page of description: developers see the flow at once."}
+      example:
+        ru: "1. Анна открывает сайт с телефона вечером. 2. Выбирает «Стрижка», мастера Олю, пятницу 15:00. 3. Вводит имя и телефон, платит 10 €. 4. Получает подтверждение в WhatsApp. 5. В четверг приходит напоминание. 6. Оля видит запись у себя в расписании."
+        de: "1. Anna öffnet abends die Seite am Handy. 2. Wählt „Haarschnitt“, Mitarbeiterin Olga, Freitag 15 Uhr. 3. Gibt Name und Telefon ein, zahlt 10 €. 4. Bekommt die Bestätigung per WhatsApp. 5. Donnerstag kommt eine Erinnerung. 6. Olga sieht den Termin in ihrem Kalender."
+        en: "1. Anna opens the site on her phone in the evening. 2. Picks \"Haircut\", stylist Olga, Friday 3 pm. 3. Enters name and phone, pays €10. 4. Gets a WhatsApp confirmation. 5. A reminder arrives on Thursday. 6. Olga sees the booking in her schedule."
+    - key: out_of_scope
+      type: textarea
+      required: false
+      label: {ru: "Чего точно делать НЕ нужно", de: "Was ausdrücklich NICHT gemacht werden soll", en: "What should explicitly NOT be done"}
+      help: {ru: "Границы проекта защищают от лишних расходов и споров при сдаче.", de: "Klare Grenzen schützen vor Mehrkosten und Streit bei der Abnahme.", en: "Clear boundaries protect against extra costs and disputes at acceptance."}
+      example: {ru: "бухгалтерию не трогаем; склад и учёт товаров не нужны", de: "Buchhaltung bleibt wie sie ist; keine Lagerverwaltung", en: "accounting stays as is; no stock management"}
+
+    # ---------- Данные и интеграции ----------
+    - key: data
+      type: textarea
+      required: false
+      section: {ru: "Данные и связи с другими программами", de: "Daten und Schnittstellen", en: "Data and integrations"}
+      label: {ru: "Какие данные хранит система", de: "Welche Daten das System speichert", en: "What data the system stores"}
+      help: {ru: "Клиенты, заказы, документы, фото, цены… И откуда они берутся: вводят вручную, импорт из Excel, из старой программы.", de: "Kunden, Aufträge, Dokumente, Fotos, Preise… und woher: manuelle Eingabe, Excel-Import, Altsystem.", en: "Clients, orders, documents, photos, prices… and where they come from: manual entry, Excel import, old system."}
+      example: {ru: "клиенты (имя, телефон, e-mail), записи, услуги и цены; 3000 клиентов перенести из Excel", de: "Kunden (Name, Telefon, E-Mail), Termine, Leistungen und Preise; 3000 Kunden aus Excel übernehmen", en: "clients (name, phone, email), bookings, services and prices; import 3,000 clients from Excel"}
+    - key: personal_data
+      type: select
+      required: true
+      label: {ru: "Будут ли персональные данные", de: "Werden personenbezogene Daten verarbeitet", en: "Will personal data be processed"}
+      help: {ru: "Нужно для защиты данных по DSGVO: от ответа зависят хостинг, шифрование и договор об обработке данных (AVV).", de: "Wichtig für die DSGVO: davon hängen Hosting, Verschlüsselung und der AVV-Vertrag ab.", en: "Needed for GDPR: hosting, encryption and the data processing agreement depend on it."}
+      choices:
+        - {value: "no", label: {ru: "Нет", de: "Nein", en: "No"}}
+        - {value: basic, label: {ru: "Да: имена, телефоны, адреса, e-mail", de: "Ja: Namen, Telefon, Adressen, E-Mail", en: "Yes: names, phones, addresses, email"}}
+        - {value: sensitive, label: {ru: "Да, в том числе паспорта, здоровье, финансы", de: "Ja, auch Ausweise, Gesundheit, Finanzen", en: "Yes, including ID documents, health, finances"}}
+        - {value: unsure, label: {ru: "Не знаю", de: "Weiß nicht", en: "Not sure"}}
+    - key: integrations
+      type: textarea
+      required: false
+      label: {ru: "С чем нужно связать (оплата, почта, мессенджеры, бухгалтерия)", de: "Anbindungen (Zahlung, E-Mail, Messenger, Buchhaltung)", en: "Integrations (payments, email, messengers, accounting)"}
+      help: {ru: "Перечислите сервисы, которыми уже пользуетесь. Каждая связь — отдельная работа, поэтому важно не забыть.", de: "Nennen Sie die Dienste, die Sie schon nutzen. Jede Schnittstelle ist eigener Aufwand.", en: "List the services you already use. Each integration is separate work, so don't leave any out."}
+      example: {ru: "оплата Stripe или PayPal; WhatsApp; Google-календарь; выгрузка счетов в DATEV", de: "Zahlung per Stripe oder PayPal; WhatsApp; Google Kalender; Rechnungsexport nach DATEV", en: "Stripe or PayPal payments; WhatsApp; Google Calendar; invoice export to DATEV"}
+
+    # ---------- Внешний вид и платформы ----------
+    - key: platforms
+      type: textarea
+      required: true
+      section: {ru: "Внешний вид и устройства", de: "Design und Geräte", en: "Design and devices"}
+      label: {ru: "На каких устройствах будут работать", de: "Auf welchen Geräten wird gearbeitet", en: "Which devices it must work on"}
+      help: {ru: "Браузер на компьютере, телефон, планшет, iPhone/Android-приложение, офлайн-работа.", de: "Browser am PC, Handy, Tablet, iPhone-/Android-App, offline.", en: "Desktop browser, phone, tablet, iPhone/Android app, offline use."}
+      example: {ru: "клиенты — с телефона в браузере; администратор — на компьютере; приложение в магазинах пока не нужно", de: "Kunden — Handy-Browser; Rezeption — PC; App im Store vorerst nicht nötig", en: "clients — phone browser; reception — PC; no app-store app for now"}
+    - key: design
+      type: select
+      required: false
+      label: {ru: "Дизайн", de: "Design", en: "Design"}
+      choices:
+        - {value: ready, label: {ru: "Есть готовый дизайн (макеты)", de: "Fertiges Design (Entwürfe) vorhanden", en: "Finished design (mock-ups) exists"}}
+        - {value: brand, label: {ru: "Есть логотип и фирменные цвета", de: "Logo und Firmenfarben vorhanden", en: "Logo and brand colours exist"}}
+        - {value: needed, label: {ru: "Нужен дизайн с нуля", de: "Design muss neu erstellt werden", en: "Design needed from scratch"}}
+    - key: references
+      type: textarea
+      required: false
+      label: {ru: "Примеры, которые нравятся (и чем)", de: "Beispiele, die Ihnen gefallen (und warum)", en: "Examples you like (and why)"}
+      help: {ru: "Ссылки на сайты или приложения, в том числе конкурентов. Можно приложить скриншоты и наброски ниже.", de: "Links zu Websites oder Apps, auch von Wettbewerbern. Screenshots und Skizzen können Sie unten hochladen.", en: "Links to sites or apps, competitors included. You can upload screenshots and sketches below."}
+      example: {ru: "treatwell.de — удобный выбор времени; сайт конкурента salon-x.de — нравятся фото работ", de: "treatwell.de — bequeme Terminwahl; salon-x.de — schöne Fotogalerie", en: "treatwell.de — easy slot picker; salon-x.de — nice photo gallery"}
+
+    # ---------- Эксплуатация ----------
+    - key: hosting
+      type: select
+      required: false
+      section: {ru: "Размещение и поддержка", de: "Betrieb und Support", en: "Hosting and support"}
+      label: {ru: "Где будет работать система", de: "Wo das System laufen soll", en: "Where the system will run"}
+      choices:
+        - {value: advise, label: {ru: "Решите вы, нам важна надёжность", de: "Entscheiden Sie, Hauptsache zuverlässig", en: "You decide, reliability matters"}}
+        - {value: eu_cloud, label: {ru: "Сервер в Германии / ЕС", de: "Server in Deutschland / EU", en: "Server in Germany / EU"}}
+        - {value: own, label: {ru: "На нашем сервере или хостинге", de: "Auf unserem Server oder Hosting", en: "On our own server or hosting"}}
+        - {value: office, label: {ru: "Только в офисе, без интернета", de: "Nur im Büro, ohne Internet", en: "Office only, no internet"}}
+    - key: load
+      type: text
+      required: false
+      label: {ru: "Объём: сколько пользователей и операций", de: "Umfang: Nutzer und Vorgänge", en: "Volume: users and transactions"}
+      example: {ru: "до 50 человек одновременно, ~100 заказов в день", de: "bis 50 gleichzeitig, ca. 100 Aufträge pro Tag", en: "up to 50 at once, about 100 orders a day"}
+    - key: support
+      type: select
+      required: false
+      label: {ru: "Нужна ли техподдержка после запуска", de: "Support nach dem Start", en: "Support after launch"}
+      help: {ru: "Обновления, исправления, резервные копии, помощь пользователям.", de: "Updates, Fehlerbehebung, Backups, Hilfe für Nutzer.", en: "Updates, bug fixes, backups, user help."}
+      choices:
+        - {value: "no", label: {ru: "Не нужна, справимся сами", de: "Nein, machen wir selbst", en: "No, we'll handle it"}}
+        - {value: basic, label: {ru: "Да, в рабочие дни", de: "Ja, an Werktagen", en: "Yes, on working days"}}
+        - {value: extended, label: {ru: "Да, с быстрым реагированием (в т.ч. выходные)", de: "Ja, mit schneller Reaktion (auch Wochenende)", en: "Yes, fast response (weekends included)"}}
+
+    # ---------- Сроки, бюджет, приёмка ----------
+    - key: deadline
+      type: date
+      required: false
+      section: {ru: "Сроки, бюджет и приёмка", de: "Termine, Budget und Abnahme", en: "Timeline, budget and acceptance"}
+      label: {ru: "Желаемая дата запуска", de: "Gewünschter Starttermin", en: "Desired launch date"}
+    - key: deadline_reason
+      type: text
+      required: false
+      label: {ru: "Почему именно к этой дате", de: "Warum gerade dieser Termin", en: "Why this date"}
+      help: {ru: "Жёсткий срок (выставка, сезон, закон) или просто желательно.", de: "Fester Termin (Messe, Saison, Gesetz) oder nur Wunsch.", en: "Hard deadline (trade fair, season, law) or just a wish."}
+      example: {ru: "к открытию второго салона 1 апреля", de: "zur Eröffnung der zweiten Filiale am 1. April", en: "for the opening of the second salon on 1 April"}
+    - key: budget
+      type: select
+      required: true
+      label: {ru: "Ориентировочный бюджет", de: "Budgetrahmen", en: "Budget range"}
+      help: {ru: "Бюджет не обязывает. Он помогает предложить реалистичный объём: например, сначала простую первую версию, потом развитие.", de: "Unverbindlich. Hilft, einen realistischen Umfang vorzuschlagen, z. B. erst eine einfache erste Version.", en: "Not binding. It helps us propose a realistic scope, e.g. a simple first version first."}
+      choices:
+        - {value: lt5k, label: {ru: "до 5 000 €", de: "bis 5.000 €", en: "up to €5,000"}}
+        - {value: 5_15k, label: {ru: "5 000 – 15 000 €", de: "5.000 – 15.000 €", en: "€5,000 – 15,000"}}
+        - {value: 15_50k, label: {ru: "15 000 – 50 000 €", de: "15.000 – 50.000 €", en: "€15,000 – 50,000"}}
+        - {value: gt50k, label: {ru: "больше 50 000 €", de: "über 50.000 €", en: "over €50,000"}}
+        - {value: unknown, label: {ru: "Пока не знаю, нужна оценка", de: "Noch offen, bitte schätzen", en: "Not sure yet, please estimate"}}
+    - key: acceptance
+      type: textarea
+      required: false
+      label: {ru: "Как вы поймёте, что работа сделана", de: "Woran erkennen Sie, dass die Arbeit fertig ist", en: "How you will know the work is done"}
+      help: {ru: "Критерии приёмки: что вы проверите перед оплатой последнего этапа. Можно взять из целей и обязательных функций.", de: "Abnahmekriterien: was Sie vor der Schlusszahlung prüfen. Gern aus Zielen und Muss-Funktionen ableiten.", en: "Acceptance criteria: what you will check before the final payment. Can follow from goals and must-haves."}
+      example: {ru: "запись с телефона проходит за 1 минуту; напоминания приходят; администратор переносит запись без звонка разработчику", de: "Buchung am Handy in 1 Minute; Erinnerungen kommen an; Rezeption verschiebt Termine ohne Entwickler", en: "phone booking takes 1 minute; reminders arrive; reception moves bookings without calling a developer"}
+    - key: decision_maker
+      type: text
+      required: false
+      label: {ru: "Кто принимает решения и проверяет результат", de: "Wer entscheidet und nimmt ab", en: "Who decides and signs off"}
+      example: {ru: "владелец, Мария Иванова; на вопросы отвечает администратор Олег", de: "Inhaberin Maria Muster; Rückfragen beantwortet Rezeptionist Olaf", en: "owner Maria Smith; reception (Olaf) answers questions"}
+  documents:
+    - kind: extra
+      required: false
+      label: {ru: "Наброски, скриншоты, старые ТЗ, выгрузки, документы", de: "Skizzen, Screenshots, alte Lastenhefte, Exporte, Unterlagen", en: "Sketches, screenshots, old specs, exports, documents"}

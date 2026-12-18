@@ -469,6 +469,9 @@ img { max-width: 100%; height: auto; }
 .form-section { margin: 22px 0 4px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 1.05rem; }
 .form > .form-section:first-of-type { margin-top: 4px; padding-top: 0; border-top: 0; }
 .form-intro { margin: 0 0 6px; color: var(--muted-strong); font-size: .92rem; }
+.field-example { margin: 2px 0 0; padding: 0; border: 0; background: none; font-size: .88rem; font-weight: 400; }
+.field-example summary { cursor: pointer; color: var(--action); width: max-content; }
+.field-example p { margin: 4px 0 0; padding: 8px 10px; white-space: pre-line; color: var(--muted-strong); background: rgba(127,127,127,.08); border-radius: 6px; }
 .form label[hidden] { display: none; }
 .kv .kv-section { grid-column: 1 / -1; margin-top: 10px; font-weight: 600; color: var(--text); }
 .badge-ok { background: #e3f6ec; color: #17663f; }

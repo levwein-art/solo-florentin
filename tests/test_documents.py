@@ -129,3 +129,93 @@ def test_draft_only_for_document_services(make_session):
     assert admin.post_form(f"{page}/draft/generate", token_from=page).status_code == 404
     # клиент к панели доступа не имеет
     assert client.c.get(f"{page}/draft.docx").status_code == 404
+
+
+# ---------- IT: ТЗ и заявка на разработку ----------
+
+SPEC = {
+    "plan_language": "de", "project_name": "Salon Lisa Online", "project_type": "webapp", "starting_point": "replace",
+    "existing_system": "Access-Datenbank auf einem PC", "problem": "Telefonbuchung kostet 2 Stunden am Tag",
+    "goals": "60 % Online-Buchungen", "users": "Kunden, Rezeption, Inhaberin", "must_have": "- Kunde bucht Termin",
+    "personal_data": "basic", "platforms": "Handy-Browser", "budget": "5_15k",
+}
+
+
+def test_it_services_have_hints_examples_and_translations():
+    from app import catalog
+    for key in ("tech-spec", "dev-request"):
+        svc = CATALOG[key]
+        assert svc["kind"] == "document" and svc["group"] == "it"
+        keys = [f["key"] for f in svc["fields"]]
+        assert len(keys) == len(set(keys)) and "must_have" in keys and "budget" in keys
+        for f in svc["fields"]:
+            for lang in ("ru", "de", "en"):
+                assert catalog.loc(f["label"], lang), (key, f["key"])
+                for extra in ("help", "example"):
+                    if f.get(extra):
+                        assert set(f[extra]) == {"ru", "de", "en"}, (key, f["key"], extra)
+        assert sum(1 for f in svc["fields"] if f.get("example")) >= 15
+    assert CATALOG["tech-spec"]["options"][0]["price"] == 390
+    assert CATALOG["dev-request"]["price_on_request"] and not docgen.uses_finplan(CATALOG["dev-request"])
+    assert docgen.uses_finplan(CATALOG["business-plan"])
+    assert "dev-request" in catalog.catalog_digest("de") and "Schätzung kostenlos" in catalog.catalog_digest("de")
+
+
+def test_it_services_on_public_pages(make_session):
+    c = make_session().c
+    for lang in ("ru", "de", "en"):
+        r = c.get(f"/documents?lang={lang}")
+        assert "/order/tech-spec?option=standard" in r.text and '/order/dev-request"' in r.text and "[[" not in r.text
+    assert '/order/dev-request"' in c.get("/prices").text
+
+
+def test_chatbot_routes_it_requests():
+    from app import chat
+    assert "/order/dev-request" in chat.public_rule_based("нужно техзадание на сайт", "ru")
+    assert "/order/dev-request" in chat.public_rule_based("Wir brauchen ein Lastenheft", "de")
+    assert "/order/dev-request" not in chat.public_rule_based("хочу оставить отзыв", "ru")
+    assert "/order/dev-request" in chat.public_system_prompt("ru")
+
+
+def test_tech_spec_flow_without_finplan(make_session, monkeypatch):
+    client = make_session()
+    client.register(f"ts-{uuid.uuid4().hex[:8]}@example.com")
+    r = client.post_form("/order/tech-spec", {"option": "standard", "travelers": "1"}, token_from="/order/tech-spec")
+    case_id = r.headers["location"].rsplit("/", 1)[-1]
+    page = client.c.get(f"/cases/{case_id}").text
+    assert "Пример ответа" in page and "Онлайн-запись для салона" in page and "placeholder=\"Онлайн" not in page
+    # условный вопрос «что есть сейчас» обязателен только при замене/доработке
+    r = client.post_form(f"/cases/{case_id}/answers", SPEC | {"existing_system": ""}, token_from=f"/cases/{case_id}")
+    with SessionLocal() as db:
+        assert "existing_system" not in (db.get(Case, case_id).answers or {})
+    client.post_form(f"/cases/{case_id}/answers", SPEC, token_from=f"/cases/{case_id}")
+    client.post_form(f"/cases/{case_id}/submit", token_from=f"/cases/{case_id}")
+
+    seen = {}
+
+    def fake(svc, answers):
+        seen["system"], seen["user"], seen["fin"] = docgen.build_prompt(svc, answers)
+        return "## Einleitung\nSalon Lisa braucht Online-Buchung.\n- FR-1: Der Kunde kann einen Termin buchen."
+    monkeypatch.setattr(docgen, "generate_draft", fake)
+    admin = _admin(make_session)
+    apage = f"/admin/cases/{case_id}"
+    html = admin.c.get(apage).text
+    assert "Сгенерировать черновик" in html and "fin-kpis" not in html
+    admin.post_form(f"{apage}/draft/generate", token_from=apage)
+    assert seen["fin"] is None and "Lastenheft" in seen["system"] and "Acceptance criteria" in seen["system"]
+    assert "Telefonbuchung" in seen["user"] and "CALCULATED TABLES" not in seen["user"]
+    from docx import Document as Docx
+    doc = Docx(io.BytesIO(admin.c.get(f"{apage}/draft.docx").content))
+    text = "\n".join(p.text for p in doc.paragraphs)
+    assert "Salon Lisa Online" in text and "FR-1" in text and len(doc.tables) == 0
+    assert docgen.file_name(CATALOG["tech-spec"], SPEC).endswith("Salon Lisa Online.docx")
+
+
+def test_dev_request_is_free(make_session):
+    client = make_session()
+    client.register(f"dr-{uuid.uuid4().hex[:8]}@example.com")
+    r = client.post_form("/order/dev-request", {"travelers": "1"}, token_from="/order/dev-request")
+    assert r.status_code == 303
+    case_id = r.headers["location"].rsplit("/", 1)[-1]
+    with SessionLocal() as db:
+        assert db.get(Case, case_id).price_eur is None

@@ -159,12 +159,12 @@
     {% if is_doc %}
     <section class="card" id="draft">
       <h2>{{ t('adm_draft') }}</h2>
-      <div class="fin-kpis">
+      {% if fin %}<div class="fin-kpis">
         <span>{{ t('adm_fin_need') }}: <b>{{ finplan.eur(fin.need) }}</b></span>
         <span>{{ t('adm_fin_gap') }}: <b class="{{ 'neg' if fin.gap < 0 }}">{{ finplan.eur(fin.gap) }}</b></span>
         <span>{{ t('adm_fin_min') }}: <b class="{{ 'neg' if fin.min_balance < 0 }}">{{ finplan.eur(fin.min_balance) }}</b></span>
         <span>{{ t('adm_fin_be') }}: <b>{{ fin.break_even_year or '—' }}</b></span>
-      </div>
+      </div>{% endif %}
       {% if case.draft_state == 'generating' %}
         <p class="flash flash-warn">{{ t('adm_draft_generating') }}</p>
       {% elif case.draft_state == 'failed' %}
