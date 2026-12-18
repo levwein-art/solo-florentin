@@ -158,3 +158,26 @@ def test_group_limit(make_session):
     import pytest
     with pytest.raises(HTTPException):
         snapshot([None]*(MAX_PEOPLE+1),[VoucherHotel(city="X",name="Y",address="Z",active=True)])
+
+
+def test_hotels_from_reiseauftrag_need_verification(make_session):
+    from app.vouchers import SEED
+    admin=_admin(make_session)
+    _,cid=setup_order(make_session)
+    assert len(SEED)>100 and all(r["address"] and r["city"] for r in SEED)
+    assert admin.post_form(ROOT+"/hotels/import",{}).status_code==303
+    assert admin.post_form(ROOT+"/hotels/import",{}).status_code==303  # повтор без дублей
+    with SessionLocal() as db:
+        rows=list(db.scalars(select(VoucherHotel).where(VoucherHotel.name=="Don Kikhot Hotel")))
+        assert len(rows)==1 and not rows[0].verified and not rows[0].active and rows[0].uses>0
+        hid=rows[0].id
+    page=admin.c.get(ROOT+"?cid="+cid).text
+    assert "google.com/maps/search" in page and "Проверить (" in page
+    # непроверенную гостиницу в ваучер не взять
+    payload={"cid":cid,"participants":[cid],"hotel_id":hid,"evidence":"TEST"}
+    assert admin.post_form(ROOT+"/draft",payload).status_code==422
+    assert admin.post_form(ROOT+f"/hotels/{hid}/verify",{"address":"Ulyanovskaya ul. 58, 344002 Rostov-on-Don"}).status_code==303
+    with SessionLocal() as db:
+        h=db.get(VoucherHotel,hid)
+        assert h.verified and h.active
+    assert admin.post_form(ROOT+"/draft",payload).status_code==303

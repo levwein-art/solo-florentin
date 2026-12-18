@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from datetime import date
+from urllib.parse import quote_plus
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -20,6 +21,8 @@ from .web import audit, csrf_guard, get_own_case, render, require_admin, require
 router = APIRouter()
 ROOT = "/admin/vouchers"
 CANDIDATES = json.loads(Path(__file__).with_name("voucher_candidates.json").read_text("utf-8-sig"))
+# 116 гостиниц из маршрутов Reiseauftrag (около 6000 поездок), адреса как их вписывали сотрудники; без персональных данных
+SEED = json.loads(Path(__file__).with_name("voucher_seed_hotels.json").read_text("utf-8"))
 POST = [Depends(csrf_guard)]
 MAX_PEOPLE = 30  # в старой базе Reiseauftrag встречались группы до 27 человек
 MAX_STAYS = 5
@@ -55,7 +58,7 @@ def snapshot(cases, hotels, splits=()):
     """Данные ваучера. hotels — гостиницы по порядку маршрута, splits — даты переезда между ними (на одну меньше)."""
     need(1 <= len(cases) <= MAX_PEOPLE, f"Выберите от 1 до {MAX_PEOPLE} человек")
     need(1 <= len(hotels) <= MAX_STAYS and len(splits) == len(hotels) - 1, "Проверьте маршрут")
-    need(all(h and h.active for h in hotels), "Выберите активные гостиницы")
+    need(all(h and h.active and h.verified for h in hotels), "Выберите проверенные активные гостиницы")
     people, periods = [], set()
     for c in cases:
         need(eligible(c) and c.user_id == cases[0].user_id and
@@ -120,7 +123,7 @@ def office(request:Request,cid:str="",city:str="",staff:User=Depends(require_sta
         route=route_of(db,v)[0] if v else [], max_stays=MAX_STAYS,
         reference=files._fernet().decrypt(v.evidence.encode()).decode() if v else "",
         group=group(db,c) if eligible(c) else [],hotels=hotels,cities=cities,city=city,
-        candidates=CANDIDATES,registry=db.execute(select(Voucher,VoucherMember.case_id).join(
+        candidates=CANDIDATES,maps_link=maps_link,seed_size=len(SEED),registry=db.execute(select(Voucher,VoucherMember.case_id).join(
         VoucherMember).order_by(Voucher.created_at.desc()).limit(100)).all(),
         live=bool(os.getenv("VC_VOUCHER_ISSUER","").strip() and os.getenv("VC_VOUCHER_LIVE")=="1"))
 
@@ -132,6 +135,36 @@ def hotel_add(city:str=Form(),name:str=Form(),address:str=Form(),cid:str=Form(""
     db.flush()
     audit(db,"voucher_hotel_added",staff.id,detail=h.id)
     return page(cid if cid and db.get(Case,cid) else "")
+
+
+def maps_link(h):
+    """Ссылка на поиск в Google Maps: сотрудник одним нажатием сверяет название и адрес (без API-ключа)."""
+    return "https://www.google.com/maps/search/?api=1&query="+quote_plus(f"{h.name}, {h.address}")
+
+
+@router.post(ROOT+"/hotels/import",dependencies=POST)
+def hotel_import(staff:User=Depends(require_staff),db:Session=Depends(get_db)):
+    """Загрузить гостиницы из старой программы как непроверенные и выключенные. Повторный запуск ничего не дублирует."""
+    have={(h.city.casefold(),h.name.casefold()) for h in db.scalars(select(VoucherHotel))}
+    added=0
+    for r in SEED:
+        if (r["city"].casefold(),r["name"].casefold()) in have:
+            continue
+        db.add(VoucherHotel(city=r["city"],name=r["name"],address=r["address"],active=False,verified=False,uses=r["uses"]))
+        added+=1
+    audit(db,"voucher_hotels_import",staff.id,detail=str(added))
+    return page()
+
+
+@router.post(ROOT+"/hotels/{hid}/verify",dependencies=POST)
+def hotel_verify(hid:str,address:str=Form(),staff:User=Depends(require_staff),db:Session=Depends(get_db)):
+    h=db.get(VoucherHotel,hid)
+    need(h,"Отель не найден",404)
+    h.address=value(address,160)
+    h.verified=True
+    h.active=True
+    audit(db,"voucher_hotel_verified",staff.id,detail=hid)
+    return page()
 
 
 @router.post(ROOT+"/hotels/{hid}/toggle",dependencies=POST)

@@ -253,6 +253,9 @@ class VoucherHotel(Base):
     name: Mapped[str] = mapped_column(String(100))
     address: Mapped[str] = mapped_column(String(160))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Гостиницы из старой базы Reiseauftrag приходят непроверенными: сотрудник сверяет адрес и включает
+    verified: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    uses: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # сколько поездок было в Reiseauftrag
 
 
 class Voucher(Base):

@@ -1,0 +1,698 @@
+[
+ {
+  "city": "Москва",
+  "name": "D'Hotel",
+  "address": "Yaroslavskaya str. 8, 129164 Moskau",
+  "uses": 749
+ },
+ {
+  "city": "Москва",
+  "name": "Ampir Belorusskaya Hotel",
+  "address": "Brestskaya 1st Str. 60/1, b1, 125047 Moskau",
+  "uses": 668
+ },
+ {
+  "city": "Москва",
+  "name": "Astrus Moscow City Hotel",
+  "address": "Leninskij Prospekt 146, 119526 Moskau",
+  "uses": 572
+ },
+ {
+  "city": "Москва",
+  "name": "Cosmos Hotel",
+  "address": "Prospekt Mira 150, 129366 Moskau",
+  "uses": 255
+ },
+ {
+  "city": "Москва",
+  "name": "AZIMUT Moskau Tulskaya Hotel",
+  "address": "Varshavskoe Shosse 9, 117105 Moskau",
+  "uses": 83
+ },
+ {
+  "city": "Москва",
+  "name": "Hotel Alpina",
+  "address": "Kutuzovskij prospekt 36/2, 121170 Moskau",
+  "uses": 58
+ },
+ {
+  "city": "Москва",
+  "name": "Hotel Management Company",
+  "address": "Tverskaya 3, 125009 Moskau",
+  "uses": 37
+ },
+ {
+  "city": "Москва",
+  "name": "Hotel Borodino",
+  "address": "Rusakovskaya str. 13, Moskau",
+  "uses": 35
+ },
+ {
+  "city": "Москва",
+  "name": "ibis Moscow Paveletskaya",
+  "address": "Shchipok str. 22 bld. 1, 115054 Moskau",
+  "uses": 32
+ },
+ {
+  "city": "Москва",
+  "name": "Hotel Maxima Slavia",
+  "address": "Yaroslavskoe shosse 44, Moskau",
+  "uses": 21
+ },
+ {
+  "city": "Москва",
+  "name": "Arbat House Hotel",
+  "address": "Skatertniy pereulok 13, 121069 Moskau",
+  "uses": 24
+ },
+ {
+  "city": "Москва",
+  "name": "Dmitrovka Hostel",
+  "address": "Arkhangelskiy per. 11/16, 101000 Moskau",
+  "uses": 12
+ },
+ {
+  "city": "Москва",
+  "name": "Best Western Vega Hotel",
+  "address": "Izmailovskoe Avenue 71, 105613 Moskau",
+  "uses": 12
+ },
+ {
+  "city": "Москва",
+  "name": "Lotte Hotel Moscow",
+  "address": "Novinskiy b-r 8, str. 2, 121099 Moskau",
+  "uses": 11
+ },
+ {
+  "city": "Москва",
+  "name": "Boutique Hotel Mira",
+  "address": "Ul. Durova 36, 129090 Moskau",
+  "uses": 9
+ },
+ {
+  "city": "Москва",
+  "name": "Hotel Basis-M",
+  "address": "Chistoprudnyy b-r 11/1, 105062 Moskau",
+  "uses": 8
+ },
+ {
+  "city": "Москва",
+  "name": "Hotel Pushkin",
+  "address": "Nastasyinskiy per. 5/1, Moskau",
+  "uses": 8
+ },
+ {
+  "city": "Москва",
+  "name": "Radisson Blu Hotel Moscow Sheremetyevo Airport",
+  "address": "Mezhdunarodnoye shosse 1/1122, Moskau",
+  "uses": 7
+ },
+ {
+  "city": "Москва",
+  "name": "Hotel Golden House",
+  "address": "Sadovaya-Chernogryazskaya Street 3B, bldg 1, Moskau",
+  "uses": 40
+ },
+ {
+  "city": "Москва",
+  "name": "Novotel Moscow Centre",
+  "address": "Novoslobodskaya str. 23, Moskau",
+  "uses": 104
+ },
+ {
+  "city": "Москва",
+  "name": "HotelsPro",
+  "address": "Sechenovsky per. 7A, 119034 Moskau",
+  "uses": 6
+ },
+ {
+  "city": "Москва",
+  "name": "Kebur Palace Hotel",
+  "address": "Ulitsa Ostozhenka 32, 119034 Moskau",
+  "uses": 5
+ },
+ {
+  "city": "Москва",
+  "name": "U Maksima Mini Hotel",
+  "address": "Bolshaya Sukharevskaya pl. 16/18 str. 1, 107045 Moskau",
+  "uses": 5
+ },
+ {
+  "city": "Москва",
+  "name": "Nanotel Mini Hotel",
+  "address": "Sharikopodshipnikovskaya 4, 115088 Moskau",
+  "uses": 5
+ },
+ {
+  "city": "Москва",
+  "name": "Aquamarine Hotel",
+  "address": "Ozerkovskaya nab. 26, 115184 Moskau",
+  "uses": 4
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "3 Mosta Hotel",
+  "address": "Moyka embankment 3, 191186 St. Petersburg",
+  "uses": 244
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "AZIMUT Hotel Saint-Petersburg",
+  "address": "Lermontovskiy pr. 43/1, 190103 St. Petersburg",
+  "uses": 225
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Hotel Atrium",
+  "address": "Nevsky prospekt 170, 191024 St. Petersburg",
+  "uses": 228
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Solo Sokos Hotel Palace Bridge",
+  "address": "Birzhevoy pereulok 2-4, 199044 St. Petersburg",
+  "uses": 131
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Hotel Fontanka 85",
+  "address": "Naberezhnaya reki Fontanki 85, St. Petersburg",
+  "uses": 131
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Meridian Hotel",
+  "address": "Italyanskaya ul. 12, 191011 St. Petersburg",
+  "uses": 102
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Hotel Moskva",
+  "address": "pl. Alexandra Nevskogo 2, 191317 St. Petersburg",
+  "uses": 81
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Hotel Moika 22 (Kempinski)",
+  "address": "nab. Reki Moyki 22, 191186 St. Petersburg",
+  "uses": 43
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Holiday Inn Moskovsky",
+  "address": "Moskovsky pr. 97, 196084 St. Petersburg",
+  "uses": 31
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Apart-Hotel Na Italyanskoy",
+  "address": "Italyanskaya ul. 1, St. Petersburg",
+  "uses": 24
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Art House Hotel",
+  "address": "Marata str. 10-6, 191025 St. Petersburg",
+  "uses": 26
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Hotel on Sadovaya 26",
+  "address": "Ul. Sadovaya 26, 191023 St. Petersburg",
+  "uses": 18
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Corinthia Hotel St Petersburg",
+  "address": "Nevsky prospekt 57, 191025 St. Petersburg",
+  "uses": 18
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Hotel Ambassador",
+  "address": "Rimskogo-Korsakova pr. 5-7, 190068 St. Petersburg",
+  "uses": 13
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Trezzini Palace Hotel",
+  "address": "University Embankment 21, 199034 St. Petersburg",
+  "uses": 12
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Hotel Alexandria",
+  "address": "Spasski pereulok 6, 190000 St. Petersburg",
+  "uses": 12
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Grand Hotel Europe",
+  "address": "Mikhailovskaya ul. 1/7, 191186 St. Petersburg",
+  "uses": 9
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Bonjour Aparthotel",
+  "address": "Ul. Zhukovskogo 57, 191036 St. Petersburg",
+  "uses": 8
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Admiralteyskaya Hotel",
+  "address": "Ul. Aleksandra Bloka 8, 190121 St. Petersburg",
+  "uses": 8
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Hotel Russ",
+  "address": "Ul. Artilleriyskaya 1, 191014 St. Petersburg",
+  "uses": 7
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Grand Mark Hotel",
+  "address": "Galernaya str. 12, St. Petersburg",
+  "uses": 6
+ },
+ {
+  "city": "Санкт-Петербург",
+  "name": "Art-Hotel Radischev",
+  "address": "Ul. Radishcheva 26, 191014 St. Petersburg",
+  "uses": 3
+ },
+ {
+  "city": "Калининград",
+  "name": "ibis Kaliningrad Center",
+  "address": "Moskovsky prospekt 52, 236006 Kaliningrad",
+  "uses": 256
+ },
+ {
+  "city": "Калининград",
+  "name": "Berlin Hotel",
+  "address": "Ul. Kievskaya 17b, 236039 Kaliningrad",
+  "uses": 196
+ },
+ {
+  "city": "Калининград",
+  "name": "Baltica Hotel",
+  "address": "Moskovskiy pr-kt 375, 236006 Kaliningrad",
+  "uses": 66
+ },
+ {
+  "city": "Калининград",
+  "name": "Dona Hotel",
+  "address": "Vasilevskogo Square 2, 236016 Kaliningrad",
+  "uses": 13
+ },
+ {
+  "city": "Калининград",
+  "name": "Moskva Hotel",
+  "address": "Mira pr-kt 19, 236010 Kaliningrad",
+  "uses": 9
+ },
+ {
+  "city": "Калининград",
+  "name": "Radisson Hotel Kaliningrad",
+  "address": "Pobedy pr-kt 10, 236010 Kaliningrad",
+  "uses": 5
+ },
+ {
+  "city": "Омск",
+  "name": "Amaks Hotel Omsk",
+  "address": "Irtyshskaya Naberezhnaya 30, 644048 Omsk",
+  "uses": 72
+ },
+ {
+  "city": "Омск",
+  "name": "Tetta Mini Hotel",
+  "address": "Ul. Lenina 71, 644010 Omsk",
+  "uses": 36
+ },
+ {
+  "city": "Краснодар",
+  "name": "Chekhov Hotel",
+  "address": "Ul. Gogolya 65, 350910 Krasnodar",
+  "uses": 64
+ },
+ {
+  "city": "Краснодар",
+  "name": "Hotel Imperatrica",
+  "address": "Ul. Kuznechnaya 35, 350015 Krasnodar",
+  "uses": 16
+ },
+ {
+  "city": "Краснодар",
+  "name": "Avrora Hotel",
+  "address": "Ul. Bryanskaya 39, 350020 Krasnodar",
+  "uses": 12
+ },
+ {
+  "city": "Новосибирск",
+  "name": "Azimut Hotel Sibir",
+  "address": "Ul. Lenina 21, 630004 Novosibirsk",
+  "uses": 60
+ },
+ {
+  "city": "Новосибирск",
+  "name": "Hotel Centralnaya",
+  "address": "Ul. Lenina 3, 630099 Novosibirsk",
+  "uses": 13
+ },
+ {
+  "city": "Новосибирск",
+  "name": "Dynasty Hotel",
+  "address": "Krasnyy pr-kt 153a, 630049 Novosibirsk",
+  "uses": 13
+ },
+ {
+  "city": "Новосибирск",
+  "name": "Marins Park Hotel",
+  "address": "Vokzalnaya magistral 1, 630004 Novosibirsk",
+  "uses": 9
+ },
+ {
+  "city": "Казань",
+  "name": "MagicHostel",
+  "address": "Ul. Patrisa Lumumby 57, 420081 Kazan",
+  "uses": 76
+ },
+ {
+  "city": "Казань",
+  "name": "Hotel Art",
+  "address": "Ostrovskogo 33, 420111 Kazan",
+  "uses": 43
+ },
+ {
+  "city": "Екатеринбург",
+  "name": "Marins Park Hotel",
+  "address": "Ul. Chelyuskintsev 106, 620027 Yekaterinburg",
+  "uses": 47
+ },
+ {
+  "city": "Екатеринбург",
+  "name": "Guru Hotel",
+  "address": "Ul. Repina 22, 620102 Yekaterinburg",
+  "uses": 25
+ },
+ {
+  "city": "Екатеринбург",
+  "name": "August Hotel",
+  "address": "Pechatnikov 14, 620146 Yekaterinburg",
+  "uses": 11
+ },
+ {
+  "city": "Самара",
+  "name": "Meridian Hotel",
+  "address": "Ul. Revolyucionnaya 3, 443086 Samara",
+  "uses": 61
+ },
+ {
+  "city": "Сочи",
+  "name": "Hotel Marianna",
+  "address": "Ul. Plastunskaya 44a, 354000 Sochi",
+  "uses": 38
+ },
+ {
+  "city": "Сочи",
+  "name": "Hotel Prestige",
+  "address": "Ul. Prosveshcheniya 163, 354340 Sochi",
+  "uses": 9
+ },
+ {
+  "city": "Сочи",
+  "name": "Hotel Chebotarev",
+  "address": "Vinogradnaya ul. 12, Sochi",
+  "uses": 5
+ },
+ {
+  "city": "Пермь",
+  "name": "Hotel Prikamie",
+  "address": "Ul. Komsomolskaya 27, 614105 Perm",
+  "uses": 28
+ },
+ {
+  "city": "Пермь",
+  "name": "Amaks Premier Hotel",
+  "address": "Ul. Monastyrskaya 43, 614000 Perm",
+  "uses": 18
+ },
+ {
+  "city": "Иркутск",
+  "name": "Hotel (Sverdlova 19)",
+  "address": "Sverdlova Street 19, Irkutsk",
+  "uses": 25
+ },
+ {
+  "city": "Волгоград",
+  "name": "Goodzone Hostel",
+  "address": "Ul. 7-y Gvardeyskoy 12, 400005 Volgograd",
+  "uses": 25
+ },
+ {
+  "city": "Волгоград",
+  "name": "Hotel Astoria",
+  "address": "Ul. Parkhomenko 27B, Volgograd",
+  "uses": 22
+ },
+ {
+  "city": "Воронеж",
+  "name": "Hotel Phoenix",
+  "address": "Ul. Koltsovskaya 43, 394006 Voronezh",
+  "uses": 24
+ },
+ {
+  "city": "Воронеж",
+  "name": "Hampton by Hilton Voronezh",
+  "address": "Donbasskaya Street 12B, 394030 Voronezh",
+  "uses": 17
+ },
+ {
+  "city": "Воронеж",
+  "name": "Azimut Hotel Voronezh",
+  "address": "Ul. Plekhanovskaya 9, 394018 Voronezh",
+  "uses": 4
+ },
+ {
+  "city": "Ростов-на-Дону",
+  "name": "Don Kikhot Hotel",
+  "address": "Ulyanovskaya ul. 58, 344002 Rostov-on-Don",
+  "uses": 34
+ },
+ {
+  "city": "Ростов-на-Дону",
+  "name": "Marins Park Hotel Rostov",
+  "address": "Budyonnovskiy prosp. 59, 344011 Rostov-on-Don",
+  "uses": 22
+ },
+ {
+  "city": "Ростов-на-Дону",
+  "name": "Don-Plaza Congress Hotel",
+  "address": "Bolshaya Sadovaya ul. 115, Rostov-on-Don",
+  "uses": 4
+ },
+ {
+  "city": "Нижний Новгород",
+  "name": "Das Zentral Hotel",
+  "address": "Ul. Sovetskaya 12, 603002 Nizhniy Novgorod",
+  "uses": 37
+ },
+ {
+  "city": "Нижний Новгород",
+  "name": "MaxxRoyal Hotel",
+  "address": "Ul. Udmurtskaya 34a, 603034 Nizhniy Novgorod",
+  "uses": 7
+ },
+ {
+  "city": "Ярославль",
+  "name": "ibis Yaroslavl Center",
+  "address": "Pervomayskiy pereulok 2a, Yaroslavl",
+  "uses": 7
+ },
+ {
+  "city": "Барнаул",
+  "name": "Hotel Barnaul",
+  "address": "Prospekt Krasnoarmeyskiy 135 / Ploshad Pobedy 3, 656031 Barnaul",
+  "uses": 21
+ },
+ {
+  "city": "Барнаул",
+  "name": "24 Hours Hotel",
+  "address": "Ul. Pionerov 9, 656002 Barnaul",
+  "uses": 20
+ },
+ {
+  "city": "Челябинск",
+  "name": "Park Hotel Berezka",
+  "address": "Chapaeva ul. 118, 454082 Chelyabinsk",
+  "uses": 21
+ },
+ {
+  "city": "Челябинск",
+  "name": "Berkana Hotel",
+  "address": "Granitnaya str. 17, 454023 Chelyabinsk",
+  "uses": 18
+ },
+ {
+  "city": "Челябинск",
+  "name": "Hotel Victoria",
+  "address": "Ul. Molodogvardeytsev 34, 454014 Chelyabinsk",
+  "uses": 9
+ },
+ {
+  "city": "Челябинск",
+  "name": "Boutique Hotel Tishina",
+  "address": "Ul. Truda 197, 454080 Chelyabinsk",
+  "uses": 7
+ },
+ {
+  "city": "Челябинск",
+  "name": "Radisson Blu Chelyabinsk",
+  "address": "Ul. Truda 179, Chelyabinsk",
+  "uses": 6
+ },
+ {
+  "city": "Красноярск",
+  "name": "Maria Hotel",
+  "address": "Ul. Polyarnaya 6, 660020 Krasnoyarsk",
+  "uses": 32
+ },
+ {
+  "city": "Красноярск",
+  "name": "ibis Krasnoyarsk Center",
+  "address": "Karla Marksa St 123, Krasnoyarsk",
+  "uses": 17
+ },
+ {
+  "city": "Саратов",
+  "name": "Hotel Zvezda",
+  "address": "Ul. Valovaya 94/1, 410030 Saratov",
+  "uses": 20
+ },
+ {
+  "city": "Саратов",
+  "name": "Onegin Boutique Hotel",
+  "address": "Ul. Sovetskaya 15, 410028 Saratov",
+  "uses": 16
+ },
+ {
+  "city": "Оренбург",
+  "name": "Armada Comfort Hotel",
+  "address": "Sharlykskoe sh. 1, 460019 Orenburg",
+  "uses": 20
+ },
+ {
+  "city": "Оренбург",
+  "name": "Alladin Hotel",
+  "address": "Ul. Yuzhno-Uralskaya 53, 460026 Orenburg",
+  "uses": 9
+ },
+ {
+  "city": "Уфа",
+  "name": "Tan Hotel",
+  "address": "Ul. Rikharda Zorge 65, 450075 Ufa",
+  "uses": 22
+ },
+ {
+  "city": "Уфа",
+  "name": "Georgievskaya Hotel",
+  "address": "Ul. Lenskaya 35, Ufa",
+  "uses": 18
+ },
+ {
+  "city": "Тверь",
+  "name": "Hotel Tver",
+  "address": "Sankt-Peterburgskoe shosse 130, 170036 Tver",
+  "uses": 26
+ },
+ {
+  "city": "Тюмень",
+  "name": "Hotel Mercure Tyumen",
+  "address": "Ulitsa 50 Let Oktyabrya 14, Tyumen",
+  "uses": 11
+ },
+ {
+  "city": "Томск",
+  "name": "Africa Hotel",
+  "address": "Ul. Shevchenko 45/5, 634021 Tomsk",
+  "uses": 10
+ },
+ {
+  "city": "Ставрополь",
+  "name": "Hotel Intourist",
+  "address": "pr-kt K. Marksa 42, 355008 Stavropol",
+  "uses": 10
+ },
+ {
+  "city": "Ставрополь",
+  "name": "Hotel Continent",
+  "address": "Dzerzhinskogo str. 114, 355035 Stavropol",
+  "uses": 5
+ },
+ {
+  "city": "Белгород",
+  "name": "Continental Hotel",
+  "address": "Ul. Nikolaya Chumichova 30, 308009 Belgorod",
+  "uses": 9
+ },
+ {
+  "city": "Минеральные Воды",
+  "name": "MASK Hotel",
+  "address": "Promyshlennyy per. 5, 357433 Zheleznovodsk",
+  "uses": 9
+ },
+ {
+  "city": "Абакан",
+  "name": "Hotel Abakan",
+  "address": "Ulitsa Druzhby Narodov 2, 655000 Abakan",
+  "uses": 8
+ },
+ {
+  "city": "Тольятти",
+  "name": "Hotel Poruchik Golitsyn",
+  "address": "Ul. Avtostroiteley 66, 445044 Tolyatti",
+  "uses": 8
+ },
+ {
+  "city": "Смоленск",
+  "name": "Premier Hotel",
+  "address": "Ul. Krupskoy 64, 214019 Smolensk",
+  "uses": 7
+ },
+ {
+  "city": "Петропавловск-Камчатский",
+  "name": "Avacha Hotel",
+  "address": "Ul. Leningradskaya 61, Petropavlovsk-Kamchatskiy",
+  "uses": 7
+ },
+ {
+  "city": "Астрахань",
+  "name": "Hotel Novomoskovskaya",
+  "address": "Sovetskaya ul. 4/18, 414000 Astrakhan",
+  "uses": 7
+ },
+ {
+  "city": "Мурманск",
+  "name": "Azimut Hotel Murmansk",
+  "address": "pr. Lenina 82, 183038 Murmansk",
+  "uses": 6
+ },
+ {
+  "city": "Кострома",
+  "name": "Hotel Volga",
+  "address": "Yunosheskaya ul. 1, 156005 Kostroma",
+  "uses": 6
+ },
+ {
+  "city": "Тула",
+  "name": "Hotel Armenia",
+  "address": "Ul. Sovetskaya 47, 300041 Tula",
+  "uses": 6
+ },
+ {
+  "city": "Пенза",
+  "name": "Derzhava Hotel",
+  "address": "Zavodskoye shosse 3, Penza",
+  "uses": 5
+ }
+]
