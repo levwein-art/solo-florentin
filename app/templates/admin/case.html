@@ -28,6 +28,27 @@
       </dl>
     </section>
 
+    <section class="card" id="track">
+      <h2>Паспорт и консульство</h2>
+      <ol class="track">
+        {% for s in track %}<li class="{{ 'done' if s.on else 'todo' }}">
+          {{ '✓' if s.on else '○' }} {{ s.label }}{% if s.on %} · {{ s.on[8:10] }}.{{ s.on[5:7] }}.{{ s.on[:4] }}{% endif %}
+          {% if s.key == 'result_in' and s.on and track_result %} · <b>{{ 'виза выдана' if track_result == 'issued' else 'отказ' }}</b>{% endif %}
+          <form method="post" action="/admin/cases/{{ case.id }}/track" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="milestone" value="{{ s.key }}">
+            {% if s.on %}<input type="hidden" name="action" value="clear">
+              <button class="btn btn-sm btn-ghost" type="submit">Снять отметку</button>
+            {% else %}
+              <input type="date" name="on" value="{{ today }}">
+              {% if s.key == 'result_in' %}<select name="result" required><option value="issued">виза выдана</option><option value="refused">отказ</option></select>{% endif %}
+              {% if order_size > 1 %}<label class="inline"><input type="checkbox" name="whole_order" value="1" checked> весь заказ ({{ order_size }} чел.)</label>{% endif %}
+              <button class="btn btn-sm" type="submit">Отметить</button>
+            {% endif %}
+          </form>
+        </li>{% endfor %}
+      </ol>
+    </section>
+
     <section class="card">
       <h2>{{ t('adm_answers') }}</h2>
       <dl class="kv">

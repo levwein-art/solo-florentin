@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session, object_session
 
-from . import casechat, catalog, chat, config, docreview, files, payments, security
+from . import casechat, catalog, chat, config, docreview, files, payments, security, tracking
 from .db import get_db
 from .models import CHAT_KIND, DELIVERABLE_KIND, EDITABLE_STATUSES, Case, Document, Message, User
 from .web import audit, csrf_guard, current_lang, flash, get_own_case, render, require_user
@@ -58,6 +58,8 @@ def _case_page(request: Request, user: User, case: Case, status_code: int = 200,
         opt=catalog.get_option(svc, case.option_key), option_label=catalog.option_label,
         needs_payment=payments.needs_payment(case),
         pay_total=sum(c.price_eur for c in payments.order_cases(object_session(case), case)) if payments.needs_payment(case) else 0,
+        track=tracking.steps(case, user.lang if user.lang in ("ru", "de", "en") else "de"),
+        track_result=(case.tracking or {}).get("result"), result_label=tracking.result_label,
     )
 
 

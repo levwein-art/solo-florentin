@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import casechat, config, catalog, docgen, files, finplan, insurance, security, submission
+from . import casechat, config, catalog, docgen, files, finplan, insurance, security, submission, tracking
 from .db import SessionLocal, get_db
 from .models import (
     CHAT_KIND, DELIVERABLE_KIND, EDITABLE_STATUSES, InsuranceClick, OPERATOR_STATUSES, QUEUE_STATUSES, ROLES, STAFF_ROLES, STATUSES,
@@ -123,6 +123,8 @@ def case_detail(case_id: str, request: Request, staff: User = Depends(require_st
         sub_default_decision=submission.default_decision(svc), today=date.today().isoformat(),
         is_doc=docgen.is_document_service(svc), deliverables=[d for d in case.documents if d.kind == DELIVERABLE_KIND],
         fin=finplan.compute(case.answers or {}) if docgen.is_document_service(svc) else None, finplan=finplan,
+        track=tracking.steps(case, "ru"), track_result=(case.tracking or {}).get("result"),
+        order_size=len(tracking.order_cases(db, case)),
     )
 
 
@@ -156,6 +158,36 @@ def change_status(
     audit(db, "staff_status_changed", user_id=staff.id, case_id=case.id, detail=f"{previous}->{status}")
     flash(request, "adm_status_saved")
     return RedirectResponse(f"/admin/cases/{case.id}", status_code=303)
+
+
+@router.post("/cases/{case_id}/track", dependencies=[Depends(csrf_guard)])
+def track(
+    case_id: str, request: Request,
+    milestone: str = Form(""), result: str = Form(""), on: str = Form(""), whole_order: str = Form(""),
+    action: str = Form("set"),
+    staff: User = Depends(require_staff), db: Session = Depends(get_db),
+):
+    """Отметка пути паспорта: для одного путешественника или для всех в заказе сразу."""
+    case = _case(db, case_id)
+    back = RedirectResponse(f"/admin/cases/{case.id}#track", status_code=303)
+    if milestone not in tracking.MILESTONES or (action == "set" and milestone == "result_in" and result not in tracking.RESULTS):
+        flash(request, "adm_bad_status", "err")
+        return back
+    try:
+        day = date.fromisoformat(on) if on else None
+    except ValueError:
+        flash(request, "adm_bad_status", "err")
+        return back
+    targets = tracking.order_cases(db, case) if whole_order else [case]
+    for c in targets:
+        if action == "clear":
+            tracking.clear(c, milestone)
+            audit(db, "staff_track_cleared", user_id=staff.id, case_id=c.id, detail=milestone)
+        elif tracking.mark(db, c, milestone, on=day, result=result or None):
+            audit(db, "staff_track_set", user_id=staff.id, case_id=c.id, detail=f"{milestone} {result}".strip())
+    db.commit()
+    flash(request, "adm_status_saved")
+    return back
 
 
 @router.post("/cases/{case_id}/assign", dependencies=[Depends(csrf_guard)])

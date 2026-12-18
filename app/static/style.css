@@ -474,3 +474,8 @@ img { max-width: 100%; height: auto; }
 .badge-ok { background: #e3f6ec; color: #17663f; }
 .pay-box { display: grid; gap: 8px; justify-items: start; padding: 16px; border: 1px solid var(--border, #dfe4ec); border-radius: 12px; }
 .pay-box p { margin: 0; }
+.track{list-style:none;padding:0;margin:0}
+.track li{padding:.35rem 0;border-bottom:1px solid #eee}
+.track li.done{color:#1b6e3a}
+.track li.todo{color:#666}
+.track form.inline{display:inline-flex;gap:.4rem;align-items:center;margin-left:.5rem;flex-wrap:wrap}

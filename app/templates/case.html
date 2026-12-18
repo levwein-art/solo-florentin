@@ -22,6 +22,14 @@
 {% if not editable %}<p class="flash flash-err">{{ t('case_locked') }}</p>{% endif %}
 <div class="case-layout">
   <div class="case-main">
+    {% if track | selectattr('on') | list %}
+    <section class="card" id="track">
+      <h2>{{ {'ru':'Где ваш паспорт','de':'Wo ist Ihr Reisepass','en':'Where your passport is'}[lang] }}</h2>
+      <ol class="track">
+        {% for s in track %}<li class="{{ 'done' if s.on else 'todo' }}">{{ '✓' if s.on else '○' }} {{ s.label }}{% if s.on %} · {{ s.on[8:10] }}.{{ s.on[5:7] }}.{{ s.on[:4] }}{% endif %}{% if s.key == 'result_in' and s.on and track_result %} · <b>{{ result_label(track_result, lang) }}</b>{% endif %}</li>{% endfor %}
+      </ol>
+    </section>
+    {% endif %}
     {% set sub = case.submission or {} %}
     {% if sub.app_ref or sub.appt_at %}
     <section class="card sub-client">
