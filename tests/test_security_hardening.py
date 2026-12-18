@@ -81,3 +81,73 @@ def test_no_databases_or_client_files_in_repo():
     bad = [f for f in files if f.lower().rsplit(".", 1)[-1] in ("db", "sqlite", "sqlite3", "mdb", "accdb", "whl", "pem", "key")
            or f.lower().endswith(".tar.gz") or f.lower().endswith(".pdf")]
     assert not bad, bad
+
+
+def test_answers_are_encrypted_in_database(make_session):
+    from sqlalchemy import text
+    from app import manage
+    from app.db import engine
+    from app.models import Case
+    from .test_submission import _case
+    _, cid = _case(make_session)
+    with SessionLocal() as db:
+        assert db.get(Case, cid).answers["last_name_latin"] == "MUSTER"  # приложение видит обычные данные
+    with engine.connect() as conn:
+        raw = conn.execute(text("SELECT answers FROM cases WHERE id = :i"), {"i": cid}).scalar()
+    assert "MUSTER" not in str(raw) and "_enc" in str(raw)
+    # старая незашифрованная запись читается и шифруется командой
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE cases SET answers = :a WHERE id = :i"), {"a": '{"last_name_latin": "PLAIN"}', "i": cid})
+    with SessionLocal() as db:
+        assert db.get(Case, cid).answers == {"last_name_latin": "PLAIN"}
+    assert manage.encrypt_data() >= 1
+    with engine.connect() as conn:
+        raw = conn.execute(text("SELECT answers FROM cases WHERE id = :i"), {"i": cid}).scalar()
+    assert "PLAIN" not in str(raw)
+
+
+def test_key_rotation_reads_old_data(monkeypatch):
+    from cryptography.fernet import Fernet
+    from app import files
+    old_key = Fernet.generate_key().decode()
+    monkeypatch.setattr(config, "FILE_ENCRYPTION_KEY", old_key)
+    token = files._fernet().encrypt(b"passport")
+    monkeypatch.setattr(config, "FILE_ENCRYPTION_KEY", Fernet.generate_key().decode() + "," + old_key)
+    assert files._fernet().decrypt(token) == b"passport"
+
+
+def test_client_exports_all_own_data(make_session):
+    import io, json, zipfile
+    from .test_submission import _case
+    client, cid = _case(make_session)
+    assert client.post_form("/account/export", {"password": "wrong"}, token_from="/account").status_code == 400
+    r = client.post_form("/account/export", {"password": PASSWORD}, token_from="/account")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    data = json.loads(z.read("data.json"))
+    case = next(c for c in data["cases"] if c["id"] == cid)
+    assert case["answers"]["last_name_latin"] == "MUSTER"
+    assert any(n.startswith("files/") for n in z.namelist())
+
+
+def test_account_delete_removes_linked_rows(make_session):
+    from app import tasks
+    from app.models import Case, StaffTask
+    from .test_submission import _case
+    client, cid = _case(make_session)
+    with SessionLocal() as db:
+        tasks.create(db, db.get(Case, cid), "captcha", url="https://example.org")
+        db.commit()
+    r = client.post_form("/account/delete", {"password": PASSWORD}, token_from="/account")
+    assert r.status_code == 303
+    with SessionLocal() as db:
+        assert db.get(Case, cid) is None
+        assert not db.scalars(select(StaffTask).where(StaffTask.case_id == cid)).all()
+
+
+def test_legal_pages_show_company_and_draft_banner(make_session):
+    c = make_session().c
+    for path in ("/impressum", "/datenschutz", "/agb", "/widerruf"):
+        page = c.get(path).text
+        assert "SOLO FLORENTIN" in page and "ENTWURF" in page
+    assert "HRB 36665" in c.get("/impressum").text

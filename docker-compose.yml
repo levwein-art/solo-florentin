@@ -11,6 +11,13 @@ services:
     depends_on:
       db: {condition: service_healthy}
     restart: unless-stopped
+  # Антивирус для загрузок клиентов. Включение: в .env CLAMAV_HOST=clamav и
+  # docker compose --profile antivirus up -d. Нужно ~1,5 ГБ RAM; первая загрузка баз — несколько минут.
+  clamav:
+    image: clamav/clamav:stable
+    profiles: [antivirus]
+    volumes: [clamdb:/var/lib/clamav]
+    restart: unless-stopped
   db:
     image: postgres:16
     environment:
@@ -30,4 +37,4 @@ services:
     volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddydata:/data]
     depends_on: [app]
     restart: unless-stopped
-volumes: {appdata: {}, pgdata: {}, caddydata: {}}
+volumes: {appdata: {}, pgdata: {}, clamdb: {}, caddydata: {}}

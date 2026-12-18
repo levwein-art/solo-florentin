@@ -3,13 +3,13 @@ import time
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from fastapi.responses import RedirectResponse, Response
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
-from . import files, security
+from . import files, gdpr, security
 from .db import get_db
-from .models import Conversation, User
+from .models import Conversation, InsuranceClick, PhoneCall, StaffTask, User, VoucherMember
 from .web import audit, client_ip, csrf_guard, current_lang, home_for, optional_user, render, require_user
 
 router = APIRouter()
@@ -143,6 +143,23 @@ def account(request: Request, user: User = Depends(require_user)):
     return render(request, "account.html", user=user)
 
 
+@router.post("/account/export", dependencies=[Depends(csrf_guard)])
+def export_account(
+    request: Request,
+    password: str = Form(""),
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
+    """DSGVO Art. 15 и 20: копия всех данных клиента (анкеты, переписка, файлы) одним ZIP.
+    Пароль спрашиваем ещё раз: по украденной cookie весь архив не скачать."""
+    if not security.login_limiter.allow(f"export|{user.id}") or not security.verify_password(password[:200], user.password_hash):
+        return render(request, "account.html", user=user, status_code=400, error="account_delete_bad")
+    data = gdpr.export_zip(db, user)
+    audit(db, "account_exported", user_id=user.id)
+    return Response(data, media_type="application/zip", headers={
+        "Content-Disposition": 'attachment; filename="visumcenter-meine-daten.zip"', "Cache-Control": "no-store"})
+
+
 @router.post("/account/delete", dependencies=[Depends(csrf_guard)])
 def delete_account(
     request: Request,
@@ -153,8 +170,16 @@ def delete_account(
     """DSGVO: удаление аккаунта вместе с делами, перепиской и файлами."""
     if not security.verify_password(password[:200], user.password_hash):
         return render(request, "account.html", user=user, status_code=400, error="account_delete_bad")
-    for case in list(user.cases):
-        files.delete_case_files(case.id)
+    case_ids = [c.id for c in user.cases]
+    for cid in case_ids:
+        files.delete_case_files(cid)
+    if case_ids:
+        # записи, которые ссылаются на дела без каскада: задачи сотрудников, участники ваучеров, звонки, клики
+        db.execute(delete(StaffTask).where(StaffTask.case_id.in_(case_ids)))
+        db.execute(delete(VoucherMember).where(VoucherMember.case_id.in_(case_ids)))
+        db.execute(update(PhoneCall).where(PhoneCall.case_id.in_(case_ids)).values(case_id=None))
+        db.execute(update(InsuranceClick).where(InsuranceClick.case_id.in_(case_ids)).values(case_id=None))
+    db.execute(update(InsuranceClick).where(InsuranceClick.user_id == user.id).values(user_id=None))
     # переписка в чате тоже персональные данные
     for conv in db.scalars(select(Conversation).where(Conversation.user_id == user.id)):
         db.delete(conv)

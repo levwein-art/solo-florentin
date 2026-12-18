@@ -59,7 +59,7 @@ def test_security_headers():
     assert "<script>" not in r.text  # нет inline-скриптов (CSP)
 
 
-@pytest.mark.parametrize("path", ["/", "/services/ru-evisa", "/register", "/login", "/impressum", "/datenschutz"])
+@pytest.mark.parametrize("path", ["/", "/services/ru-evisa", "/register", "/login", "/impressum", "/datenschutz", "/agb", "/widerruf"])
 @pytest.mark.parametrize("lang", ["ru", "de", "en"])
 def test_pages_render_without_missing_strings(path, lang):
     s = Session()

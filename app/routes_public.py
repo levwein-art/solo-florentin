@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from . import catalog, chat, security
+from . import catalog, chat, config, security
 from .models import User
 from .web import client_ip, csrf_guard, optional_user, render
 
@@ -22,14 +22,32 @@ def service_page(key: str, request: Request, user: User | None = Depends(optiona
     return render(request, "service.html", user=user, svc=svc)
 
 
+LEGAL_PAGES = ("impressum", "datenschutz", "agb", "widerruf")
+
+
+def _legal(request: Request, user: User | None, page: str):
+    return render(request, f"legal/{page}.html", user=user, legal_final=config.LEGAL_FINAL,
+                  chat_retention_days=config.CHAT_RETENTION_DAYS, session_days=config.SESSION_DAYS)
+
+
 @router.get("/impressum")
 def impressum(request: Request, user: User | None = Depends(optional_user)):
-    return render(request, "legal.html", user=user, page="impressum")
+    return _legal(request, user, "impressum")
 
 
 @router.get("/datenschutz")
 def datenschutz(request: Request, user: User | None = Depends(optional_user)):
-    return render(request, "legal.html", user=user, page="datenschutz")
+    return _legal(request, user, "datenschutz")
+
+
+@router.get("/agb")
+def agb(request: Request, user: User | None = Depends(optional_user)):
+    return _legal(request, user, "agb")
+
+
+@router.get("/widerruf")
+def widerruf(request: Request, user: User | None = Depends(optional_user)):
+    return _legal(request, user, "widerruf")
 
 
 @router.get("/favicon.ico", include_in_schema=False)

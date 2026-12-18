@@ -1,8 +1,11 @@
 import uuid
 from datetime import datetime, timezone
 
+import json
+
 from sqlalchemy import JSON, Boolean, false, true, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.types import TypeDecorator
 
 STATUSES = ["draft", "collecting", "review", "needs_info", "submitted", "done", "cancelled"]
 # Клиент может править анкету и документы только в этих статусах.
@@ -26,6 +29,30 @@ def _now() -> datetime:
 
 class Base(DeclarativeBase):
     pass
+
+
+ENC_MARK = "_enc"
+
+
+class EncryptedJSON(TypeDecorator):
+    """JSON, который лежит в базе зашифрованным (Fernet, ключ FILE_ENCRYPTION_KEY): {"_enc": "<токен>"}.
+    Приложение видит обычный dict. Старые незашифрованные записи читаются как есть и шифруются
+    при следующем сохранении (или командой python -m app.manage encrypt-data)."""
+    impl = JSON
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        from .files import _fernet
+        raw = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+        return {ENC_MARK: _fernet().encrypt(raw).decode()}
+
+    def process_result_value(self, value, dialect):
+        if isinstance(value, dict) and set(value) == {ENC_MARK}:
+            from .files import _fernet
+            return json.loads(_fernet().decrypt(value[ENC_MARK].encode()))
+        return value
 
 
 class User(Base):
@@ -67,7 +94,8 @@ class Case(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     service_key: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(20), default="draft")
-    answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    # анкета: имена, даты рождения, номера паспортов, родственники — в базе только зашифрованной
+    answers: Mapped[dict] = mapped_column(EncryptedJSON, default=dict)
     # Выбранный вариант срочности и цена на момент заказа (евро, со сборами); None — цена по запросу.
     option_key: Mapped[str | None] = mapped_column(String(20), nullable=True)
     price_eur: Mapped[int | None] = mapped_column(Integer, nullable=True)

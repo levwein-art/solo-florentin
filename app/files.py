@@ -1,12 +1,13 @@
 """Хранение документов клиентов: проверка формата, шифрование на диске (Fernet), выдача только владельцу."""
 import hashlib
+import re
 import logging
 import uuid
 from pathlib import Path
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, MultiFernet
 
-from . import config
+from . import config, filescan
 
 log = logging.getLogger("visumcenter.files")
 
@@ -25,7 +26,13 @@ class UploadError(Exception):
         self.code = code
 
 
-def _fernet() -> Fernet:
+_cache: tuple[str, MultiFernet] | None = None
+
+
+def _fernet() -> MultiFernet:
+    """Ключ шифрования файлов и полей анкет. Несколько ключей через запятую — ротация:
+    шифруем первым, расшифровываем любым (старые данные читаются, пока их не перешифруют)."""
+    global _cache
     key = config.FILE_ENCRYPTION_KEY
     if not key:
         if config.IS_PROD:
@@ -35,15 +42,26 @@ def _fernet() -> Fernet:
             key_path.write_bytes(Fernet.generate_key())
             log.warning("Создан dev-ключ шифрования файлов: %s", key_path)
         key = key_path.read_text().strip()
-    return Fernet(key.encode() if isinstance(key, str) else key)
+    if _cache is None or _cache[0] != key:
+        _cache = (key, MultiFernet([Fernet(k.strip().encode()) for k in key.split(",") if k.strip()]))
+    return _cache[1]
+
+
+_UNSAFE_NAME = re.compile(r"[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069/\\\\]")
+
+
+def clean_name(name: str) -> str:
+    """Имя файла от клиента: без управляющих символов и «переворота» текста (evil\u202egnp.exe)."""
+    return _UNSAFE_NAME.sub("_", name or "").strip()[:200] or "document"
 
 
 def case_dir(case_id: str) -> Path:
     return config.UPLOAD_DIR / case_id
 
 
-def save_encrypted(case_id: str, original_name: str, data: bytes) -> dict:
-    """Проверить и сохранить файл. Возвращает метаданные для записи Document."""
+def save_encrypted(case_id: str, original_name: str, data: bytes, from_staff: bool = False) -> dict:
+    """Проверить и сохранить файл. Возвращает метаданные для записи Document.
+    from_staff: файл загрузил сотрудник (готовая виза с портала) — PDF-формы допускаются, антивирус всё равно."""
     if not data:
         raise UploadError("empty")
     if len(data) > config.MAX_UPLOAD_MB * 1024 * 1024:
@@ -54,6 +72,10 @@ def save_encrypted(case_id: str, original_name: str, data: bytes) -> dict:
     content_type, magic = ALLOWED[ext]
     if not data.startswith(magic):
         raise UploadError("bad_type")
+    try:
+        filescan.check_upload(ext, data, strict_pdf=not from_staff)
+    except filescan.ScanError as e:
+        raise UploadError(e.code)
 
     stored_name = uuid.uuid4().hex + ".bin"
     directory = case_dir(case_id)

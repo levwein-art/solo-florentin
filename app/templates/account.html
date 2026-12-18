@@ -12,6 +12,17 @@
     </form>
   </div>
   <div class="card">
+    <h2>{{ t('account_export_title') }}</h2>
+    <p>{{ t('account_export_text') }}</p>
+    <form method="post" action="/account/export" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label>{{ t('field_password') }}
+        <input type="password" name="password" maxlength="200" required autocomplete="current-password">
+      </label>
+      <button class="btn" type="submit">{{ t('account_export_btn') }}</button>
+    </form>
+  </div>
+  <div class="card">
     <h2>{{ t('account_delete_title') }}</h2>
     <p>{{ t('account_delete_text') }}</p>
     {% if error %}<div class="flash flash-err" role="alert">{{ t(error) }}</div>{% endif %}
