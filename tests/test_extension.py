@@ -47,3 +47,25 @@ def test_extension_zip_and_access(make_session):
     s.register(f"e-{uuid.uuid4().hex[:8]}@example.com")
     assert s.c.get("/admin/extension").status_code == 404
     assert s.c.get("/admin/extension.zip").status_code == 404
+
+
+def test_filler_matches_portal_labels():
+    """Подписи полей как на visa.kdmid.ru, indianvisaonline и COVA (сверено 18.12.2026)."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node не установлен")
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run([node, str(root / "tests/js/filler_check.js"), str(root / "extension/filler.js")],
+                       capture_output=True, text=True, timeout=120)
+    if "Cannot find module 'playwright'" in r.stderr:
+        pytest.skip("playwright для node не установлен")
+    out = json.loads(r.stdout)
+    assert out["r"]["unknown"] == 0
+    assert out["vals"] == {"a": "MUSTER", "b": "03.02.1980", "c": "By Birth", "d": "POST GRADUATE",
+                           "e": "1995, emigration", "f": "EXPO-TOUR", "g": "017627", "h": "ERGO 123",
+                           "i": "Moscow, Kazan", "j": "Double", "k": "ACME GmbH", "q": "no"}

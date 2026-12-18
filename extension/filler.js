@@ -69,6 +69,15 @@
     v.passport_country = v.citizenship;
     v.home_line1 = String(v.home_address || "").split(/\n|,/)[0].trim();
     v.never = "no";
+    // одно и то же на разных порталах лежит в разных ключах анкеты
+    v.itinerary = v.itinerary || v.places_to_visit || "";
+    v.refused_before = v.refused_before || v.q_refused || "";
+    v.education_word = String(v.education || "").replace(/_/g, " ");
+    v.relatives_text = v.ru_relatives_details || "";
+    v.visited_before = v.visited_before || v.cn_visited_before || "";
+    v.q_military = v.q_military || v.military_service || "";
+    v.inviter = v.inviter || v.inviter_name || "";
+    v.inviter_name = v.inviter_name || v.inviter || "";
     v.phone_type = "mobile";
     return v;
   }
@@ -77,6 +86,21 @@
   // ctx — раздел страницы (заголовок над полем); seq — если подписи повторяются (родители: сначала отец, потом мать)
   const R = (key, re, extra) => Object.assign({ key, re }, extra || {});
   const RULES = [
+    // --- проверено по порталам 18.12.2026: visa.kdmid.ru / electronic-visa.kdmid.ru (EN и RU), indianvisaonline, COVA (Китай) ---
+    R("nationality_by", /acquire.*nationality|nationality.*(by birth|naturali[sz]ation)/),
+    R("previous_nationality", /previous nationality|prior nationality|прежнее гражданство/),
+    R("ru_citizenship_details", /(when|reason).*(los[te]|renounc|terminat|give up|gave up)|(утрат|прекращ).*гражданств|причин.*гражданств/),
+    R("emigration_details", /emigrat|эмигр/),
+    R("inviter_name", /(institution|organi[sz]ation|company).*(to visit|you are going|host|inviting)|принимающ|приглашающ/),
+    R("invitation_number", /(reference|confirmation|invitation) (no|number)|номер (приглашения|подтверждения|референс)/),
+    R("insurance_policy", /insurance (company|policy)|policy (no|number)|страхов/),
+    R("relatives_text", /relatives? (in|currently in) russia|родственник.*(росси|рф)/),
+    R("children_details", /children under (16|sixteen)|дети (до|младше) 16/),
+    R("entries", /number of entries|кратность|количество въездов/),
+    R("inviter", /inviter|inviting (person|party|organi[sz]ation)|invited by/),
+    R("who_pays", /who will pay|expenses (will be )?(covered|paid|borne)|кто оплачивает/),
+    R("education_word", /educational qualification|highest (degree|education)|education|образовани/),
+    R("itinerary", /itinerary|places? (likely )?to (be )?visit|places of visit|cities to visit|маршрут|пункты посещения/),
     R("emergency_first", /emergency.*(first|given)|notfall.*vorname/),
     R("emergency_last", /emergency.*(family|last|surname)|notfall.*nachname/),
     R("emergency_phone_cc", /emergency.*country code/),
@@ -84,10 +108,10 @@
     R("emergency_email", /emergency.*e-?mail/),
     R("emergency_name", /emergency.*name|contact.*emergency/),
     R("us_contact", /point of contact|u\.?s\.? contact/),
-    R("employer_name", /employer name|name of (the )?employer|company name|organi[sz]ation name|employer\/business/),
-    R("employer_address", /employer address|address of (the )?employer|company address|office address/),
+    R("employer_name", /место работы|employer name|name of (the )?employer|company name|organi[sz]ation name|employer\/business/),
+    R("employer_address", /адрес (места )?работы|employer address|address of (the )?employer|company address|office address/),
     R("employer_phone_num", /employer (tele)?phone|office phone/),
-    R("job_title", /job title|designation|position|occupation details|profession$/),
+    R("job_title", /должность|job title|designation|position|occupation details|profession$/),
     R("father_last", /family name|surname|last name/, { ctx: /parent|father/, seq: ["father_last", "mother_last"] }),
     R("father_first", /first|given/, { ctx: /parent|father/, seq: ["father_first", "mother_first"] }),
     R("father_name", /father'?s? (full )?name|name of father|father name/),
@@ -102,35 +126,34 @@
     R("father_birth_date", /father'?s? (date of birth|birth ?date)|дата рождения отца/),
     R("mother_birth_date", /mother'?s? (date of birth|birth ?date)|дата рождения матери/),
     R("spouse_birth_date", /spouse'?s? (date of birth|birth ?date)|дата рождения супруг/),
-    R("last_name_latin", /^(family name|surname|last name|nachname)\b|^surname|applicant.*(family|surname)/),
-    R("first_name_latin", /^(first \(?given\)? name|given name|first name|vorname)|given name/),
-    R("birth_date", /date of birth|birth ?date|dob\b|geburtsdatum/),
-    R("birth_place", /(city|town|place) of birth|birth (city|place)|geburtsort/),
+    R("last_name_latin", /^фамилия|^(family name|surname|last name|nachname)\b|^surname|applicant.*(family|surname)/),
+    R("first_name_latin", /^имя|^(first \(?given\)? name|given name|first name|vorname)|given name/),
+    R("birth_date", /дата рождения|date of birth|birth ?date|dob\b|geburtsdatum/),
+    R("birth_place", /место рождения|(city|town|place) of birth|birth (city|place)|geburtsort/),
     R("birth_country", /country of birth|birth country|geburtsland/),
     R("passport_country", /issuing country|country of issue|issuing state/),
-    R("citizenship", /citizenship|nationality|staatsangeh/),
+    R("citizenship", /гражданство|citizenship|nationality|staatsangeh/),
     R("voucher_number", /tourist voucher (number|no)|voucher number|nummer des vouchers|номер туристического ваучера/),
-    R("passport_number", /passport (no|number)|document number|reisepassnummer|passnummer/),
-    R("passport_issue_date", /(date of )?issu(e|ance)( date)?|ausstellungsdatum/),
-    R("passport_expiry_date", /expir|valid until|date of expiry|gültig bis/),
+    R("passport_number", /номер паспорта|passport (no|number)|document number|reisepassnummer|passnummer/),
+    R("passport_issue_date", /дата выдачи|(date of )?issu(e|ance)( date)?|ausstellungsdatum/),
+    R("passport_expiry_date", /действителен до|срок действия|expir|valid until|date of expiry|gültig bis/),
     R("passport_authority", /issuing authority|place of issue|ausstellende/),
     R("national_id", /national id|personal id|identification number|identity card number/),
     R("email", /e-?mail/),
     R("phone_type", /telephone type|phone type/),
     R("phone_cc", /country code/),
-    R("phone_num", /(tele)?phone|mobile|handy/),
+    R("phone_num", /телефон|(tele)?phone|mobile|handy/),
     R("home_line1", /address line 1|street/),
-    R("home_address", /^(home |residential |permanent |present )?address/),
+    R("home_address", /^(home |residential |permanent |present )?address|^адрес (постоянного )?(проживания|места жительства)/),
     R("sex_word", /^sex$|gender|geschlecht/),
     R("religion", /religion/),
     R("visible_marks", /visible (identification )?mark|identification mark/),
-    R("places_to_visit", /places? (likely )?to (be )?visit/),
     R("port_arrival", /port of arrival|arrival (port|airport)/),
     R("port_exit", /port of exit|exit (port|airport)/),
     R("entry_checkpoint", /entry (through )?(checkpoint|port|gate)|port of entry/),
     R("exit_checkpoint", /exit (through )?(checkpoint|port|gate)/),
-    R("arrival_date", /(expected |intended )?(date of )?(arrival|entry)( date)?/),
-    R("departure_date", /(date of )?(departure|exit)( date)?/),
+    R("arrival_date", /дата въезда|(expected |intended )?(date of )?(arrival|entry)( date)?/),
+    R("departure_date", /дата выезда|(date of )?(departure|exit)( date)?/),
     R("accommodation", /hotel|accommodation|address (in|while in)|stay address/),
     R("flight_number", /flight (no|number)/),
     R("ref_india", /reference.*india/),
@@ -139,6 +162,13 @@
   ];
   // вопросы «Да/Нет» (радио или выпадающий список): текст вопроса → ключ ответа
   const QUESTIONS = [
+    [/(russian|ussr|soviet).*citizen|гражданств.*(росси|ссср)/, "ru_citizenship_ever"],
+    [/ever been a chinese citizen|chinese (citizen|nationality)/, "cn_former_citizen"],
+    [/relatives? (in|currently in) russia|родственник/, "ru_relatives"],
+    [/children under (16|sixteen)|дети/, "has_children"],
+    [/visited (india|russia|china)|been to (india|russia|china)|previous(ly)? visit|были ли вы (в|раньше)|chinese visa before/, "visited_before"],
+    [/overst|illegal(ly)? (stay|enter)|нарушал/, "q_overstay"],
+    [/military|армии/, "q_military"],
     [/other names|aliases/, "other_names"],
     [/citizen or national of any other country|other citizenship|other nationalit/, "other_citizenship"],
     [/passport or national identity card for travel by any other country|other (valid )?passport/, "other_passports"],
@@ -154,7 +184,6 @@
     [/denied a u\.?s\.? visa|refused admission/, "q_refused"],
     [/longer than the admission period/, "q_overstay"],
     [/(cuba, )?iran, iraq, libya|north korea, somalia/, "q_countries"],
-    [/visited india before/, "visited_before"],
     [/refused|denied/, "refused_before"],
     [/saarc/, "saarc_visited"],
     [/arrested|prosecuted|convicted/, "q_arrested"],
