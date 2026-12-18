@@ -13,7 +13,7 @@ from .conftest import PASSWORD, Session
 
 
 def test_catalog_matches_live_site():
-    assert len(catalog.COUNTRIES) == 15
+    assert len(catalog.COUNTRIES) == 16
     esta = catalog.get_service("us-esta")
     assert [(o["days"], o["price"]) for o in esta["options"]] == [(3, 79), (1, 89)]
     ru = catalog.get_service("ru-evisa")  # продукт RU-EVISA = подробная услуга ru-evisa, без дубля
@@ -141,3 +141,37 @@ def test_ru_consular_asks_for_family():
     assert errors["children_details"] == "required"
     # электронная виза эти вопросы не задаёт
     assert "father_name" not in [f["key"] for f in catalog.get_service("ru-evisa")["fields"]]
+
+
+def test_entry_rules_have_source_and_are_shown(make_session):
+    from app import catalog
+    # всё, что обещаем клиенту, имеет источник и дату проверки
+    for c in catalog.COUNTRIES:
+        for p in c["products"]:
+            svc = catalog.get_service(p["key"])
+            if svc["facts"] or svc["notice"]:
+                assert svc["source"].startswith("https://") and svc["checked"]
+    ru = catalog.get_service("ru-evisa")
+    assert any("86" in f["ru"] for f in ru["facts"])
+    assert "30 дней" in ru["summary"]["ru"] and "16" not in ru["summary"]["ru"]
+    by = catalog.get_country("belarus")
+    assert "31.12.2027" in by["notice"]["ru"] and "Росси" in by["notice"]["ru"]
+    assert catalog.get_service("cn-visa")["price_on_request"]
+    assert catalog.get_country("kazakhstan")
+    s = make_session()
+    assert "31.12.2028" in s.c.get("/visa/china").text
+    assert "visaonline.kdmid.ru" in s.c.get("/visa/russia").text
+    assert "31.12.2027" in catalog.catalog_digest("ru")
+
+
+def test_rules_without_source_are_rejected(tmp_path, monkeypatch):
+    import shutil
+    import pytest
+    from app import catalog, config
+    for f in config.SERVICES_DIR.glob("*.yaml"):
+        shutil.copy(f, tmp_path / f.name)
+    p = tmp_path / "_visa_catalog.yaml"
+    p.write_text(p.read_text(encoding="utf-8").replace('    checked: "2026-12-18"\n    notice: {ru: "Гражданам Германии виза не нужна до 31.12.2027', '    notice: {ru: "Гражданам Германии виза не нужна до 31.12.2027'), encoding="utf-8")
+    monkeypatch.setattr(config, "SERVICES_DIR", tmp_path)
+    with pytest.raises(ValueError, match="source/checked"):
+        catalog.load_catalog()

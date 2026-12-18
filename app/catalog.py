@@ -119,6 +119,11 @@ def load_catalog() -> tuple[dict[str, dict], list[dict], list[dict]]:
 
     countries = (_load_yaml("_visa_catalog.yaml") or {}).get("countries", [])
     for c in countries:
+        for src, where in [(c, c["key"])] + [(p, p["code"]) for p in c["products"]]:
+            # всё, что мы обещаем клиенту (правила въезда, сроки), должно иметь источник и дату проверки
+            if (src.get("facts") or src.get("notice")) and not ((src.get("source") or c.get("source"))
+                                                                  and (src.get("checked") or c.get("checked"))):
+                raise ValueError(f"_visa_catalog.yaml:{where}: у правил нет source/checked")
         for p in c["products"]:
             # продукт с подробной анкетой (service:) становится этой же услугой, чтобы не было двух копий
             key = p["service"] if p.get("service") else p["code"].lower()
@@ -130,6 +135,8 @@ def load_catalog() -> tuple[dict[str, dict], list[dict], list[dict]]:
                 "title": {lg: f"{loc(c['name'], lg)}: {loc(p['title'], lg)}" for lg in LANGS},
                 "product_title": p["title"], "summary": p.get("details", {}), "details": p.get("details", {}),
                 "options": p.get("options", []), "price_on_request": bool(p.get("price_on_request")) or not p.get("options"),
+                "facts": p.get("facts", []), "source": p.get("source") or c.get("source"),
+                "checked": p.get("checked") or c.get("checked"), "notice": c.get("notice"),
                 "fields": b["fields"], "documents": b["documents"],
                 "steps": b["steps"] or DEFAULT_STEPS.get(p["kind"], DEFAULT_STEPS["consular"]),
             }
@@ -223,7 +230,11 @@ def catalog_digest(lang: str) -> str:
     """Короткий текст каталога для бота: страна → продукт → срок и цена."""
     lines = []
     for c in COUNTRIES:
+        if c.get("notice"):
+            lines.append(f"- {loc(c['name'], lang)} — ВАЖНО: {loc(c['notice'], lang)}")
         for p in c["products"]:
+            if p.get("facts"):
+                lines.append(f"  · {loc(p['title'], lang)}: " + "; ".join(loc(f, lang) for f in p["facts"]))
             if p.get("options") and not p.get("price_on_request"):
                 variants = ", ".join(f"{option_label(o, lang)} — {o['price']} €" for o in p["options"])
             else:

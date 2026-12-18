@@ -108,13 +108,16 @@ documents:
     label: {ru: "Скан страницы паспорта с данными", de: "Scan der Datenseite des Passes", en: "Scan of the passport data page"}
   - kind: photo
     required: true
-    label: {ru: "Фото для визы", de: "Visumfoto", en: "Visa photo"}
+    label: {ru: "Цветное фото 3,5×4,5 см", de: "Farbfoto 3,5×4,5 cm", en: "Colour photo 3.5×4.5 cm"}
   - kind: invitation
-    required: true
-    label: {ru: "Приглашение", de: "Einladung", en: "Invitation"}
-  - kind: insurance
     required: false
-    label: {ru: "Медицинская страховка (если требуется)", de: "Reisekrankenversicherung (falls erforderlich)", en: "Travel health insurance (if required)"}
+    label: {ru: "Приглашение или туристский ваучер (туристский ваучер оформляем мы)", de: "Einladung oder Touristenvoucher (den Touristenvoucher erstellen wir)", en: "Invitation or tourist voucher (we issue the tourist voucher)"}
+  - kind: insurance
+    required: true
+    label: {ru: "Медицинская страховка, действующая в России, на весь срок визы (можно оформить у нас)", de: "Krankenversicherung mit Geltung in Russland für die ganze Visumdauer (bei uns erhältlich)", en: "Health insurance valid in Russia for the whole visa period (available from us)"}
+  - kind: ties_proof
+    required: false
+    label: {ru: "Справка с работы, пенсионное или студенческое (не старше 3 месяцев)", de: "Arbeitgeberbescheinigung, Renten- oder Studienbescheinigung (max. 3 Monate alt)", en: "Employer letter, pension or student certificate (max. 3 months old)"}
 steps:
   - {ru: "Заполните анкету", de: "Fragebogen ausfüllen", en: "Fill in the questionnaire"}
   - {ru: "Загрузите документы и приглашение", de: "Unterlagen und Einladung hochladen", en: "Upload documents and invitation"}

@@ -479,3 +479,5 @@ img { max-width: 100%; height: auto; }
 .track li.done{color:#1b6e3a}
 .track li.todo{color:#666}
 .track form.inline{display:inline-flex;gap:.4rem;align-items:center;margin-left:.5rem;flex-wrap:wrap}
+.facts { margin: .4rem 0 .2rem; padding-left: 1.1rem; font-size: .95rem; }
+.facts li { margin: .15rem 0; }

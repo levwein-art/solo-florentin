@@ -5,6 +5,8 @@
   <h1>{{ t('order_title') }}</h1>
   <h2>{% if country %}<span class="cc cc-sm">{{ country.iso }}</span> {% endif %}{{ loc(svc.title) }}</h2>
   {% if svc.details %}<p class="muted">{{ loc(svc.details) }}</p>{% endif %}
+  {% if svc.notice %}<p class="flash flash-warn">{{ loc(svc.notice) }}</p>{% endif %}
+  {% if svc.facts %}<ul class="facts">{% for f in svc.facts %}<li>{{ loc(f) }}</li>{% endfor %}</ul>{% endif %}
   <form method="post" action="/order/{{ svc.key }}" class="form">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     {% if svc.options and not svc.price_on_request %}

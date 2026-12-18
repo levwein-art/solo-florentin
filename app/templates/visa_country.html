@@ -4,12 +4,16 @@
 <p><a href="/visa">{{ t('visa_back') }}</a></p>
 <h1><span class="cc cc-lg">{{ country.iso }}</span> {{ loc(country.name) }}</h1>
 <p class="muted">{{ t('visa_price_note') }}</p>
+{% if country.notice %}<p class="flash flash-warn">{{ loc(country.notice) }}
+  {% if country.source %}<br><small>{{ t('visa_source') }}: <a href="{{ country.source }}" rel="noopener" target="_blank">{{ country.source.split('/')[2] }}</a>, {{ t('visa_checked') }} {{ country.checked }}</small>{% endif %}</p>{% endif %}
 {% for p in products %}
 <section class="card product">
   <div class="product-head">
     <div>
       <h2>{{ loc(p.product_title) }}</h2>
       <p class="muted">{{ loc(p.details) }}</p>
+      {% if p.facts %}<ul class="facts">{% for f in p.facts %}<li>{{ loc(f) }}</li>{% endfor %}</ul>
+      <small class="muted">{{ t('visa_source') }}: <a href="{{ p.source }}" rel="noopener" target="_blank">{{ p.source.split('/')[2] }}</a>, {{ t('visa_checked') }} {{ p.checked }}</small>{% endif %}
     </div>
   </div>
   {% if p.options and not p.price_on_request %}

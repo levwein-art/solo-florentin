@@ -77,7 +77,7 @@ EN = {
     "visa_title": "A visa for your destination",
     "visa_lead": "Choose a country: you will see the right visas and travel permits, processing time and the full price including all fees.",
     "visa_from": "from", "visa_on_request": "Price on request", "visa_order": "Apply", "visa_request": "Request",
-    "visa_docs": "What you need", "visa_steps": "How the application works", "visa_back": "← All countries",
+    "visa_source": "Source", "visa_checked": "checked", "visa_docs": "What you need", "visa_steps": "How the application works", "visa_back": "← All countries",
     "visa_term": "Processing time", "visa_price_note": "Price per person, service and consular fees included.",
     "consular_title": "Russian consular services",
     "consular_lead": "Passport, citizenship, certificates, powers of attorney, apostille and translations. Russian Embassy in Berlin; we prepare everything and accompany you.",
