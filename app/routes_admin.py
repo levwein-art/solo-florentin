@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import casechat, config, catalog, docgen, files, finplan, insurance, security, submission, tasks, tracking
+from . import casechat, config, catalog, docgen, files, finplan, insurance, pricing, security, submission, tasks, tracking
 from .db import SessionLocal, get_db
 from .models import (
     CHAT_KIND, DELIVERABLE_KIND, EDITABLE_STATUSES, InsuranceClick, OPERATOR_STATUSES, QUEUE_STATUSES, ROLES, STAFF_ROLES, STATUSES,
@@ -124,6 +124,7 @@ def case_detail(case_id: str, request: Request, staff: User = Depends(require_st
         sub_default_decision=submission.default_decision(svc), today=date.today().isoformat(),
         is_doc=docgen.is_document_service(svc), deliverables=[d for d in case.documents if d.kind == DELIVERABLE_KIND],
         fin=finplan.compute(case.answers or {}) if docgen.uses_finplan(svc) else None, finplan=finplan,
+        estimate=pricing.estimate_development(case.answers or {}) if pricing.applies_to_development(svc) else None,
         track=tracking.steps(case, "ru"), track_result=(case.tracking or {}).get("result"),
         order_size=len(tracking.order_cases(db, case)),
     )
@@ -351,6 +352,14 @@ def audit_page(request: Request, page: int = 1, admin: User = Depends(require_ad
     ids = {r.user_id for r in rows if r.user_id}
     actors = {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
     return render(request, "admin/audit.html", user=admin, rows=rows, actors=actors, page=page)
+
+
+@router.get("/pricing")
+def pricing_page(request: Request, admin: User = Depends(require_admin)):
+    """Формула цены: допущения и сравнение цен каталога с расчётом (тестовый режим, каталог не меняется)."""
+    rows = [{"svc": svc, "std": pricing.fixed_price(key), "exp": pricing.fixed_price(key, express=True)}
+            for key in pricing.P.get("fixed", {}) if (svc := catalog.get_service(key))]
+    return render(request, "admin/pricing.html", user=admin, p=pricing.P, rows=rows, option_label=catalog.option_label)
 
 
 @router.get("/insurance")

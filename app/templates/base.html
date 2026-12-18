@@ -22,7 +22,7 @@
         <a href="/admin/vouchers">Voucher</a>
         <a href="/admin/extension">{{ t('nav_ext') }}</a>
         <a href="/admin/inbox">{{ t('nav_inbox') }} <i class="nav-badge" data-inbox-count hidden></i></a>
-        {% if user.is_admin %}<a href="/admin/staff">{{ t('nav_staff') }}</a><a href="/admin/audit">{{ t('nav_audit') }}</a><a href="/admin/insurance">{{ t('nav_insurance') }}</a>{% endif %}
+        {% if user.is_admin %}<a href="/admin/staff">{{ t('nav_staff') }}</a><a href="/admin/audit">{{ t('nav_audit') }}</a><a href="/admin/insurance">{{ t('nav_insurance') }}</a><a href="/admin/pricing">Цены</a>{% endif %}
       {% else %}
         <a href="/visa">{{ t('nav_visa') }}</a>
         <a href="/consular">{{ t('nav_consular') }}</a>
