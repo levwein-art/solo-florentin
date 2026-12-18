@@ -59,9 +59,18 @@ STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()
 EXT_STORE_URL = os.getenv("EXT_STORE_URL", "").strip()
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
 
+# 1 — юридические тексты проверены юристом/владельцем: убрать плашку «ENTWURF»
+LEGAL_FINAL = os.getenv("LEGAL_FINAL", "0") == "1"
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
+# Антивирус ClamAV (clamd). Пусто — не проверять. Если задан и недоступен, загрузка отклоняется.
+CLAMAV_HOST = os.getenv("CLAMAV_HOST", "").strip()
+CLAMAV_PORT = int(os.getenv("CLAMAV_PORT", "3310"))
 SESSION_DAYS = int(os.getenv("SESSION_DAYS", "7"))
 COOKIE_SECURE = IS_PROD
+# Сотрудник видит паспорта всех клиентов: его сессия заканчивается после простоя (минуты)
+STAFF_IDLE_MINUTES = int(os.getenv("STAFF_IDLE_MINUTES", "240"))
+# Ключ расширения перестаёт работать через столько дней; сотрудник создаёт новый в админке
+EXT_TOKEN_DAYS = int(os.getenv("EXT_TOKEN_DAYS", "90"))
 
 # IP-телефония (у офиса Webex Calling, см. docs/TELEPHONY.md). off — модуль выключен, вебхук отвечает 404.
 TELEPHONY_PROVIDER = os.getenv("TELEPHONY_PROVIDER", "off").strip().lower()

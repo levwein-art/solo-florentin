@@ -75,13 +75,30 @@ def render(request: Request, name: str, user: User | None = None, status_code: i
     return templates.TemplateResponse(request, name, context, status_code=status_code)
 
 
+def _drop_login(request: Request) -> None:
+    for k in ("uid", "sv", "seen"):
+        request.session.pop(k, None)
+
+
 def optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:
     uid = request.session.get("uid")
     user = db.get(User, uid) if uid else None
-    if user is not None and not user.is_active:
-        # отключённый сотрудник или клиент теряет сессию сразу, без ожидания её истечения
-        request.session.pop("uid", None)
+    if user is None:
         return None
+    if not user.is_active or request.session.get("sv", 0) != (user.session_version or 0):
+        # отключённый человек или сессия, отозванная «выйти везде»/сменой роли, теряет доступ сразу
+        _drop_login(request)
+        return None
+    if user.is_staff:
+        now = int(time.time())
+        seen = request.session.get("seen") or now
+        if now - seen > config.STAFF_IDLE_MINUTES * 60:
+            _drop_login(request)
+            return None
+        if now - seen > 60:  # не переписываем cookie на каждый запрос
+            request.session["seen"] = now
+        elif "seen" not in request.session:
+            request.session["seen"] = now
     return user
 
 

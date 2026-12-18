@@ -332,6 +332,8 @@ def staff_update(
     if role not in ROLES:
         flash(request, "err_generic", "err")
         return RedirectResponse("/admin/staff", status_code=303)
+    if person.role != role or person.is_active != bool(active):
+        person.session_version = (person.session_version or 0) + 1  # новые права — только после нового входа
     person.role = role
     person.is_active = bool(active)
     if role == "client" or not person.is_active:
@@ -616,11 +618,11 @@ def upload_result(case_id: str, request: Request, file: UploadFile = File(...),
     case = _case(db, case_id)
     data = file.file.read(config.MAX_UPLOAD_MB * 1024 * 1024 + 1)
     try:
-        meta = files.save_encrypted(case.id, file.filename or "", data)
+        meta = files.save_encrypted(case.id, file.filename or "", data, from_staff=True)
     except files.UploadError as e:
         flash(request, f"upload_{e.code}", "err")
         return RedirectResponse(f"/admin/cases/{case.id}#submission", status_code=303)
-    doc = Document(case_id=case.id, kind=DELIVERABLE_KIND, original_name=(file.filename or "result")[:255], **meta)
+    doc = Document(case_id=case.id, kind=DELIVERABLE_KIND, original_name=files.clean_name(file.filename or "result"), **meta)
     db.add(doc)
     db.flush()
     case.status = "done"

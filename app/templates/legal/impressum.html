@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="narrow legal">
+  <h1>Impressum</h1>
+  {% include "legal/_draft.html" %}
+  <h2>Angaben gemäß § 5 DDG</h2>
+  <p>SOLO FLORENTIN Showbusiness- und Verlagsgesellschaft mbH<br>handelnd unter „Visumcenter“<br>Oeder Weg 14<br>60318 Frankfurt am Main</p>
+  <h2>Vertreten durch</h2>
+  <p>Geschäftsführer: Lev Weinberg</p>
+  <h2>Kontakt</h2>
+  <p>Telefon: {{ office.phone }}<br>E-Mail: {{ office.email }}</p>
+  <h2>Registereintrag</h2>
+  <p>Registergericht: Amtsgericht Frankfurt am Main<br>Registernummer: HRB 36665</p>
+  <h2>Umsatzsteuer-Identifikationsnummer</h2>
+  <p>gemäß § 27a Umsatzsteuergesetz: DE114103514</p>
+  <h2>Reiseveranstalter</h2>
+  <p>Angaben zur Insolvenzabsicherung (Sicherungsschein) bei Pauschalreisen: <mark>[Versicherer, falls Pauschalreisen angeboten werden]</mark></p>
+  <h2>Verantwortlich für Inhalte nach § 18 Abs. 2 MStV</h2>
+  <p>Lev Weinberg, Oeder Weg 14, 60318 Frankfurt am Main</p>
+  <h2>Verbraucherstreitbeilegung</h2>
+  <p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
+</section>
+{% endblock %}

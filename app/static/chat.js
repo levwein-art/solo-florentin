@@ -52,7 +52,14 @@
     if (isForm) opts.body = body;
     else { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
     return fetch(url, opts).then(function (r) {
-      if (!r.ok) throw new Error("http " + r.status);
+      if (!r.ok) {
+        // сервер может объяснить отказ понятным текстом (например, небезопасный PDF)
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          var err = new Error("http " + r.status);
+          err.userMessage = d && d.message;
+          throw err;
+        });
+      }
       return r.json();
     });
   }
@@ -144,7 +151,7 @@
         var note = log.lastChild;
         send(fileForm.dataset.endpoint, fd, true)
           .then(function () { note.remove(); poll(); })
-          .catch(function () { note.textContent = box.dataset.fileError; })
+          .catch(function (err) { note.textContent = (err && err.userMessage) || box.dataset.fileError; })
           .then(function () { fileInput.value = ""; });
       });
     }

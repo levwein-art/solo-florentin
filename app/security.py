@@ -58,10 +58,12 @@ class RateLimiter:
 
 
 login_limiter = RateLimiter(limit=8, window_seconds=15 * 60)
+# Перебор паролей по многим адресам с одного IP (credential stuffing)
+login_ip_limiter = RateLimiter(limit=40, window_seconds=15 * 60)
 register_limiter = RateLimiter(limit=10, window_seconds=60 * 60)
 public_chat_limiter = RateLimiter(limit=20, window_seconds=60)
 case_chat_limiter = RateLimiter(limit=30, window_seconds=60)
 upload_limiter = RateLimiter(limit=30, window_seconds=60 * 10)
 ext_limiter = RateLimiter(limit=600, window_seconds=60)
 
-ALL_LIMITERS = [login_limiter, register_limiter, public_chat_limiter, case_chat_limiter, upload_limiter, ext_limiter]
+ALL_LIMITERS = [login_limiter, login_ip_limiter, register_limiter, public_chat_limiter, case_chat_limiter, upload_limiter, ext_limiter]

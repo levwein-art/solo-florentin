@@ -1,6 +1,7 @@
 """Служебные команды.
 
     python -m app.manage create-admin --email boss@example.com --name "Имя"
+    python -m app.manage encrypt-data   # зашифровать старые анкеты / после смены ключа
 
 Пароль спрашивается в терминале (или берётся из переменной ADMIN_PASSWORD для автоматизации).
 Если пользователь с такой почтой уже есть, он становится суперадмином и получает новый пароль.
@@ -41,13 +42,32 @@ def create_admin(email: str, name: str, password: str) -> str:
         return user.id
 
 
+def encrypt_data() -> int:
+    """Зашифровать анкеты, сохранённые до включения шифрования, и перешифровать старым ключом
+    записанные данные новым (после ротации FILE_ENCRYPTION_KEY). Можно запускать повторно."""
+    from sqlalchemy.orm.attributes import flag_modified
+    from .models import Case
+    init_db()
+    n = 0
+    with SessionLocal() as db:
+        for case in db.scalars(select(Case)):
+            flag_modified(case, "answers")
+            n += 1
+        db.commit()
+    return n
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(prog="python -m app.manage")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("create-admin", help="создать суперадмина или повысить существующего пользователя")
     p.add_argument("--email", required=True)
     p.add_argument("--name", default="")
+    sub.add_parser("encrypt-data", help="зашифровать/перешифровать анкеты в базе")
     args = parser.parse_args(argv)
+    if args.cmd == "encrypt-data":
+        print(f"Анкет перешифровано: {encrypt_data()}")
+        return
 
     if args.cmd == "create-admin":
         password = os.getenv("ADMIN_PASSWORD") or ""

@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session, object_session
 
-from . import casechat, catalog, chat, config, docreview, files, payments, security, tracking
+from . import casechat, catalog, chat, config, docreview, files, i18n, payments, security, tracking
 from .db import get_db
 from .models import CHAT_KIND, DELIVERABLE_KIND, EDITABLE_STATUSES, Case, Document, Message, User
 from .web import audit, csrf_guard, current_lang, flash, get_own_case, render, require_user
@@ -148,7 +148,7 @@ def upload_document(
     for old in [d for d in case.documents if d.kind == kind]:
         files.delete_file(case.id, old.stored_name)
         db.delete(old)
-    doc = Document(case_id=case.id, kind=kind, original_name=(file.filename or "file")[:255], **meta)
+    doc = Document(case_id=case.id, kind=kind, original_name=files.clean_name(file.filename or "file"), **meta)
     doc.ai_status = "pending" if docreview.enabled() else ""
     db.add(doc)
     if case.status == "draft":
@@ -259,7 +259,7 @@ def case_chat_handoff(case_id: str, user: User = Depends(require_user), db: Sess
 
 
 @router.post("/api/cases/{case_id}/chat/file", dependencies=[Depends(csrf_guard)])
-def case_chat_file(case_id: str, background: BackgroundTasks, kind: str = Form(""), file: UploadFile = File(...),
+def case_chat_file(case_id: str, request: Request, background: BackgroundTasks, kind: str = Form(""), file: UploadFile = File(...),
                    user: User = Depends(require_user), db: Session = Depends(get_db)):
     """Файл из чата сохраняется в деле. Тип выбирает клиент или определяет ИИ."""
     case = get_own_case(db, user, case_id)
@@ -274,12 +274,13 @@ def case_chat_file(case_id: str, background: BackgroundTasks, kind: str = Form("
     try:
         meta = files.save_encrypted(case.id, file.filename or "", data)
     except files.UploadError as e:
-        return JSONResponse({"error": e.code}, status_code=400)
+        return JSONResponse({"error": e.code, "message": i18n.translate(current_lang(request), f"upload_{e.code}")},
+                            status_code=400)
     if expected:
         for old in [d for d in case.documents if d.kind == expected]:
             files.delete_file(case.id, old.stored_name)
             db.delete(old)
-    name = (file.filename or "file")[:255]
+    name = files.clean_name(file.filename or "file")
     doc = Document(case_id=case.id, kind=expected or CHAT_KIND, original_name=name, **meta)
     doc.ai_status = "pending" if docreview.enabled() else ""
     db.add(doc)
