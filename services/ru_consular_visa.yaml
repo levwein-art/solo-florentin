@@ -23,6 +23,15 @@ fields:
     choices: yes_no
     required: true
     label: {ru: "Было ли у вас когда-либо гражданство России или СССР?", de: "Hatten Sie je die russische oder sowjetische Staatsangehörigkeit?", en: "Have you ever held Russian or USSR citizenship?"}
+  - key: ru_citizenship_details
+    type: text
+    required: true
+    show_if: {field: ru_citizenship_ever, in: ["yes"]}
+    label: {ru: "Когда и по какой причине утратили гражданство России/СССР", de: "Wann und warum die russische/sowjetische Staatsangehörigkeit aufgegeben wurde", en: "When and why you gave up Russian/USSR citizenship"}
+  - key: emigration_details
+    type: text
+    required: false
+    label: {ru: "Если родились в России/СССР: год эмиграции и в какую страну", de: "Falls in Russland/UdSSR geboren: Jahr der Auswanderung und Zielland", en: "If born in Russia/USSR: year of emigration and destination country"}
   - {use: passport}
   - {use: contact}
   - {use: marital}

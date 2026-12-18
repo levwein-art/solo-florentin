@@ -163,6 +163,9 @@ india_evisa:
        choices: [{value: below_matric, label: {ru: "Ниже среднего", de: "Ohne Schulabschluss", en: "Below matriculation"}}, {value: matric, label: {ru: "Среднее (школа)", de: "Schulabschluss", en: "Matriculation"}},
                  {value: higher_secondary, label: {ru: "Среднее специальное / Abitur", de: "Abitur / Berufsausbildung", en: "Higher secondary"}}, {value: graduate, label: {ru: "Высшее (бакалавр)", de: "Hochschulabschluss (Bachelor)", en: "Graduate"}},
                  {value: post_graduate, label: {ru: "Высшее (магистр и выше)", de: "Master oder höher", en: "Post graduate"}}, {value: professional, label: {ru: "Профессиональное", de: "Berufsqualifikation", en: "Professional"}}]}
+    - {key: nationality_by, type: select, required: true, label: {ru: "Гражданство получено", de: "Staatsangehörigkeit erworben durch", en: "Nationality acquired by"},
+       choices: [{value: birth, label: {ru: "По рождению", de: "Geburt", en: "Birth"}}, {value: naturalization, label: {ru: "Натурализация", de: "Einbürgerung", en: "Naturalization"}}]}
+    - {key: previous_nationality, type: text, required: true, show_if: {field: nationality_by, in: [naturalization]}, label: {ru: "Прежнее гражданство", de: "Frühere Staatsangehörigkeit", en: "Previous nationality"}}
     - {key: lived_two_years, type: select, choices: yes_no, required: true,
        label: {ru: "Вы живёте в Германии не меньше 2 лет?", de: "Leben Sie seit mindestens 2 Jahren in Deutschland?", en: "Have you lived in Germany for at least 2 years?"}}
     - {use: passport}
@@ -397,6 +400,45 @@ consular_visa:
     - {kind: photo, required: true, label: {ru: "Фото 3,5×4,5 на светлом фоне", de: "Foto 3,5×4,5, heller Hintergrund", en: "Photo 3.5×4.5, light background"}}
     - {kind: invitation, required: false, label: {ru: "Приглашение (если есть)", de: "Einladung (falls vorhanden)", en: "Invitation (if any)"}}
     - {kind: insurance, required: true, label: {ru: "Медицинская страховка на поездку", de: "Reisekrankenversicherung", en: "Travel medical insurance"}}
+
+# ---------- Китай, консульская виза (L/M/Q/S/Z/X). Поля по форме COVA / V.2013, документы — визовый центр Берлин (bio.visaforchina.cn, 18.12.2026) ----------
+china_visa:
+  fields:
+    - {use: person}
+    - {key: cn_former_citizen, type: select, choices: yes_no, required: true,
+       label: {ru: "Были ли вы когда-либо гражданином Китая?", de: "Waren Sie je chinesischer Staatsangehöriger?", en: "Have you ever been a Chinese citizen?"}}
+    - {use: passport}
+    - {use: contact}
+    - {use: parents}
+    - {use: marital}
+    - {key: education, type: text, required: true, label: {ru: "Образование: высшая ступень, учебное заведение, специальность", de: "Ausbildung: höchster Abschluss, Einrichtung, Fach", en: "Education: highest degree, institution, major"}}
+    - {use: employment}
+    - {key: work_history, type: textarea, required: true, label: {ru: "Места работы за последние 5 лет: годы, компания, должность", de: "Arbeitgeber der letzten 5 Jahre: Zeitraum, Firma, Position", en: "Employers in the last 5 years: period, company, position"}}
+    - {use: emergency}
+    - {key: cn_visa_type, type: select, required: true, section: {ru: "Поездка в Китай", de: "Reise nach China", en: "Trip to China"},
+       label: {ru: "Цель поездки", de: "Reisezweck", en: "Purpose of the trip"},
+       choices: [{value: L, label: {ru: "Туризм дольше 30 дней (L)", de: "Tourismus über 30 Tage (L)", en: "Tourism over 30 days (L)"}},
+                 {value: M, label: {ru: "Бизнес и торговля (M)", de: "Geschäft und Handel (M)", en: "Business and trade (M)"}},
+                 {value: Q, label: {ru: "Визит к родственникам-гражданам Китая или постоянным жителям (Q)", de: "Besuch bei Verwandten mit chinesischer Staatsangehörigkeit oder Daueraufenthalt (Q)", en: "Visiting family who are Chinese citizens or permanent residents (Q)"}},
+                 {value: S, label: {ru: "Визит к родственникам-иностранцам, работающим или учащимся в Китае (S)", de: "Besuch bei ausländischen Verwandten, die in China arbeiten oder studieren (S)", en: "Visiting foreign family working or studying in China (S)"}},
+                 {value: Z, label: {ru: "Работа (Z)", de: "Arbeit (Z)", en: "Work (Z)"}},
+                 {value: X, label: {ru: "Учёба (X)", de: "Studium (X)", en: "Study (X)"}}]}
+    - {use: trip_dates}
+    - {key: itinerary, type: textarea, required: true, label: {ru: "Маршрут: города и даты, адреса проживания", de: "Reiseroute: Städte und Daten, Unterkunftsadressen", en: "Itinerary: cities and dates, accommodation addresses"}}
+    - {key: inviter, type: textarea, required: true, label: {ru: "Кто приглашает в Китае: имя или организация, адрес, телефон, кем приходится", de: "Einladende Person/Firma in China: Name, Adresse, Telefon, Beziehung", en: "Inviting person/company in China: name, address, phone, relationship"}}
+    - {key: who_pays, type: text, required: true, label: {ru: "Кто оплачивает поездку", de: "Wer bezahlt die Reise", en: "Who pays for the trip"}}
+    - {key: cn_visited_before, type: select, choices: yes_no, required: true, label: {ru: "Были ли у вас раньше китайские визы?", de: "Hatten Sie schon chinesische Visa?", en: "Have you had Chinese visas before?"}}
+    - {key: cn_visited_details, type: text, required: true, show_if: {field: cn_visited_before, in: ["yes"]}, label: {ru: "Последняя виза: тип, номер, дата выдачи; сдавали ли отпечатки пальцев", de: "Letztes Visum: Art, Nummer, Ausstellungsdatum; Fingerabdrücke bereits abgegeben?", en: "Last visa: type, number, date of issue; fingerprints already taken?"}}
+    - {key: countries_visited, type: textarea, required: true, label: {ru: "Страны, где вы были за последний год", de: "Länder, die Sie im letzten Jahr besucht haben", en: "Countries visited in the last year"}}
+    - {key: q_refused, type: select, choices: yes_no, required: true, label: {ru: "Отказывали ли вам в визе в Китай или во въезде в Китай?", de: "Wurde Ihnen je ein China-Visum oder die Einreise verweigert?", en: "Have you ever been refused a Chinese visa or entry to China?"}}
+    - {key: q_overstay, type: select, choices: yes_no, required: true, label: {ru: "Нарушали ли вы когда-либо срок пребывания в Китае?", de: "Haben Sie je in China die Aufenthaltsdauer überschritten?", en: "Have you ever overstayed in China?"}}
+    - {key: q_military, type: select, choices: yes_no, required: true, label: {ru: "Служили ли вы в армии?", de: "Haben Sie Militärdienst geleistet?", en: "Have you served in the military?"}}
+    - {use: security_basic}
+  documents:
+    - {kind: passport_scan, required: true, label: {ru: "Скан страницы паспорта с данными (оригинал паспорта сдаётся, срок действия ещё 6 месяцев, есть чистые страницы)", de: "Scan der Datenseite (Originalpass wird eingereicht, noch 6 Monate gültig, freie Seiten)", en: "Scan of the data page (original passport is submitted, 6 months validity left, blank pages)"}}
+    - {kind: photo, required: true, label: {ru: "Цветное фото 33×48 мм, светлый фон, без головного убора", de: "Farbfoto 33×48 mm, heller Hintergrund, ohne Kopfbedeckung", en: "Colour photo 33×48 mm, light background, bare head"}}
+    - {kind: invitation, required: true, label: {ru: "Приглашение из Китая (данные заявителя, цель, даты, места, кто оплачивает, печать и подпись приглашающего)", de: "Einladung aus China (Antragstellerdaten, Zweck, Daten, Orte, Kostenträger, Stempel und Unterschrift)", en: "Invitation from China (applicant data, purpose, dates, places, who pays, stamp and signature)"}}
+    - {kind: previous_visa, required: false, label: {ru: "Копия прежней китайской визы (если была)", de: "Kopie des früheren China-Visums (falls vorhanden)", en: "Copy of a previous Chinese visa (if any)"}}
 
 # ---------- Консульские услуги (Генконсульство РФ). Поля по бланкам заявлений консульства ----------
 ru_passport_adult:

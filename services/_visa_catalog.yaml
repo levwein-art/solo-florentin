@@ -107,7 +107,7 @@ countries:
         title: {ru: "Виза для поездки дольше 30 дней, работы или учёбы", de: "Visum für Aufenthalte über 30 Tage, Arbeit oder Studium", en: "Visa for stays over 30 days, work or study"}
         details: {ru: "Подача через визовый центр Китая, стоимость по запросу", de: "Antrag über das chinesische Visazentrum, Preis auf Anfrage", en: "Application via the Chinese visa centre, price on request"}
         price_on_request: true
-        form: consular_visa
+        form: china_visa
   - key: saudi-arabia
     flag: "🇸🇦"
     name: {ru: Саудовская Аравия, de: Saudi-Arabien, en: Saudi Arabia}
@@ -121,6 +121,9 @@ countries:
   - key: vietnam
     flag: "🇻🇳"
     name: {ru: Вьетнам, de: Vietnam, en: Vietnam}
+    source: https://en.baochinhphu.vn/viet-nam-waives-visas-for-citizens-from-12-countries-until-march-2028-111250308085955058.htm
+    checked: "2026-12-18"
+    notice: {ru: "До 14.03.2028 гражданам Германии виза не нужна на поездки до 45 дней. E-виза нужна для поездок дольше 45 дней или с несколькими въездами.", de: "Bis 14.03.2028 brauchen Deutsche für Reisen bis 45 Tage kein Visum. Ein E-Visum ist für Reisen über 45 Tage oder mehrere Einreisen nötig.", en: "Until 14.03.2028 German citizens need no visa for trips up to 45 days. An e-visa is needed for trips over 45 days or multiple entries."}
     products:
       - code: VN-EVISA-SINGLE
         kind: evisa
@@ -137,6 +140,9 @@ countries:
   - key: thailand
     flag: "🇹🇭"
     name: {ru: Таиланд, de: Thailand, en: Thailand}
+    source: https://www.nationthailand.com/news/tourism/40070511
+    checked: "2026-12-18"
+    notice: {ru: "С 15.09.2026 гражданам Германии виза не нужна только на поездки до 30 дней (раньше было 60). Перед въездом обязательна цифровая карта прибытия TDAC. Для поездок дольше 30 дней нужна туристическая e-виза.", de: "Seit 15.09.2026 brauchen Deutsche nur für Reisen bis 30 Tage kein Visum (vorher 60). Vor der Einreise ist die digitale Einreisekarte TDAC Pflicht. Für Reisen über 30 Tage ist ein E-Touristenvisum nötig.", en: "Since 15.09.2026 German citizens need no visa only for trips up to 30 days (previously 60). The TDAC digital arrival card is mandatory before entry. For trips over 30 days an e-tourist visa is needed."}
     products:
       - code: TH-EVISA-TR
         kind: evisa
