@@ -258,10 +258,25 @@ class VoucherHotel(Base):
     uses: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # сколько поездок было в Reiseauftrag
 
 
+class VoucherPartner(Base):
+    """Российская принимающая организация, на бланке которой печатается ваучер (как в Reiseauftrag:
+    Expo-Tour, Proteus, Multi Visa, ARCO). Нумерация ваучеров у каждого партнёра своя."""
+    __tablename__ = "voucher_partners"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    code: Mapped[str] = mapped_column(String(20), unique=True)
+    name: Mapped[str] = mapped_column(String(100))
+    reference: Mapped[str] = mapped_column(String(20), default="", server_default="")  # РТО / референс
+    next_number: Mapped[int] = mapped_column(Integer, default=1)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    template: Mapped[str | None] = mapped_column(Text, nullable=True)  # PDF-бланк, зашифрован ключом файлов
+    template_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
+
+
 class Voucher(Base):
     __tablename__ = "vouchers"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
     hotel_id: Mapped[str] = mapped_column(ForeignKey("voucher_hotels.id"))
+    partner_id: Mapped[str | None] = mapped_column(ForeignKey("voucher_partners.id"), nullable=True)
     state: Mapped[str] = mapped_column(String(16), default="draft")
     digest: Mapped[str] = mapped_column(String(64))
     evidence: Mapped[str] = mapped_column(Text)
@@ -285,6 +300,7 @@ class VoucherMember(Base):
     voucher_id: Mapped[str] = mapped_column(ForeignKey("vouchers.id"), primary_key=True)
     case_id: Mapped[str] = mapped_column(ForeignKey("cases.id"), primary_key=True)
     active_case: Mapped[str | None] = mapped_column(String(32), unique=True)
+    number: Mapped[str | None] = mapped_column(String(40), nullable=True)  # номер на бланке партнёра (у каждого туриста свой)
 
 
 class StaffTask(Base):

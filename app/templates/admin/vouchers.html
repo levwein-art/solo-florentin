@@ -11,6 +11,7 @@
 <a href="/admin/cases/{{ case.id }}">Дело {{ case.id[:8] }} · {{ case.order_ref or 'один заявитель' }}</a>
 {% if voucher %}
 <h2>{{ voucher.number or 'Черновик' }}</h2>
+{% if partner %}<p>Бланк партнёра: <b>{{ partner.name }}</b>{% if partner.reference %}, РТО {{ partner.reference }}{% endif %}</p>{% endif %}
 {% for h in route %}<p>{{ loop.index }}. {{ h.city }} · {{ h.name }} · {{ h.address }}</p>{% endfor %}
 <p>Основание — {{ reference }}</p>
 <a class="btn btn-ghost" target="_blank" rel="noopener" href="/admin/vouchers/{{ voucher.id }}/pdf">Открыть PDF</a>
@@ -29,10 +30,21 @@
 {% if not loop.last %}<label>Переезд в следующую гостиницу<input type="date" name="until"></label>{% endif %}</div>
 {% endfor %}
 {% for p in group %}<label><input type="checkbox" name="participants" value="{{ p.id }}" {% if p.id==case.id %}checked required{% endif %}> {{ p.answers.get('last_name_latin','—') }} {{ p.answers.get('first_name_latin','') }} · {{ p.answers.get('arrival_date','?') }} — {{ p.answers.get('departure_date','?') }} · {{ p.id[:8] }}</label>{% endfor %}
+<label>Бланк<select name="partner_id"><option value="">Собственный бланк Visum Center</option>{% for p in partners if p.active and p.template %}<option value="{{ p.id }}" {{ 'selected' if loop.first }}>{{ p.name }}{% if p.reference %} · РТО {{ p.reference }}{% endif %} · след. № {{ p.next_number }}</option>{% endfor %}</select></label>
 <label>Основание размещения<input name="evidence" required maxlength="180" placeholder="Номер подтверждения или ссылка на договор в учётной системе"></label>
 <button class="btn">Подготовить черновик</button></form>
 {% else %}Для этой услуги выпуск недоступен.{% endif %}</section>
 {% else %}<p>Чтобы оформить ваучер, откройте туристическую анкету на обычную визу России в разделе заказов.</p>{% endif %}
+<section class="card"><h2>Партнёры и бланки</h2>
+<p>Как в Reiseauftrag: ваучер печатается на бланке российского туроператора, у каждого туриста свой номер из нумерации партнёра. Номера и бланки меняет только администратор.</p>
+{% for p in partners %}<div class="row"><span><b>{{ p.name }}</b>{% if p.reference %} · РТО {{ p.reference }}{% endif %} · {{ 'бланк: ' ~ p.template_name if p.template else 'бланк не загружен' }}</span></div>
+{% if user.role=='admin' %}<form class="row" method="post" action="/admin/vouchers/partners/{{ p.id }}">{{ token() }}
+<label>Следующий номер<input type="number" name="next_number" value="{{ p.next_number }}" min="1" required></label>
+<label>РТО<input name="reference" value="{{ p.reference }}" maxlength="20"></label>
+<label><input type="checkbox" name="active" value="true" {{ 'checked' if p.active }}> работаем</label><button class="btn btn-sm btn-ghost">Сохранить</button></form>
+<form class="row" method="post" enctype="multipart/form-data" action="/admin/vouchers/partners/{{ p.id }}/template">{{ token() }}
+<label>PDF-бланк с полями (как в папке Forms)<input type="file" name="file" accept="application/pdf" required></label><button class="btn btn-sm btn-ghost">Загрузить бланк</button></form>{% endif %}
+{% endfor %}</section>
 <section class="card"><h2>Справочник гостиниц</h2>
 {% set pending = hotels | rejectattr('verified') | list %}
 {% if not hotels | selectattr('uses') | list %}

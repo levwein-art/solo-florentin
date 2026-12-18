@@ -181,3 +181,65 @@ def test_hotels_from_reiseauftrag_need_verification(make_session):
         h=db.get(VoucherHotel,hid)
         assert h.verified and h.active
     assert admin.post_form(ROOT+"/draft",payload).status_code==303
+
+
+def _blank():
+    """Синтетический бланк партнёра с полями как у Expo-Tour и «старым клиентом» в поле."""
+    from io import BytesIO
+    from reportlab.pdfgen.canvas import Canvas
+    buf=BytesIO(); c=Canvas(buf,pagesize=(842,595))
+    c.drawString(40,560,"SYNTHETIC PARTNER RTO 000000")
+    for i,(name,val) in enumerate([("DocumentNr","11111"),("LastName","OLDCLIENT"),("FirstName","OLD"),
+            ("TravelDocumentNr","OLDPASS99"),("Birthday",""),("Nationality",""),("VisaFromDate",""),("VisaToDate","")]):
+        c.acroForm.textfield(name=name,value=val,x=40,y=500-i*30,width=300,height=18)
+    c.acroForm.textfield(name="RouteWithAccommodation",x=40,y=200,width=360,height=50,fieldFlags="multiline")
+    c.save(); return buf.getvalue()
+
+
+def test_partner_blank_numbers_like_reiseauftrag(make_session,monkeypatch):
+    from io import BytesIO
+    from pypdf import PdfReader
+    from app.models import VoucherPartner, VoucherMember
+    from app.vouchers import active
+    monkeypatch.setenv("VC_VOUCHER_LIVE","1")
+    monkeypatch.setenv("VC_VOUCHER_ISSUER","SYNTHETIC TEST")
+    admin=_admin(make_session)
+    client,cid=setup_order(make_session)
+    assert "Партнёры и бланки" in admin.c.get(ROOT).text  # партнёры из старой базы созданы
+    with SessionLocal() as db:
+        expo=db.scalar(select(VoucherPartner).where(VoucherPartner.code=="EXPO"))
+        assert expo.reference=="017627" and expo.active and not expo.template
+        pid=expo.id
+        c=db.get(Case,cid); c.order_ref="P"+uuid.uuid4().hex[:6]
+        b=Case(service_key=c.service_key,user_id=c.user_id,order_ref=c.order_ref,status="review",
+               answers={**c.answers,"passport_number":"DEMO777","last_name_latin":"ZWEI"})
+        h=VoucherHotel(city="Калининград",name="Baltica Hotel",address="Moskovskiy pr-kt 375, 236006 Kaliningrad")
+        db.add_all([b,h]); db.commit(); bid,hid=b.id,h.id
+    payload={"cid":cid,"participants":[cid,bid],"hotel_id":hid,"evidence":"TEST","partner_id":pid}
+    assert admin.post_form(ROOT+"/draft",payload).status_code==422  # бланк ещё не загружен
+    bad=admin.post_form(ROOT+f"/partners/{pid}/template",files={"file":("x.pdf",b"%PDF-1.4 junk","application/pdf")})
+    assert bad.status_code==422
+    r=admin.post_form(ROOT+f"/partners/{pid}/template",files={"file":("Voucher_Expo.pdf",_blank(),"application/pdf")})
+    assert r.status_code==303
+    admin.post_form(ROOT+f"/partners/{pid}",{"next_number":"70000","reference":"017627","active":"true"})
+    assert admin.post_form(ROOT+"/draft",payload).status_code==303
+    with SessionLocal() as db:
+        vid=active(db,cid).id
+    preview=admin.c.get(ROOT+"/"+vid+"/pdf").content
+    assert "ОБРАЗЕЦ" in "".join(p.extract_text() for p in PdfReader(BytesIO(preview)).pages)
+    assert admin.post_form(ROOT+"/"+vid+"/issue",{"confirmed":"true"}).status_code==303
+    pdf=admin.c.get(ROOT+"/"+vid+"/pdf").content
+    reader=PdfReader(BytesIO(pdf)); text="".join(p.extract_text() for p in reader.pages)
+    assert len(reader.pages)==2 and "70000" in text and "70001" in text and "ГЕРМАНИЯ" in text
+    assert "BALTICA HOTEL" in text and "DEMO777" in text
+    assert b"OLDCLIENT" not in pdf and b"OLDPASS99" not in pdf and "OLDCLIENT" not in text and not reader.get_fields()
+    with SessionLocal() as db:
+        assert db.get(VoucherPartner,pid).next_number==70002
+        nums=sorted(m.number for m in db.scalars(select(VoucherMember).where(VoucherMember.voucher_id==vid)))
+        assert nums==["70000","70001"] and db.get(Voucher,vid).number=="EXPO 70000–70001"
+    # оператор не может менять нумерацию
+    from .test_admin import _operator
+    op,_,_=_operator(make_session,admin)
+    assert op.post_form(ROOT+f"/partners/{pid}",{"next_number":"1"}).status_code==404
+    with SessionLocal() as db:
+        assert db.get(VoucherPartner,pid).next_number==70002

@@ -6,15 +6,15 @@ from datetime import date
 from urllib.parse import quote_plus
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import files
+from . import files, voucher_template
 from .db import get_db
-from .models import Case, User, Voucher, VoucherHotel, VoucherMember, VoucherStay
+from .models import Case, User, Voucher, VoucherHotel, VoucherMember, VoucherPartner, VoucherStay
 from .voucher_pdf import render_pdf
 from .web import audit, csrf_guard, get_own_case, render, require_admin, require_staff, require_user
 
@@ -26,6 +26,15 @@ SEED = json.loads(Path(__file__).with_name("voucher_seed_hotels.json").read_text
 POST = [Depends(csrf_guard)]
 MAX_PEOPLE = 30  # в старой базе Reiseauftrag встречались группы до 27 человек
 MAX_STAYS = 5
+# Партнёры из таблицы LieferantenEinl старой базы (копия от 09.12.2026). next_number — следующий номер после
+# последнего выданного в Reiseauftrag; в день перехода сверить с живой программой.
+PARTNERS = [
+    {"code": "EXPO", "name": "ООО «Экспо-Тур» (Expo-Tour), Москва", "reference": "017627", "next_number": 69636},
+    {"code": "PROTEUS", "name": "Proteus Travel", "reference": "", "next_number": 37466},
+    {"code": "MULTIVISA", "name": "Multi Visa Service, Москва", "reference": "012925", "next_number": 37417},
+    {"code": "ARCO", "name": "ARCO Consalting, Москва", "reference": "010301", "next_number": 37040},
+]
+MAX_TEMPLATE = 15 * 1024 * 1024
 
 
 def eligible(c):
@@ -98,6 +107,20 @@ def route_of(db, v):
     return [db.get(VoucherHotel, r.hotel_id, with_for_update=True) for r in rows], [r.date_to for r in rows[:-1]]
 
 
+def ensure_partners(db):
+    if db.scalar(select(VoucherPartner.id).limit(1)) is None:
+        db.add_all(VoucherPartner(active=(p["code"]=="EXPO"),**p) for p in PARTNERS)
+        db.commit()
+
+
+def with_partner(db, data, partner_id):
+    """Партнёр входит в отпечаток черновика: смена бланка = новый черновик."""
+    if not partner_id:
+        return data
+    p=db.get(VoucherPartner,partner_id)
+    return {**data,"partner":p.code if p else "?"}
+
+
 def digest(data):
     return hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
 
@@ -115,7 +138,9 @@ def page(cid=""):
 def office(request:Request,cid:str="",city:str="",staff:User=Depends(require_staff),db:Session=Depends(get_db)):
     c=db.get(Case,cid) if cid else None
     need(not cid or c, "Дело не найдено",404)
+    ensure_partners(db)
     hotels=list(db.scalars(select(VoucherHotel).order_by(VoucherHotel.city,VoucherHotel.name)))
+    partners=list(db.scalars(select(VoucherPartner).order_by(VoucherPartner.active.desc(),VoucherPartner.code)))
     cities=sorted({h.city for h in hotels if h.active})
     v=active(db,cid) if c else None
     return render(request,"admin/vouchers.html",user=staff,case=c,eligible=eligible(c),voucher=v,
@@ -123,7 +148,7 @@ def office(request:Request,cid:str="",city:str="",staff:User=Depends(require_sta
         route=route_of(db,v)[0] if v else [], max_stays=MAX_STAYS,
         reference=files._fernet().decrypt(v.evidence.encode()).decode() if v else "",
         group=group(db,c) if eligible(c) else [],hotels=hotels,cities=cities,city=city,
-        candidates=CANDIDATES,maps_link=maps_link,seed_size=len(SEED),registry=db.execute(select(Voucher,VoucherMember.case_id).join(
+        candidates=CANDIDATES,maps_link=maps_link,partners=partners,partner=db.get(VoucherPartner,v.partner_id) if v and v.partner_id else None,seed_size=len(SEED),registry=db.execute(select(Voucher,VoucherMember.case_id).join(
         VoucherMember).order_by(Voucher.created_at.desc()).limit(100)).all(),
         live=bool(os.getenv("VC_VOUCHER_ISSUER","").strip() and os.getenv("VC_VOUCHER_LIVE")=="1"))
 
@@ -178,7 +203,7 @@ def toggle(hid:str,staff:User=Depends(require_staff),db:Session=Depends(get_db))
 
 @router.post(ROOT+"/draft",dependencies=POST)
 def draft(cid:str=Form(),hotel_id:list[str]=Form(),participants:list[str]=Form(),evidence:str=Form(),
-          until:list[str]=Form([]),staff:User=Depends(require_staff),db:Session=Depends(get_db)):
+          until:list[str]=Form([]),partner_id:str=Form(""),staff:User=Depends(require_staff),db:Session=Depends(get_db)):
     c=db.get(Case,cid)
     need(eligible(c) and cid in participants)
     selected=[x for x in group(db,c) if x.id in participants]
@@ -187,7 +212,9 @@ def draft(cid:str=Form(),hotel_id:list[str]=Form(),participants:list[str]=Form()
     splits=[d for d in until if d][:max(0,len(ids)-1)]
     hotels=[db.get(VoucherHotel,h) for h in ids]
     data=snapshot(selected,hotels,splits)
-    v=Voucher(hotel_id=ids[0],digest=digest(data),
+    p=db.get(VoucherPartner,partner_id) if partner_id else None
+    need(not partner_id or (p and p.active and p.template),"Выберите партнёра с загруженным бланком")
+    v=Voucher(hotel_id=ids[0],partner_id=p.id if p else None,digest=digest(with_partner(db,data,partner_id)),
               evidence=files._fernet().encrypt(value(evidence,180).encode()).decode())
     db.add(v)
     db.flush()
@@ -208,7 +235,7 @@ def current(db,v):
     cases=members(db,v.id)
     hotels,splits=route_of(db,v)
     data=snapshot(cases,hotels,splits)
-    need(digest(data)==v.digest,"Данные изменились. Отмените черновик и проверьте основание заново",409)
+    need(digest(with_partner(db,data,v.partner_id))==v.digest,"Данные изменились. Отмените черновик и проверьте основание заново",409)
     return data
 
 
@@ -229,12 +256,67 @@ def issue(vid:str,confirmed:bool=Form(False),staff:User=Depends(require_admin),d
     data=current(db,v)
     issuer=os.getenv("VC_VOUCHER_ISSUER","").strip()
     live=bool(issuer and os.getenv("VC_VOUCHER_LIVE")=="1")
-    number=("VC-" if live else "DEMO-")+v.id.upper()
-    pdf=generate(data,number,issuer or "Visum Center / DEMO",not live)
+    if v.partner_id:
+        number,pdf=partner_issue(db,v,data,live)
+    else:
+        number=("VC-" if live else "DEMO-")+v.id.upper()
+        pdf=generate(data,number,issuer or "Visum Center / DEMO",not live)
     result=db.execute(update(Voucher).where(Voucher.id==vid,Voucher.state=="draft").values(
         state="issued" if live else "demo",number=number,encrypted_pdf=files._fernet().encrypt(pdf).decode()))
     need(result.rowcount==1,"Повторите просмотр",409)
     audit(db,"voucher_issue" if live else "voucher_demo",staff.id,detail=vid)
+    return page()
+
+
+def partner_issue(db,v,data,live):
+    """Бланк партнёра, по листу на туриста. В рабочем режиме каждому туристу — следующий номер партнёра."""
+    p=db.get(VoucherPartner,v.partner_id,with_for_update=True)
+    need(p and p.template,"У партнёра нет бланка",409)
+    template=files._fernet().decrypt(p.template.encode())
+    rows=list(db.scalars(select(VoucherMember).where(VoucherMember.voucher_id==v.id).order_by(VoucherMember.case_id)))
+    pages,numbers=[],[]
+    for i,m in enumerate(rows):
+        n=str(p.next_number+i) if live else "ОБРАЗЕЦ"
+        values=voucher_template.values_for(db.get(Case,m.case_id).answers,data,n,date.today())
+        try:
+            pages.append(voucher_template.fill(template,values,not live))
+        except ValueError as exc:
+            raise HTTPException(422,str(exc))
+        numbers.append(n)
+    if live:
+        p.next_number+=len(rows)
+        for m,n in zip(rows,numbers):
+            m.number=n
+    label=numbers[0] if len(numbers)==1 or not live else numbers[0]+"–"+numbers[-1]
+    return (f"{p.code} {label}" if live else f"DEMO-{p.code}-{v.id[:8].upper()}"),voucher_template.merge(pages)
+
+
+@router.post(ROOT+"/partners/{pid}",dependencies=POST)
+def partner_update(pid:str,next_number:int=Form(),reference:str=Form(""),active:bool=Form(False),
+                   staff:User=Depends(require_admin),db:Session=Depends(get_db)):
+    p=db.get(VoucherPartner,pid,with_for_update=True)
+    need(p,"Партнёр не найден",404)
+    need(1<=next_number<10**9,"Проверьте номер")
+    p.next_number=next_number
+    p.reference=reference.strip()[:20]
+    p.active=active
+    audit(db,"voucher_partner_updated",staff.id,detail=f"{p.code} next={next_number}")
+    return page()
+
+
+@router.post(ROOT+"/partners/{pid}/template",dependencies=POST)
+async def partner_template(pid:str,file:UploadFile=File(),staff:User=Depends(require_admin),db:Session=Depends(get_db)):
+    p=db.get(VoucherPartner,pid)
+    need(p,"Партнёр не найден",404)
+    data=await file.read(MAX_TEMPLATE+1)
+    need(data.startswith(b"%PDF") and len(data)<=MAX_TEMPLATE,"Нужен PDF до 15 МБ")
+    try:
+        voucher_template.check_template(data)
+    except Exception as exc:
+        raise HTTPException(422,f"Бланк не подходит: {exc}")
+    p.template=files._fernet().encrypt(data).decode()
+    p.template_name=(file.filename or "template.pdf")[:120]
+    audit(db,"voucher_partner_template",staff.id,detail=p.code)
     return page()
 
 
@@ -260,8 +342,12 @@ def download(pdf):
 def staff_pdf(vid:str,staff:User=Depends(require_staff),db:Session=Depends(get_db)):
     v=db.get(Voucher,vid)
     need(v and v.state!="cancelled","Недоступно",404)
-    pdf=files._fernet().decrypt(v.encrypted_pdf.encode()) if v.encrypted_pdf else generate(
-        current(db,v),"DRAFT","Visum Center / DEMO",True)
+    if v.encrypted_pdf:
+        pdf=files._fernet().decrypt(v.encrypted_pdf.encode())
+    elif v.partner_id:
+        pdf=partner_issue(db,v,current(db,v),False)[1]
+    else:
+        pdf=generate(current(db,v),"DRAFT","Visum Center / DEMO",True)
     audit(db,"voucher_read",staff.id,detail=vid)
     return download(pdf)
 
@@ -290,4 +376,4 @@ def individual(db, case):
         data=snapshot([case],*route_of(db,v))
     except HTTPException:
         return None
-    return v if digest(data)==v.digest else None
+    return v if digest(with_partner(db,data,v.partner_id))==v.digest else None

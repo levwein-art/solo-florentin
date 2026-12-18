@@ -6,7 +6,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
 
-def render_pdf(data, number, issuer, demo):
+def font_name():
+    """Зарегистрировать шрифт с кириллицей (DejaVu на сервере, Arial на Windows) и вернуть его имя."""
     font = next((p for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                              "C:/Windows/Fonts/arial.ttf",
                              "/Library/Fonts/Arial Unicode.ttf") if Path(p).exists()), None)
@@ -14,6 +15,11 @@ def render_pdf(data, number, issuer, demo):
         raise ValueError("Install DejaVu Sans")
     if "VC" not in pdfmetrics.getRegisteredFontNames():
         pdfmetrics.registerFont(TTFont("VC", font))
+    return "VC"
+
+
+def render_pdf(data, number, issuer, demo):
+    font_name()
     buf = BytesIO()
     c = Canvas(buf, pagesize=(595,842))
     c.setTitle("Visum Center | Tourist voucher")
