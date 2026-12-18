@@ -268,6 +268,15 @@ class Voucher(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class VoucherStay(Base):
+    """Этап маршрута ваучера: гостиница и даты. У однодневного маршрута один этап; Voucher.hotel_id — первая гостиница."""
+    __tablename__ = "voucher_stays"
+    voucher_id: Mapped[str] = mapped_column(ForeignKey("vouchers.id"), primary_key=True)
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True)
+    hotel_id: Mapped[str] = mapped_column(ForeignKey("voucher_hotels.id"))
+    date_to: Mapped[str] = mapped_column(String(10))  # дата выезда из этой гостиницы (ISO); въезд = выезд предыдущего этапа
+
+
 class VoucherMember(Base):
     __tablename__ = "voucher_members"
     voucher_id: Mapped[str] = mapped_column(ForeignKey("vouchers.id"), primary_key=True)

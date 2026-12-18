@@ -117,3 +117,44 @@ def test_voucher_chat(monkeypatch):
     monkeypatch.setattr(chat.llm,"configured",lambda:False)
     assert "пока не выпущен" in chat.case_reply(None,"Мой ваучер?",[],"ru","not_issued")
     assert "ausgestellt" in chat.case_reply(None,"Voucher?",[],"de","issued")
+
+
+def test_route_with_two_hotels_and_big_group(make_session,monkeypatch):
+    """Маршрут Москва → Ростов и группа из 12 человек (больше листа): PDF на нескольких страницах."""
+    from pypdf import PdfReader
+    from io import BytesIO
+    from app.vouchers import active
+    from app.models import VoucherStay
+    monkeypatch.delenv("VC_VOUCHER_LIVE",raising=False)
+    admin=_admin(make_session)
+    _,cid=setup_order(make_session)
+    with SessionLocal() as db:
+        c=db.get(Case,cid)
+        c.order_ref="BIG"+uuid.uuid4().hex[:6]
+        others=[Case(service_key=c.service_key,user_id=c.user_id,order_ref=c.order_ref,status="review",
+                     answers={**c.answers,"passport_number":f"P{i:04d}"}) for i in range(11)]
+        a=VoucherHotel(city="Москва",name="A",address="Тверская 1")
+        b=VoucherHotel(city="Ростов-на-Дону",name="B",address="Большая Садовая 2")
+        db.add_all([*others,a,b])
+        db.commit()
+        ids=[cid,*[o.id for o in others]]
+        base={"cid":cid,"participants":ids,"hotel_id":[a.id,b.id],"evidence":"TEST"}
+        assert admin.post_form(ROOT+"/draft",{**base,"until":["2030-01-11"]}).status_code==422  # после выезда
+        assert admin.post_form(ROOT+"/draft",{**base,"until":[]}).status_code==422  # нет даты переезда
+        assert admin.post_form(ROOT+"/draft",{**base,"until":["2030-01-05"]}).status_code==303
+        vid=active(db,cid).id
+        assert [s.date_to for s in db.scalars(select(VoucherStay).where(VoucherStay.voucher_id==vid).order_by(VoucherStay.seq))]==["2030-01-05","2030-01-10"]
+    page=admin.c.get(ROOT+"?cid="+cid).text
+    assert "Москва · A" in page and "Ростов-на-Дону · B" in page
+    assert admin.post_form(ROOT+"/"+vid+"/issue",{"confirmed":"true"}).status_code==303
+    pdf=PdfReader(BytesIO(admin.c.get(ROOT+"/"+vid+"/pdf").content))
+    text="".join(p.extract_text() for p in pdf.pages)
+    assert len(pdf.pages)>=2 and "2030-01-05" in text and "P0010" in text
+
+
+def test_group_limit(make_session):
+    from app.vouchers import snapshot, MAX_PEOPLE
+    from fastapi import HTTPException
+    import pytest
+    with pytest.raises(HTTPException):
+        snapshot([None]*(MAX_PEOPLE+1),[VoucherHotel(city="X",name="Y",address="Z",active=True)])

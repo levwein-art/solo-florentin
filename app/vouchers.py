@@ -1,4 +1,4 @@
-"""Staff-controlled, single-stay tourist vouchers with immutable encrypted PDFs."""
+"""Staff-controlled tourist vouchers (one or several hotels on the route) with immutable encrypted PDFs."""
 import hashlib
 import json
 import os
@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from . import files
 from .db import get_db
-from .models import Case, User, Voucher, VoucherHotel, VoucherMember
+from .models import Case, User, Voucher, VoucherHotel, VoucherMember, VoucherStay
 from .voucher_pdf import render_pdf
 from .web import audit, csrf_guard, get_own_case, render, require_admin, require_staff, require_user
 
@@ -21,6 +21,8 @@ router = APIRouter()
 ROOT = "/admin/vouchers"
 CANDIDATES = json.loads(Path(__file__).with_name("voucher_candidates.json").read_text("utf-8-sig"))
 POST = [Depends(csrf_guard)]
+MAX_PEOPLE = 30  # в старой базе Reiseauftrag встречались группы до 27 человек
+MAX_STAYS = 5
 
 
 def eligible(c):
@@ -49,8 +51,11 @@ def group(db, c):
             Case.order_ref == c.order_ref).order_by(Case.id)) if eligible(x)]
 
 
-def snapshot(cases, hotel):
-    need(hotel and hotel.active and 1 <= len(cases) <= 8, "Выберите активный отель и от 1 до 8 человек")
+def snapshot(cases, hotels, splits=()):
+    """Данные ваучера. hotels — гостиницы по порядку маршрута, splits — даты переезда между ними (на одну меньше)."""
+    need(1 <= len(cases) <= MAX_PEOPLE, f"Выберите от 1 до {MAX_PEOPLE} человек")
+    need(1 <= len(hotels) <= MAX_STAYS and len(splits) == len(hotels) - 1, "Проверьте маршрут")
+    need(all(h and h.active for h in hotels), "Выберите активные гостиницы")
     people, periods = [], set()
     for c in cases:
         need(eligible(c) and c.user_id == cases[0].user_id and
@@ -68,8 +73,26 @@ def snapshot(cases, hotel):
         people.append([last+" "+first,born.isoformat(),nation,passport])
     need(len(periods)==1, "Даты участников не совпадают")
     need(len({(p[2].casefold(),p[3].replace(" ","").upper()) for p in people})==len(people),"Повтор паспорта")
-    return {"city":hotel.city,"hotel":hotel.name,"address":hotel.address,"from":start.isoformat(),
-            "to":end.isoformat(),"people":people}
+    try:
+        cuts = [date.fromisoformat(d) for d in splits]
+    except (ValueError, TypeError):
+        raise HTTPException(422, "Проверьте даты переездов")
+    bounds = [start, *cuts, end]
+    need(all(a < b for a, b in zip(bounds, bounds[1:])), "Даты переездов должны идти по порядку внутри поездки")
+    stays = [{"city":h.city,"hotel":h.name,"address":h.address,"from":bounds[i].isoformat(),"to":bounds[i+1].isoformat()}
+             for i, h in enumerate(hotels)]
+    first_stay = stays[0]
+    return {"city":first_stay["city"],"hotel":first_stay["hotel"],"address":first_stay["address"],
+            "from":start.isoformat(),"to":end.isoformat(),"people":people,
+            **({"stays":stays} if len(stays) > 1 else {})}
+
+
+def route_of(db, v):
+    """Гостиницы и даты переездов сохранённого ваучера (старые ваучеры без этапов — одна гостиница)."""
+    rows = list(db.scalars(select(VoucherStay).where(VoucherStay.voucher_id == v.id).order_by(VoucherStay.seq)))
+    if not rows:
+        return [db.get(VoucherHotel, v.hotel_id, with_for_update=True)], []
+    return [db.get(VoucherHotel, r.hotel_id, with_for_update=True) for r in rows], [r.date_to for r in rows[:-1]]
 
 
 def digest(data):
@@ -94,6 +117,7 @@ def office(request:Request,cid:str="",city:str="",staff:User=Depends(require_sta
     v=active(db,cid) if c else None
     return render(request,"admin/vouchers.html",user=staff,case=c,eligible=eligible(c),voucher=v,
         summary=db.get(VoucherHotel,v.hotel_id) if v else None,
+        route=route_of(db,v)[0] if v else [], max_stays=MAX_STAYS,
         reference=files._fernet().decrypt(v.evidence.encode()).decode() if v else "",
         group=group(db,c) if eligible(c) else [],hotels=hotels,cities=cities,city=city,
         candidates=CANDIDATES,registry=db.execute(select(Voucher,VoucherMember.case_id).join(
@@ -120,17 +144,23 @@ def toggle(hid:str,staff:User=Depends(require_staff),db:Session=Depends(get_db))
 
 
 @router.post(ROOT+"/draft",dependencies=POST)
-def draft(cid:str=Form(),hotel_id:str=Form(),participants:list[str]=Form(),evidence:str=Form(),
-          staff:User=Depends(require_staff),db:Session=Depends(get_db)):
+def draft(cid:str=Form(),hotel_id:list[str]=Form(),participants:list[str]=Form(),evidence:str=Form(),
+          until:list[str]=Form([]),staff:User=Depends(require_staff),db:Session=Depends(get_db)):
     c=db.get(Case,cid)
     need(eligible(c) and cid in participants)
     selected=[x for x in group(db,c) if x.id in participants]
-    need(len(selected)==len(participants),"Проверьте состав группы")
-    data=snapshot(selected,db.get(VoucherHotel,hotel_id))
-    v=Voucher(hotel_id=hotel_id,digest=digest(data),
+    need(len(selected)==len(set(participants)),"Проверьте состав группы")
+    ids=[h for h in hotel_id if h]
+    splits=[d for d in until if d][:max(0,len(ids)-1)]
+    hotels=[db.get(VoucherHotel,h) for h in ids]
+    data=snapshot(selected,hotels,splits)
+    v=Voucher(hotel_id=ids[0],digest=digest(data),
               evidence=files._fernet().encrypt(value(evidence,180).encode()).decode())
     db.add(v)
     db.flush()
+    if len(ids) > 1:
+        for i,(h,stay) in enumerate(zip(ids,data["stays"])):
+            db.add(VoucherStay(voucher_id=v.id,seq=i,hotel_id=h,date_to=stay["to"]))
     for x in selected:
         db.add(VoucherMember(case_id=x.id,active_case=x.id,voucher_id=v.id))
     try:
@@ -143,7 +173,8 @@ def draft(cid:str=Form(),hotel_id:str=Form(),participants:list[str]=Form(),evide
 
 def current(db,v):
     cases=members(db,v.id)
-    data=snapshot(cases,db.get(VoucherHotel,v.hotel_id,with_for_update=True))
+    hotels,splits=route_of(db,v)
+    data=snapshot(cases,hotels,splits)
     need(digest(data)==v.digest,"Данные изменились. Отмените черновик и проверьте основание заново",409)
     return data
 
@@ -223,7 +254,7 @@ def individual(db, case):
     if ids != [case.id]:
         return None
     try:
-        data=snapshot([case],db.get(VoucherHotel,v.hotel_id))
+        data=snapshot([case],*route_of(db,v))
     except HTTPException:
         return None
     return v if digest(data)==v.digest else None

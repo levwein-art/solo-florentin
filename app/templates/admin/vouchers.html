@@ -11,7 +11,7 @@
 <a href="/admin/cases/{{ case.id }}">Дело {{ case.id[:8] }} · {{ case.order_ref or 'один заявитель' }}</a>
 {% if voucher %}
 <h2>{{ voucher.number or 'Черновик' }}</h2>
-<p>{{ summary.city }} · {{ summary.name }} · {{ summary.address }}</p>
+{% for h in route %}<p>{{ loop.index }}. {{ h.city }} · {{ h.name }} · {{ h.address }}</p>{% endfor %}
 <p>Основание — {{ reference }}</p>
 <a class="btn btn-ghost" target="_blank" rel="noopener" href="/admin/vouchers/{{ voucher.id }}/pdf">Открыть PDF</a>
 {% if voucher.state=='draft' and user.role=='admin' %}
@@ -22,14 +22,16 @@
 <details><summary>Отменить документ</summary><form method="post" action="/admin/vouchers/{{ voucher.id }}/cancel">{{ token() }}<input required name="reason" placeholder="Причина отмены" maxlength="200"><button class="btn btn-danger">Подтвердить отмену</button></form></details>{% endif %}
 {% elif eligible %}
 <h2>Размещение и состав группы</h2>
-<form method="get"><input type="hidden" name="cid" value="{{ case.id }}"><label>Город <select name="city" required><option value="">Выберите город</option>{% for x in cities %}<option {{ 'selected' if city==x }}>{{ x }}</option>{% endfor %}</select></label><button class="btn btn-ghost">Показать гостиницы</button></form>
-{% if city %}
+<p>Маршрут может включать до {{ max_stays }} гостиниц. Для каждой, кроме последней, укажите дату переезда в следующую.</p>
 <form method="post" action="/admin/vouchers/draft">{{ token() }}<input type="hidden" name="cid" value="{{ case.id }}">
-<label>Гостиница<select name="hotel_id" required><option value="">Выберите размещение</option>{% for h in hotels if h.active and h.city==city %}<option value="{{ h.id }}">{{ h.name }} · {{ h.address }}</option>{% endfor %}</select></label>
+{% for i in range(max_stays) %}
+<div class="cols"><label>{{ loop.index }}. Гостиница<select name="hotel_id" {% if loop.first %}required{% endif %}><option value="">{{ 'Выберите размещение' if loop.first else 'Не нужна' }}</option>{% for h in hotels if h.active %}<option value="{{ h.id }}">{{ h.city }} · {{ h.name }} · {{ h.address }}</option>{% endfor %}</select></label>
+{% if not loop.last %}<label>Переезд в следующую гостиницу<input type="date" name="until"></label>{% endif %}</div>
+{% endfor %}
 {% for p in group %}<label><input type="checkbox" name="participants" value="{{ p.id }}" {% if p.id==case.id %}checked required{% endif %}> {{ p.answers.get('last_name_latin','—') }} {{ p.answers.get('first_name_latin','') }} · {{ p.answers.get('arrival_date','?') }} — {{ p.answers.get('departure_date','?') }} · {{ p.id[:8] }}</label>{% endfor %}
 <label>Основание размещения<input name="evidence" required maxlength="180" placeholder="Номер подтверждения или ссылка на договор в учётной системе"></label>
 <button class="btn">Подготовить черновик</button></form>
-{% endif %}{% else %}Для этой услуги выпуск недоступен.{% endif %}</section>
+{% else %}Для этой услуги выпуск недоступен.{% endif %}</section>
 {% else %}<p>Чтобы оформить ваучер, откройте туристическую анкету на обычную визу России в разделе заказов.</p>{% endif %}
 <section class="card"><h2>Справочник гостиниц</h2>
 <details><summary>Исторические подсказки из 466 маршрутов</summary><p>Это совпадения слов в одной строке, в том числе в поездках по нескольким городам. Проверьте город и адрес самостоятельно. Число обозначает количество подходящих строк.</p>
