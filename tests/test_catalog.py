@@ -134,10 +134,10 @@ def test_ru_consular_asks_for_family():
     single = {"marital_status": "single", "has_children": "no"}
     _, errors = catalog.validate_answers(svc, single, "ru")
     assert "spouse_birth_date" not in errors and "children_details" not in errors
-    assert errors.get("father_name") == "required" and "father_birth_date" not in errors
+    assert "father_name" not in errors and "father_birth_date" not in errors  # родители необязательны для граждан ФРГ
     married = {"marital_status": "married", "has_children": "yes", "spouse_birth_date": "1980-13-01"}
     _, errors = catalog.validate_answers(svc, married, "ru")
     assert errors["spouse_birth_date"] == "bad_date"
-    assert errors["children_details"] == "required" and errors["spouse_travels_with"] == "required"
+    assert errors["children_details"] == "required"
     # электронная виза эти вопросы не задаёт
     assert "father_name" not in [f["key"] for f in catalog.get_service("ru-evisa")["fields"]]

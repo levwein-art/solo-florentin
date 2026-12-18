@@ -26,7 +26,6 @@ fields:
   - {use: passport}
   - {use: contact}
   - {use: marital}
-  - {use: parents}
   - {use: relatives_ru}
   - {use: employment}
   - key: purpose
@@ -88,12 +87,12 @@ fields:
     type: select
     choices: yes_no
     required: true
-    label: {ru: "Есть ли у вас родственники в России?", de: "Haben Sie Verwandte in Russland?", en: "Do you have relatives in Russia?"}
+    label: {ru: "Есть ли у вас близкие родственники в России (супруг, родители, дети, братья, сёстры)?", de: "Haben Sie nahe Verwandte in Russland (Ehepartner, Eltern, Kinder, Geschwister)?", en: "Do you have close relatives in Russia (spouse, parents, children, siblings)?"}
   - key: ru_relatives_details
     type: textarea
     required: true
     show_if: {field: ru_relatives, in: ["yes"]}
-    label: {ru: "ФИО, дата рождения, кем приходится, адрес", de: "Name, Geburtsdatum, Beziehung, Adresse", en: "Name, date of birth, relationship, address"}
+    label: {ru: "Для каждого: ФИО, кем приходится, дата рождения, адрес постоянного проживания", de: "Für jede Person: Name, Verwandtschaftsgrad, Geburtsdatum, ständiger Wohnsitz", en: "For each person: name, relationship, date of birth, permanent address"}
   - key: countries_visited
     type: textarea
     required: false

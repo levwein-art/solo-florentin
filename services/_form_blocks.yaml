@@ -60,17 +60,22 @@ marital:
     - {key: spouse_nationality, type: text, required: true, show_if: {field: marital_status, in: [married]}, label: {ru: "Гражданство супруга(и)", de: "Staatsangehörigkeit des Ehepartners", en: "Spouse's nationality"}}
     - {key: spouse_birth_place, type: text, required: true, show_if: {field: marital_status, in: [married]}, label: {ru: "Место рождения супруга(и) (город, страна)", de: "Geburtsort des Ehepartners (Ort, Land)", en: "Spouse's place of birth (city, country)"}}
 relatives_ru:
-  # Дополнение к parents и marital для анкеты visa.kdmid.ru: даты рождения родителей и супруга, дети.
+  # Анкета visa.kdmid.ru для граждан Германии (проверено 18.12.2026): отдельных вопросов о родителях нет,
+  # но есть «родственники в РФ» (супруг, родители, дети, братья, сёстры) и «дети до 16 лет, которые едут с вами».
+  # Для части гражданств (например, UK, USA) консульство дополнительно спрашивает родителей, поэтому поля есть, но необязательные.
   fields:
-    - {key: father_birth_date, type: date, required: false, section: {ru: "Семья", de: "Familie", en: "Family"},
-       intro: {ru: "Даты рождения родителей нужны для анкеты консульства. Если не знаете, оставьте пустым.", de: "Die Geburtsdaten der Eltern werden für das Konsulatsformular benötigt. Falls unbekannt, leer lassen.", en: "The consulate form asks for your parents' dates of birth. Leave empty if unknown."},
-       label: {ru: "Дата рождения отца", de: "Geburtsdatum des Vaters", en: "Father's date of birth"}}
-    - {key: mother_birth_date, type: date, required: false, label: {ru: "Дата рождения матери", de: "Geburtsdatum der Mutter", en: "Mother's date of birth"}}
     - {key: spouse_birth_date, type: date, required: true, show_if: {field: marital_status, in: [married]}, label: {ru: "Дата рождения супруга(и)", de: "Geburtsdatum des Ehepartners", en: "Spouse's date of birth"}}
-    - {key: spouse_travels_with, type: select, choices: yes_no, required: true, show_if: {field: marital_status, in: [married]}, label: {ru: "Супруг(а) едет вместе с вами?", de: "Reist Ihr Ehepartner mit?", en: "Is your spouse travelling with you?"}}
-    - {key: has_children, type: select, choices: yes_no, required: true, label: {ru: "Есть ли у вас дети?", de: "Haben Sie Kinder?", en: "Do you have children?"}}
+    - {key: has_children, type: select, choices: yes_no, required: true, section: {ru: "Семья", de: "Familie", en: "Family"},
+       label: {ru: "Едут ли с вами дети до 16 лет или родственники, вписанные в ваш паспорт?", de: "Reisen Kinder unter 16 Jahren oder in Ihrem Pass eingetragene Verwandte mit?", en: "Are children under 16 or relatives entered in your passport travelling with you?"}}
     - {key: children_details, type: textarea, required: true, show_if: {field: has_children, in: ["yes"]},
-       label: {ru: "Для каждого ребёнка: имя и фамилия, дата рождения, едет ли с вами", de: "Für jedes Kind: Vor- und Nachname, Geburtsdatum, reist mit (ja/nein)", en: "For each child: full name, date of birth, travelling with you (yes/no)"}}
+       intro: {ru: "Для каждого, кто едет с вами, нужна отдельная анкета. Мы оформим её в этом же заказе.", de: "Für jede mitreisende Person ist ein eigener Antrag nötig. Wir erstellen ihn im selben Auftrag.", en: "Each traveller needs their own application. We will prepare it in the same order."},
+       label: {ru: "Для каждого: имя и фамилия, дата рождения, адрес проживания", de: "Für jede Person: Vor- und Nachname, Geburtsdatum, Wohnort", en: "For each person: full name, date of birth, place of residence"}}
+    - {key: father_name, type: text, required: false,
+       intro: {ru: "Данные родителей консульство спрашивает только у некоторых гражданств. Если не знаете, оставьте пустым.", de: "Angaben zu den Eltern verlangt das Konsulat nur bei manchen Staatsangehörigkeiten. Falls unbekannt, leer lassen.", en: "The consulate asks about parents only for some nationalities. Leave empty if unknown."},
+       label: {ru: "Отец: имя и фамилия латиницей", de: "Vater: Vor- und Nachname", en: "Father: first and last name"}}
+    - {key: father_birth_date, type: date, required: false, label: {ru: "Дата рождения отца", de: "Geburtsdatum des Vaters", en: "Father's date of birth"}}
+    - {key: mother_name, type: text, required: false, label: {ru: "Мать: имя и фамилия латиницей (девичья фамилия)", de: "Mutter: Vor- und Nachname (Geburtsname)", en: "Mother: first and last name (maiden name)"}}
+    - {key: mother_birth_date, type: date, required: false, label: {ru: "Дата рождения матери", de: "Geburtsdatum der Mutter", en: "Mother's date of birth"}}
 employment:
   fields:
     - {key: occupation, type: select, required: true, section: {ru: "Работа или учёба", de: "Beruf oder Ausbildung", en: "Work or studies"},
