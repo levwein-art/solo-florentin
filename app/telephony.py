@@ -196,3 +196,80 @@ def escalate(call: PhoneCall) -> bool:
         "/telephony/calls/divert", {"callId": call.external_id, "destination": config.TELEPHONY_ESCALATE_TO})
     tasks.send_staff_text(alert_text(call, "urgent"))
     return moved
+
+
+# ---------- статистика для панели ----------
+
+PERIODS = {"today": "Сегодня", "7d": "7 дней", "30d": "30 дней", "all": "Всё время"}
+WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+
+
+def _aware(d: datetime | None) -> datetime | None:
+    if d is None:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)  # SQLite отдаёт naive UTC
+
+
+def stats(db: Session, period: str = "30d") -> dict:
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
+    berlin = ZoneInfo("Europe/Berlin")
+    now = datetime.now(timezone.utc)
+    stmt = select(PhoneCall)
+    if period == "today":
+        start = now.astimezone(berlin).replace(hour=0, minute=0, second=0, microsecond=0)
+        stmt = stmt.where(PhoneCall.started_at >= start.astimezone(timezone.utc))
+    elif period in ("7d", "30d"):
+        stmt = stmt.where(PhoneCall.started_at >= now - timedelta(days=int(period[:-1])))
+    calls = list(db.scalars(stmt))
+    incoming = [c for c in calls if c.direction == "in"]
+    durations = [(_aware(c.ended_at) - _aware(c.answered_at)).total_seconds() for c in calls
+                 if c.answered_at and c.ended_at and c.ended_at >= c.answered_at]
+    by_hour, by_day = [0] * 24, [0] * 7
+    for c in incoming:
+        local = _aware(c.started_at).astimezone(berlin)
+        by_hour[local.hour] += 1
+        by_day[local.weekday()] += 1
+    missed = sum(1 for c in incoming if c.missed)
+    peak = max(range(24), key=lambda h: by_hour[h]) if incoming else None
+    return {
+        "total": len(calls), "incoming": len(incoming), "outgoing": len(calls) - len(incoming),
+        "answered": sum(1 for c in incoming if c.answered_at), "missed": missed,
+        "missed_share": round(100 * missed / len(incoming)) if incoming else 0,
+        "urgent": sum(1 for c in incoming if c.urgent),
+        "talk_minutes": round(sum(durations) / 60), "avg_seconds": round(sum(durations) / len(durations)) if durations else 0,
+        "peak_hour": peak, "hour_rows": [(h, by_hour[h]) for h in range(7, 20)],
+        "by_day": list(zip(WEEKDAYS, by_day)), "max_hour": max(by_hour) or 1, "max_day": max(by_day) or 1,
+    }
+
+
+# ---------- регистрация вебхука в Webex ----------
+
+def webhook_url() -> str:
+    return f"{config.PUBLIC_BASE_URL}/webhooks/webex/calls"
+
+
+def webex_register_webhook() -> tuple[bool, str]:
+    """Создать в Webex вебхук telephony_calls на наш адрес (идемпотентно: существующий с тем же адресом не дублируется).
+    Это только подписка на события звонков, звонками она не управляет."""
+    if not config.WEBEX_ACCESS_TOKEN:
+        return False, "Не задан access token Webex"
+    if not config.WEBEX_WEBHOOK_SECRET:
+        return False, "Не задан секрет вебхука"
+    if not webhook_url().startswith("https://"):
+        return False, "Webex принимает только https-адрес, проверьте PUBLIC_BASE_URL"
+    auth = {"Authorization": f"Bearer {config.WEBEX_ACCESS_TOKEN}"}
+    try:
+        have = httpx.get(f"{config.WEBEX_API_BASE}/webhooks", headers=auth, timeout=15)
+        if have.status_code < 400 and any(w.get("targetUrl") == webhook_url() and w.get("resource") == "telephony_calls"
+                                          for w in have.json().get("items", [])):
+            return True, "Вебхук уже зарегистрирован"
+        r = httpx.post(f"{config.WEBEX_API_BASE}/webhooks", headers=auth, timeout=15, json={
+            "name": "Visumcenter calls", "targetUrl": webhook_url(), "resource": "telephony_calls", "event": "all",
+            "secret": config.WEBEX_WEBHOOK_SECRET, "ownedBy": "org"})
+    except httpx.HTTPError as e:
+        return False, f"Нет связи: {type(e).__name__}"
+    if r.status_code >= 400:
+        return False, f"Webex: ошибка {r.status_code}"
+    return True, "Вебхук зарегистрирован"

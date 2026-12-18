@@ -101,3 +101,51 @@ def test_dial_does_nothing_in_test_mode(monkeypatch):
     monkeypatch.setattr(telephony.httpx, "post", lambda *a, **k: called.append(a))
     assert telephony.dial("0170 1234567") is False and called == []
     assert telephony.normalize_number("0049 69 611068") == "+4969611068"
+
+
+def test_calls_page_stats_and_periods(make_session, monkeypatch):
+    sent = []
+    _on(monkeypatch, sent)
+    c = make_session().c
+    with SessionLocal() as db:
+        before = telephony.stats(db, "all")
+    for et, st in (("received", "alerting"), ("answered", "connected"), ("disconnected", "disconnected")):
+        _post(c, _ev("s1", et, st))
+    _post(c, _ev("s2", "received", "alerting"))
+    _post(c, _ev("s2", "disconnected", "disconnected"))
+    with SessionLocal() as db:
+        st = telephony.stats(db, "all")
+    assert st["incoming"] - before["incoming"] == 2 and st["answered"] - before["answered"] == 1
+    assert st["missed"] - before["missed"] == 1
+    admin = _admin(make_session)
+    for p in ("today", "7d", "30d", "all", "bogus"):
+        assert admin.c.get(f"/admin/calls?period={p}").status_code == 200
+    page = admin.c.get("/admin/calls?period=all").text
+    assert f"Пропущено ({st['missed_share']}%)" in page and "/webhooks/webex/calls" in page
+
+
+def test_register_webhook_needs_admin_and_token(make_session, monkeypatch):
+    from app import integrations
+    admin = _admin(make_session)
+    monkeypatch.setattr(config, "WEBEX_ACCESS_TOKEN", "")
+    admin.post_form("/admin/calls/webhook", {}, token_from="/admin/calls")
+    assert "Не задан access token" in admin.c.get("/admin/calls").text
+    with SessionLocal() as db:
+        integrations.set_value(db, "WEBEX_ACCESS_TOKEN", "tok")
+    monkeypatch.setattr(config, "PUBLIC_BASE_URL", "https://example.test")
+    posted = []
+
+    class R:
+        def __init__(self, code, data):
+            self.status_code, self._d = code, data
+
+        def json(self):
+            return self._d
+    monkeypatch.setattr(telephony.httpx, "get", lambda *a, **k: R(200, {"items": []}))
+    monkeypatch.setattr(telephony.httpx, "post", lambda url, **k: posted.append(k["json"]) or R(200, {}))
+    admin.post_form("/admin/calls/webhook", {}, token_from="/admin/calls")
+    assert posted and posted[0]["resource"] == "telephony_calls" and posted[0]["targetUrl"] == "https://example.test/webhooks/webex/calls"
+    assert posted[0]["secret"] and config.WEBEX_WEBHOOK_SECRET == posted[0]["secret"]
+    with SessionLocal() as db:
+        integrations.save(db, "webex", {"reset_WEBEX_WEBHOOK_SECRET": "1", "reset_WEBEX_ACCESS_TOKEN": "1"}, None)
+    assert config.WEBEX_ACCESS_TOKEN == "" and config.WEBEX_WEBHOOK_SECRET == ""

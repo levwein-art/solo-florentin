@@ -7,10 +7,10 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config, telephony
+from . import config, integrations, telephony
 from .db import get_db
 from .models import PhoneCall, User
-from .web import audit, csrf_guard, flash, render, require_staff
+from .web import audit, csrf_guard, flash, render, require_admin, require_staff
 
 router = APIRouter()
 
@@ -36,10 +36,25 @@ async def webex_calls(request: Request, background: BackgroundTasks, db: Session
 
 
 @router.get("/admin/calls")
-def calls_page(request: Request, staff: User = Depends(require_staff), db: Session = Depends(get_db)):
+def calls_page(request: Request, period: str = "30d", staff: User = Depends(require_staff), db: Session = Depends(get_db)):
+    if period not in telephony.PERIODS:
+        period = "30d"
     recent = list(db.scalars(select(PhoneCall).order_by(PhoneCall.started_at.desc()).limit(100)))
     return render(request, "admin/calls.html", user=staff, callbacks=telephony.open_callbacks(db), recent=recent,
-                  enabled=telephony.enabled(), live=config.TELEPHONY_LIVE)
+                  enabled=telephony.enabled(), live=config.TELEPHONY_LIVE, st=telephony.stats(db, period),
+                  period=period, periods=telephony.PERIODS, webhook_url=telephony.webhook_url(),
+                  has_token=bool(config.WEBEX_ACCESS_TOKEN), result=request.session.pop("telephony_result", None))
+
+
+@router.post("/admin/calls/webhook", dependencies=[Depends(csrf_guard)])
+def register_webhook(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Подписаться на события звонков в Webex. Секрет вебхука создаётся, если его ещё нет."""
+    if config.WEBEX_ACCESS_TOKEN and not config.WEBEX_WEBHOOK_SECRET:
+        integrations.set_value(db, "WEBEX_WEBHOOK_SECRET", integrations.new_secret(), admin.id)
+    ok, text = telephony.webex_register_webhook()
+    audit(db, "webex_webhook", user_id=admin.id, detail="ok" if ok else "fail")
+    request.session["telephony_result"] = {"ok": ok, "text": text}
+    return RedirectResponse("/admin/calls", status_code=303)
 
 
 def _call(db: Session, call_id: str) -> PhoneCall:
