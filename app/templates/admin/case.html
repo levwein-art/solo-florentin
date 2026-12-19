@@ -25,6 +25,7 @@
         <dt>{{ t('case_option') }}</dt><dd>{{ case.option_key or '—' }}</dd>
         <dt>{{ t('case_price') }}</dt><dd>{{ (case.price_eur ~ ' €') if case.price_eur else t('visa_on_request') }}</dd>
         <dt>{{ t('adm_payment') }}</dt><dd>{% if case.paid_at %}<span class="badge badge-ok">{{ t('pay_paid') }}</span> {{ fmt_dt(case.paid_at) }} <small class="muted">{{ case.payment_ref }}</small>{% elif case.price_eur %}{{ t('adm_unpaid') }}{% else %}—{% endif %}</dd>
+        {% if not case.paid_at %}<dt>Назначить цену</dt><dd><form method="post" action="/admin/cases/{{ case.id }}/price" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="number" name="price" min="1" max="20000" step="1" value="{{ case.price_eur or '' }}" style="width:7rem" required> € <label class="check"><input type="checkbox" name="whole_order" value="1" checked> весь заказ</label> <button type="submit" class="btn btn-small">Сохранить</button></form></dd>{% endif %}
       </dl>
     </section>
 

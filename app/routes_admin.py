@@ -162,6 +162,37 @@ def change_status(
     return RedirectResponse(f"/admin/cases/{case.id}", status_code=303)
 
 
+PRICE_MAX_EUR = 20000
+
+
+@router.post("/cases/{case_id}/price", dependencies=[Depends(csrf_guard)])
+def set_price(
+    case_id: str, request: Request, price: str = Form(""), whole_order: str = Form(""),
+    staff: User = Depends(require_staff), db: Session = Depends(get_db),
+):
+    """Цена «по запросу» (обычная виза и т.п.): сотрудник назначает сумму, клиент оплачивает её через Stripe."""
+    case = _case(db, case_id)
+    back = RedirectResponse(f"/admin/cases/{case.id}", status_code=303)
+    try:
+        amount = int(price.strip())
+    except ValueError:
+        amount = 0
+    if not 1 <= amount <= PRICE_MAX_EUR:
+        flash(request, "adm_bad_status", "err")
+        return back
+    targets = tracking.order_cases(db, case) if whole_order else [case]
+    for c in targets:
+        if c.paid_at is not None:
+            continue  # оплаченное не переоцениваем
+        previous = c.price_eur
+        c.price_eur = amount
+        casechat.notify(db, c, "price_set", amount=amount)
+        audit(db, "staff_price_set", user_id=staff.id, case_id=c.id, detail=f"{previous}->{amount}")
+    db.commit()
+    flash(request, "adm_status_saved")
+    return back
+
+
 @router.post("/cases/{case_id}/track", dependencies=[Depends(csrf_guard)])
 def track(
     case_id: str, request: Request,

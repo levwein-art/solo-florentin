@@ -30,6 +30,7 @@ TEXTS = {
                       "en": "File saved. A staff member will assign it to the right document."},
     "submitted": {"ru": "Заявка подана. Номер заявки: {ref}.{eta}", "de": "Antrag eingereicht. Antragsnummer: {ref}.{eta}",
                   "en": "Application submitted. Application number: {ref}.{eta}"},
+    "price_set": {"ru": "Стоимость услуги: {amount} €. Оплатить можно на странице дела.", "de": "Preis der Leistung: {amount} €. Sie können auf der Seite Ihres Vorgangs bezahlen.", "en": "Service price: {amount} €. You can pay on your case page."},
     "paid": {"ru": "Оплата {amount} € получена, спасибо.", "de": "Zahlung über {amount} € erhalten, vielen Dank.", "en": "Payment of {amount} € received, thank you."},
     "eta": {"ru": " Решение ожидаем примерно к {d}.", "de": " Die Entscheidung erwarten wir etwa bis {d}.", "en": " We expect a decision by about {d}."},
     "appointment": {"ru": "Запись на приём: {when}, {place}. Возьмите оригинал паспорта; что ещё взять, напишем здесь.",
