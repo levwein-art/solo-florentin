@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Ваучеры · Visum Center{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vouchers.css">{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
+{% block content %}
+<div class="vc">
+<header><div><a href="/admin">← Заказы</a><h1>Туристические ваучеры</h1></div><b>{{ 'Рабочий выпуск' if live else 'Учебный режим · PDF с водяным знаком' }}</b></header>
+{% if case %}
+<section class="card">
+<a href="/admin/cases/{{ case.id }}">Дело {{ case.id[:8] }} · {{ case.order_ref or 'один заявитель' }}</a>
+{% if voucher %}
+<h2>{{ voucher.number or 'Черновик' }}</h2>
+{% if partner %}<p>Бланк партнёра: <b>{{ partner.name }}</b>{% if partner.reference %}, РТО {{ partner.reference }}{% endif %}</p>{% endif %}
+{% for h in route %}<p>{{ loop.index }}. {{ h.city }} · {{ h.name }} · {{ h.address }}</p>{% endfor %}
+<p>Основание — {{ reference }}</p>
+<a class="btn btn-ghost" target="_blank" rel="noopener" href="/admin/vouchers/{{ voucher.id }}/pdf">Открыть PDF</a>
+{% if voucher.state=='draft' and user.role=='admin' %}
+<form method="post" action="/admin/vouchers/{{ voucher.id }}/issue">{{ token() }}
+<label><input required type="checkbox" name="confirmed" value="true"> Проверены участники, даты, размещение, основание и предпросмотр. Подтверждаю выпуск.</label>
+<button class="btn">{{ 'Выпустить ваучер' if live else 'Создать учебный PDF' }}</button></form>{% endif %}
+{% if voucher.state=='draft' or user.role=='admin' %}
+<details><summary>Отменить документ</summary><form method="post" action="/admin/vouchers/{{ voucher.id }}/cancel">{{ token() }}<input required name="reason" placeholder="Причина отмены" maxlength="200"><button class="btn btn-danger">Подтвердить отмену</button></form></details>{% endif %}
+{% elif eligible %}
+<h2>Размещение и состав группы</h2>
+<p>Маршрут может включать до {{ max_stays }} гостиниц. Для каждой, кроме последней, укажите дату переезда в следующую.</p>
+<form method="post" action="/admin/vouchers/draft">{{ token() }}<input type="hidden" name="cid" value="{{ case.id }}">
+{% for i in range(max_stays) %}
+<div class="cols"><label>{{ loop.index }}. Гостиница<select name="hotel_id" {% if loop.first %}required{% endif %}><option value="">{{ 'Выберите размещение' if loop.first else 'Не нужна' }}</option>{% for h in hotels if h.active and h.verified %}<option value="{{ h.id }}">{{ h.city }} · {{ h.name }} · {{ h.address }}</option>{% endfor %}</select></label>
+{% if not loop.last %}<label>Переезд в следующую гостиницу<input type="date" name="until"></label>{% endif %}</div>
+{% endfor %}
+{% for p in group %}<label><input type="checkbox" name="participants" value="{{ p.id }}" {% if p.id==case.id %}checked required{% endif %}> {{ p.answers.get('last_name_latin','—') }} {{ p.answers.get('first_name_latin','') }} · {{ p.answers.get('arrival_date','?') }} — {{ p.answers.get('departure_date','?') }} · {{ p.id[:8] }}</label>{% endfor %}
+<label>Бланк<select name="partner_id"><option value="">Собственный бланк Visum Center</option>{% for p in partners if p.active and p.template %}<option value="{{ p.id }}" {{ 'selected' if loop.first }}>{{ p.name }}{% if p.reference %} · РТО {{ p.reference }}{% endif %} · след. № {{ p.next_number }}</option>{% endfor %}</select></label>
+<label>Основание размещения<input name="evidence" required maxlength="180" placeholder="Номер подтверждения или ссылка на договор в учётной системе"></label>
+<button class="btn">Подготовить черновик</button></form>
+{% else %}Для этой услуги выпуск недоступен.{% endif %}</section>
+{% else %}<p>Чтобы оформить ваучер, откройте туристическую анкету на обычную визу России в разделе заказов.</p>{% endif %}
+<section class="card"><h2>Партнёры и бланки</h2>
+<p>Как в Reiseauftrag: ваучер печатается на бланке российского туроператора, у каждого туриста свой номер из нумерации партнёра. Номера и бланки меняет только администратор.</p>
+{% for p in partners %}<div class="row"><span><b>{{ p.name }}</b>{% if p.reference %} · РТО {{ p.reference }}{% endif %} · {{ 'бланк: ' ~ p.template_name if p.template else 'бланк не загружен' }}</span></div>
+{% if user.role=='admin' %}<form class="row" method="post" action="/admin/vouchers/partners/{{ p.id }}">{{ token() }}
+<label>Следующий номер<input type="number" name="next_number" value="{{ p.next_number }}" min="1" required></label>
+<label>РТО<input name="reference" value="{{ p.reference }}" maxlength="20"></label>
+<label><input type="checkbox" name="active" value="true" {{ 'checked' if p.active }}> работаем</label><button class="btn btn-sm btn-ghost">Сохранить</button></form>
+<form class="row" method="post" enctype="multipart/form-data" action="/admin/vouchers/partners/{{ p.id }}/template">{{ token() }}
+<label>PDF-бланк с полями (как в папке Forms)<input type="file" name="file" accept="application/pdf" required></label><button class="btn btn-sm btn-ghost">Загрузить бланк</button></form>{% endif %}
+{% endfor %}</section>
+<section class="card"><h2>Справочник гостиниц</h2>
+{% set pending = hotels | rejectattr('verified') | list %}
+{% if not hotels | selectattr('uses') | list %}
+<form method="post" action="/admin/vouchers/hotels/import">{{ token() }}<p>В старой программе Reiseauftrag найдено {{ seed_size }} гостиниц с адресами (около 6000 поездок). Их можно загрузить сюда: они придут выключенными, каждую нужно сверить и включить.</p><button class="btn btn-ghost">Загрузить гостиницы из Reiseauftrag</button></form>{% endif %}
+{% if pending %}<h3>Проверить ({{ pending|length }})</h3>
+<p>Откройте Google Maps, сверьте название и адрес, при необходимости исправьте адрес и нажмите «Проверено». Только проверенные гостиницы попадают в ваучер.</p>
+{% for h in pending|sort(attribute='uses', reverse=true) %}<form class="row" method="post" action="/admin/vouchers/hotels/{{ h.id }}/verify">{{ token() }}
+<span>{{ h.city }} · <b>{{ h.name }}</b> · {{ h.uses }} поездок · <a href="{{ maps_link(h) }}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a></span>
+<input name="address" value="{{ h.address }}" required maxlength="160"><button class="btn btn-sm">Проверено</button></form>{% endfor %}{% endif %}
+<h3>Добавить гостиницу</h3>
+<form action="/admin/vouchers/hotels" method="post">{{ token() }}
+<div class="cols"><label>Город и регион<input name="city" required maxlength="80"></label><label>Название<input name="name" required maxlength="100"></label></div>
+<label>Проверенный адрес<input name="address" required maxlength="160"></label>
+<small>Адрес удобно скопировать из карточки гостиницы в <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps</a>.</small>
+{% if case %}<input type="hidden" name="cid" value="{{ case.id }}">{% endif %}<button class="btn btn-ghost">Добавить гостиницу</button></form>
+<h3>Рабочий список</h3>
+{% for h in hotels if h.verified %}<form class="row" method="post" action="/admin/vouchers/hotels/{{ h.id }}/toggle">{{ token() }}<span>{{ h.city }} · {{ h.name }} · {{ h.address }} · <a href="{{ maps_link(h) }}" target="_blank" rel="noopener noreferrer">карта</a></span><button class="btn btn-sm btn-ghost">{{ 'В архив' if h.active else 'Вернуть' }}</button></form>{% endfor %}</section>
+<section class="card"><h2>Реестр по участникам</h2><p>Последние 100 записей</p>
+{% for v,c in registry %}<div class="row"><a href="/admin/vouchers?cid={{ c }}">{{ c[:8] }}</a><span>{{ v.number or v.id[:8] }}</span><b>{{ {'issued':'Выдан','draft':'Черновик','demo':'Образец','cancelled':'Отменён'}[v.state] }}</b></div>{% else %}Пока нет документов.{% endfor %}</section>
+</div>{% endblock %}

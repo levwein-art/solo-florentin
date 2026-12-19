@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="narrow">
+  <h1>{{ t('account_title') }}</h1>
+  <p>{{ user.email }}</p>
+  <div class="card">
+    <h2>{{ t('account_sessions_title') }}</h2>
+    <p>{{ t('account_sessions_text') }}</p>
+    <form method="post" action="/account/logout-all" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button class="btn" type="submit">{{ t('account_sessions_btn') }}</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>{{ t('account_export_title') }}</h2>
+    <p>{{ t('account_export_text') }}</p>
+    <form method="post" action="/account/export" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label>{{ t('field_password') }}
+        <input type="password" name="password" maxlength="200" required autocomplete="current-password">
+      </label>
+      <button class="btn" type="submit">{{ t('account_export_btn') }}</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>{{ t('account_delete_title') }}</h2>
+    <p>{{ t('account_delete_text') }}</p>
+    {% if error %}<div class="flash flash-err" role="alert">{{ t(error) }}</div>{% endif %}
+    <form method="post" action="/account/delete" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label>{{ t('field_password') }}
+        <input type="password" name="password" maxlength="200" required autocomplete="current-password">
+      </label>
+      <button class="btn btn-danger" type="submit">{{ t('account_delete_btn') }}</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

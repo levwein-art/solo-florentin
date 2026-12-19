@@ -1,0 +1,277 @@
+# Визовый каталог по странам. Источник: www.visumcenter.de/ru/preise (10.12.2026).
+# Цена — полная, на одного человека, со сборами. price: null = «цена по запросу» (обычные консульские визы).
+# options: варианты срочности; days — срок оформления, unit: days | workdays.
+# facts: что мы обещаем клиенту (правила въезда для граждан Германии); notice: важное по стране (безвиз и т. п.).
+# У facts/notice обязательно source (официальный сайт) и checked (дата проверки) — перепроверять раз в квартал.
+# form: шаблон анкеты из _forms.yaml или service: ключ подробной услуги из services/*.yaml.
+countries:
+  - key: usa
+    flag: "🇺🇸"
+    name: {ru: США, de: USA, en: USA}
+    products:
+      - code: US-ESTA
+        kind: eta
+        title: {ru: "ESTA для туристических и деловых поездок", de: "ESTA für Urlaubs- und Geschäftsreisen", en: "ESTA for holiday and business trips"}
+        details: {ru: "Действие 2 года · многократный въезд · до 90 дней за визит", de: "Gültig 2 Jahre · mehrfache Einreise · bis 90 Tage pro Aufenthalt", en: "Valid 2 years · multiple entry · up to 90 days per stay"}
+        options: [{key: standard, days: 3, price: 79}, {key: express, days: 1, price: 89}]
+        form: esta
+  - key: uk
+    flag: "🇬🇧"
+    name: {ru: Великобритания, de: Großbritannien, en: United Kingdom}
+    products:
+      - code: UK-ETA
+        kind: eta
+        title: {ru: "ETA для туристических и деловых поездок", de: "ETA für Urlaubs- und Geschäftsreisen", en: "ETA for holiday and business trips"}
+        details: {ru: "Действие 2 года (или до конца паспорта) · многократный въезд · до 6 месяцев за визит", de: "Gültig 2 Jahre (oder bis Passablauf) · mehrfache Einreise · bis 6 Monate pro Aufenthalt", en: "Valid 2 years (or until passport expiry) · multiple entry · up to 6 months per stay"}
+        options: [{key: standard, days: 3, price: 59}, {key: express, days: 1, price: 69}]
+        form: uk_eta
+  - key: india
+    flag: "🇮🇳"
+    name: {ru: Индия, de: Indien, en: India}
+    source: https://indianvisaonline.gov.in/evisa/
+    checked: "2026-12-18"
+    products:
+      - code: IN-E-TOURIST-30
+        kind: evisa
+        title: {ru: "Туристическая e-виза на 30 дней", de: "E-Touristenvisum 30 Tage", en: "30-day e-tourist visa"}
+        details: {ru: "30 дней с первого въезда · двукратный въезд · подача минимум за 4 дня до прибытия", de: "30 Tage ab Ersteinreise · zweimalige Einreise · Antrag mind. 4 Tage vor Ankunft", en: "30 days from first entry · double entry · apply at least 4 days before arrival"}
+        facts:
+          - {ru: "Паспорт действителен не меньше 6 месяцев с даты прибытия в Индию, минимум 2 свободные страницы", de: "Pass mind. 6 Monate ab Ankunft in Indien gültig, mind. 2 freie Seiten", en: "Passport valid at least 6 months from arrival in India, at least 2 blank pages"}
+          - {ru: "Виза не продлевается и не меняется на другой тип", de: "Das Visum kann nicht verlängert oder umgewandelt werden", en: "The visa cannot be extended or converted"}
+          - {ru: "Нужны обратный или дальнейший билет и достаточно денег на поездку", de: "Rück- oder Weiterflugticket und ausreichende Mittel nötig", en: "Return or onward ticket and sufficient funds required"}
+        options: [{key: standard, days: 7, price: 99}, {key: express, days: 3, price: 139}]
+        form: india_evisa
+      - code: IN-E-TOURIST-1Y
+        kind: evisa
+        title: {ru: "Туристическая e-виза на 1 год", de: "E-Touristenvisum 1 Jahr", en: "1-year e-tourist visa"}
+        details: {ru: "Действие 1 год с выдачи · многократный въезд · до 90 дней за один въезд", de: "Gültig 1 Jahr ab Erteilung · mehrfache Einreise · bis 90 Tage pro Aufenthalt", en: "Valid 1 year from grant · multiple entry · up to 90 days per stay"}
+        facts:
+          - {ru: "Паспорт действителен не меньше 6 месяцев с даты прибытия, минимум 2 свободные страницы", de: "Pass mind. 6 Monate ab Ankunft gültig, mind. 2 freie Seiten", en: "Passport valid at least 6 months from arrival, at least 2 blank pages"}
+          - {ru: "Подача минимум за 4 дня до прибытия", de: "Antrag mind. 4 Tage vor Ankunft", en: "Apply at least 4 days before arrival"}
+        options: [{key: standard, days: 7, price: 119}, {key: express, days: 3, price: 149}]
+        form: india_evisa
+      - code: IN-E-BUSINESS
+        kind: evisa
+        title: {ru: "Деловая e-виза", de: "E-Geschäftsvisum", en: "E-business visa"}
+        details: {ru: "Действие 1 год · многократный въезд · до 180 дней за въезд · нужны визитка и приглашение", de: "Gültig 1 Jahr · mehrfache Einreise · bis 180 Tage pro Aufenthalt · Visitenkarte und Einladung nötig", en: "Valid 1 year · multiple entry · up to 180 days per stay · business card and invitation required"}
+        facts:
+          - {ru: "Приглашение от индийской компании и ваша визитная карточка", de: "Einladung des indischen Unternehmens und Ihre Visitenkarte", en: "Invitation from the Indian company and your business card"}
+          - {ru: "Пребывание дольше 180 дней — регистрация в FRRO в течение 2 недель", de: "Aufenthalt über 180 Tage: Registrierung beim FRRO binnen 2 Wochen", en: "Stays over 180 days: register with the FRRO within 2 weeks"}
+        price_on_request: true
+        form: india_business
+  - key: russia
+    flag: "🇷🇺"
+    name: {ru: Россия, de: Russland, en: Russia}
+    products:
+      - code: RU-EVISA
+        kind: evisa
+        title: {ru: "Электронная виза для туристических и деловых поездок", de: "E-Visum für Urlaubs- und Geschäftsreisen", en: "E-visa for holiday and business trips"}
+        details: {ru: "Действие 120 дней · однократный въезд · до 30 дней пребывания", de: "Gültig 120 Tage · einmalige Einreise · bis 30 Tage Aufenthalt", en: "Valid 120 days · single entry · up to 30 days stay"}
+        source: https://visaonline.kdmid.ru/ru-RU
+        checked: "2026-12-18"
+        facts:
+          - {ru: "Подача не раньше чем за 86 и не позже чем за 4 дня до въезда, решение — до 4 календарных дней", de: "Antrag frühestens 86, spätestens 4 Tage vor Einreise; Entscheidung in bis zu 4 Kalendertagen", en: "Apply 86 to 4 days before entry; decision within 4 calendar days"}
+          - {ru: "Цели: туризм, гостевая, деловая поездка, участие в научных, культурных, общественных, экономических и спортивных мероприятиях", de: "Zwecke: Tourismus, Privatbesuch, Geschäftsreise, Teilnahme an wissenschaftlichen, kulturellen, gesellschaftlichen, wirtschaftlichen und Sportveranstaltungen", en: "Purposes: tourism, private visit, business, scientific, cultural, social, economic and sports events"}
+          - {ru: "Паспорт действителен не меньше 6 месяцев на дату подачи; на каждого ребёнка — отдельная заявка", de: "Pass am Antragstag mind. 6 Monate gültig; für jedes Kind ein eigener Antrag", en: "Passport valid at least 6 months on the application date; a separate application for each child"}
+          - {ru: "Медицинская страховка на всё время пребывания (можно оформить у нас)", de: "Krankenversicherung für den ganzen Aufenthalt (bei uns erhältlich)", en: "Health insurance for the whole stay (available from us)"}
+        options: [{key: standard, days: 5, price: 159}]
+        service: ru-evisa
+      - code: RU-CONSULAR
+        kind: consular
+        title: {ru: "Обычная виза (туристическая, деловая, частная)", de: "Reguläres Visum (Tourismus, Geschäft, privat)", en: "Regular visa (tourism, business, private)"}
+        details: {ru: "Подача в посольство России в Берлине, полная стоимость по запросу", de: "Antrag bei der russischen Botschaft in Berlin, Gesamtpreis auf Anfrage", en: "Application at the Russian Embassy in Berlin, full price on request"}
+        source: https://visa.kdmid.ru/
+        checked: "2026-12-18"
+        facts:
+          - {ru: "Для поездок дольше 30 дней, многократных и годовых деловых виз, частных и рабочих виз", de: "Für Reisen über 30 Tage, Mehrfach- und Jahresgeschäftsvisa, Privat- und Arbeitsvisa", en: "For trips over 30 days, multiple-entry and annual business visas, private and work visas"}
+          - {ru: "Паспорт действителен не меньше 6 месяцев после окончания визы, 2 свободные страницы, оригинал сдаётся в консульство", de: "Pass mind. 6 Monate über das Visumende gültig, 2 freie Seiten; das Original wird eingereicht", en: "Passport valid 6 months beyond the visa, 2 blank pages; the original is submitted"}
+          - {ru: "Туристский ваучер или приглашение оформляем мы; нужна медицинская страховка, действующая в России", de: "Touristenvoucher oder Einladung erstellen wir; Krankenversicherung mit Geltung in Russland nötig", en: "We arrange the tourist voucher or invitation; health insurance valid in Russia required"}
+          - {ru: "Подтверждение связи с Германией не старше 3 месяцев: справка с работы, пенсионное или студенческое", de: "Nachweis der Bindung an Deutschland, max. 3 Monate alt: Arbeitgeberbescheinigung, Renten- oder Studienbescheinigung", en: "Proof of ties to Germany, max. 3 months old: employer letter, pension or student certificate"}
+        price_on_request: true
+        service: ru-consular-visa
+  - key: china
+    flag: "🇨🇳"
+    name: {ru: Китай, de: China, en: China}
+    source: https://www.nia.gov.cn/
+    checked: "2026-12-18"
+    notice: {ru: "Гражданам Германии виза не нужна до 31.12.2028: до 30 дней для туризма, бизнеса, визитов к родным и друзьям, обменов и транзита. Виза нужна для поездок дольше 30 дней, работы, учёбы и журналистики.", de: "Deutsche Staatsangehörige brauchen bis 31.12.2028 kein Visum: bis 30 Tage für Tourismus, Geschäft, Familien- und Freundesbesuche, Austausch und Transit. Ein Visum ist nötig für Aufenthalte über 30 Tage, Arbeit, Studium und Journalismus.", en: "German citizens need no visa until 31.12.2028: up to 30 days for tourism, business, visiting family and friends, exchanges and transit. A visa is needed for stays over 30 days, work, study and journalism."}
+    products:
+      - code: CN-ARRIVAL-CARD
+        kind: arrival_card
+        title: {ru: "Карта прибытия", de: "Einreisekarte", en: "Arrival card"}
+        details: {ru: "Для указанного въезда · не даёт права на пребывание · подаётся до въезда", de: "Für die angegebene Einreise · kein eigenes Aufenthaltsrecht · vor Einreise", en: "For the stated entry · no right of residence by itself · before entry"}
+        options: [{key: standard, days: 3, unit: workdays, price: 29}, {key: express, days: 1, unit: workdays, price: 39}]
+        form: arrival_card
+      - code: CN-VISA
+        kind: consular
+        title: {ru: "Виза для поездки дольше 30 дней, работы или учёбы", de: "Visum für Aufenthalte über 30 Tage, Arbeit oder Studium", en: "Visa for stays over 30 days, work or study"}
+        details: {ru: "Подача через визовый центр Китая, стоимость по запросу", de: "Antrag über das chinesische Visazentrum, Preis auf Anfrage", en: "Application via the Chinese visa centre, price on request"}
+        price_on_request: true
+        form: china_visa
+  - key: saudi-arabia
+    flag: "🇸🇦"
+    name: {ru: Саудовская Аравия, de: Saudi-Arabien, en: Saudi Arabia}
+    products:
+      - code: SA-EVISA
+        kind: evisa
+        title: {ru: "Туристическая e-виза с обязательной страховкой", de: "E-Touristenvisum mit Pflichtversicherung", en: "E-tourist visa with mandatory insurance"}
+        details: {ru: "Действие 1 год · многократный въезд · всего до 90 дней", de: "Gültig 1 Jahr · mehrfache Einreise · insgesamt bis 90 Tage", en: "Valid 1 year · multiple entry · up to 90 days in total"}
+        options: [{key: standard, days: 10, price: 170}, {key: express, days: 3, price: 215}]
+        form: evisa_tourist
+  - key: vietnam
+    flag: "🇻🇳"
+    name: {ru: Вьетнам, de: Vietnam, en: Vietnam}
+    source: https://en.baochinhphu.vn/viet-nam-waives-visas-for-citizens-from-12-countries-until-march-2028-111250308085955058.htm
+    checked: "2026-12-18"
+    notice: {ru: "До 14.03.2028 гражданам Германии виза не нужна на поездки до 45 дней. E-виза нужна для поездок дольше 45 дней или с несколькими въездами.", de: "Bis 14.03.2028 brauchen Deutsche für Reisen bis 45 Tage kein Visum. Ein E-Visum ist für Reisen über 45 Tage oder mehrere Einreisen nötig.", en: "Until 14.03.2028 German citizens need no visa for trips up to 45 days. An e-visa is needed for trips over 45 days or multiple entries."}
+    products:
+      - code: VN-EVISA-SINGLE
+        kind: evisa
+        title: {ru: "E-виза, однократный въезд", de: "E-Visum, einmalige Einreise", en: "E-visa, single entry"}
+        details: {ru: "До 90 дней · однократный въезд", de: "Bis 90 Tage · einmalige Einreise", en: "Up to 90 days · single entry"}
+        options: [{key: standard, days: 10, price: 79}, {key: express, days: 7, price: 99}]
+        form: vietnam_evisa
+      - code: VN-EVISA-MULTI
+        kind: evisa
+        title: {ru: "E-виза, многократный въезд", de: "E-Visum, mehrfache Einreise", en: "E-visa, multiple entry"}
+        details: {ru: "До 90 дней · многократный въезд · туризм или бизнес", de: "Bis 90 Tage · mehrfache Einreise · Tourismus oder Geschäft", en: "Up to 90 days · multiple entry · tourism or business"}
+        options: [{key: standard, days: 10, price: 109}]
+        form: vietnam_evisa
+  - key: thailand
+    flag: "🇹🇭"
+    name: {ru: Таиланд, de: Thailand, en: Thailand}
+    source: https://www.nationthailand.com/news/tourism/40070511
+    checked: "2026-12-18"
+    notice: {ru: "С 15.09.2026 гражданам Германии виза не нужна только на поездки до 30 дней (раньше было 60). Перед въездом обязательна цифровая карта прибытия TDAC. Для поездок дольше 30 дней нужна туристическая e-виза.", de: "Seit 15.09.2026 brauchen Deutsche nur für Reisen bis 30 Tage kein Visum (vorher 60). Vor der Einreise ist die digitale Einreisekarte TDAC Pflicht. Für Reisen über 30 Tage ist ein E-Touristenvisum nötig.", en: "Since 15.09.2026 German citizens need no visa only for trips up to 30 days (previously 60). The TDAC digital arrival card is mandatory before entry. For trips over 30 days an e-tourist visa is needed."}
+    products:
+      - code: TH-EVISA-TR
+        kind: evisa
+        title: {ru: "Туристическая e-виза (TR)", de: "E-Touristenvisum (TR)", en: "E-tourist visa (TR)"}
+        details: {ru: "Действие 3 месяца · однократный въезд · 60 дней пребывания", de: "Gültig 3 Monate · einmalige Einreise · 60 Tage Aufenthalt", en: "Valid 3 months · single entry · 60 days stay"}
+        options: [{key: standard, days: 14, price: 99}]
+        form: thailand_tr
+      - code: TH-NON-O
+        kind: evisa
+        title: {ru: "Пенсионная виза (Non-Immigrant O)", de: "Rentnervisum (Non-Immigrant O)", en: "Retirement visa (Non-Immigrant O)"}
+        details: {ru: "Действие 3 месяца · однократный въезд · 90 дней пребывания", de: "Gültig 3 Monate · einmalige Einreise · 90 Tage Aufenthalt", en: "Valid 3 months · single entry · 90 days stay"}
+        options: [{key: standard, days: 14, price: 139}]
+        form: thailand_non_o
+      - code: TH-TDAC
+        kind: arrival_card
+        title: {ru: "Цифровая карта прибытия (TDAC)", de: "Digitale Einreisekarte (TDAC)", en: "Digital arrival card (TDAC)"}
+        details: {ru: "Подаётся в течение 3 дней до прибытия", de: "Innerhalb von 3 Tagen vor Ankunft", en: "Within 3 days before arrival"}
+        options: [{key: standard, days: 3, unit: workdays, price: 25}]
+        form: arrival_card
+  - key: egypt
+    flag: "🇪🇬"
+    name: {ru: Египет, de: Ägypten, en: Egypt}
+    products:
+      - code: EG-EVISA-SINGLE
+        kind: evisa
+        title: {ru: "Туристическая e-виза, однократный въезд", de: "E-Touristenvisum, einmalige Einreise", en: "E-tourist visa, single entry"}
+        details: {ru: "Действие 90 дней · до 30 дней за въезд · подача минимум за 7 дней", de: "Gültig 90 Tage · bis 30 Tage pro Einreise · Antrag mind. 7 Tage vorher", en: "Valid 90 days · up to 30 days per entry · apply at least 7 days ahead"}
+        options: [{key: standard, days: 7, price: 99}, {key: express, days: 3, price: 139}]
+        form: evisa_tourist
+      - code: EG-EVISA-MULTI
+        kind: evisa
+        title: {ru: "Туристическая e-виза, многократный въезд", de: "E-Touristenvisum, mehrfache Einreise", en: "E-tourist visa, multiple entry"}
+        details: {ru: "Действие 180 дней · до 30 дней за въезд", de: "Gültig 180 Tage · bis 30 Tage pro Einreise", en: "Valid 180 days · up to 30 days per entry"}
+        options: [{key: standard, days: 7, price: 159}]
+        form: evisa_tourist
+  - key: kenya
+    flag: "🇰🇪"
+    name: {ru: Кения, de: Kenia, en: Kenya}
+    products:
+      - code: KE-ETA-TOURIST
+        kind: eta
+        title: {ru: "eTA туристическая, однократный въезд", de: "eTA Tourismus, einmalige Einreise", en: "eTA tourism, single entry"}
+        details: {ru: "90 дней · с обязательной страховкой · подача минимум за 2 недели", de: "90 Tage · mit Pflichtversicherung · Antrag mind. 2 Wochen vorher", en: "90 days · with mandatory insurance · apply at least 2 weeks ahead"}
+        options: [{key: standard, days: 3, unit: workdays, price: 139}]
+        form: kenya_eta
+      - code: KE-ETA-MULTI
+        kind: eta
+        title: {ru: "eTA на 1 год, многократный въезд", de: "eTA 1 Jahr, mehrfache Einreise", en: "eTA 1 year, multiple entry"}
+        details: {ru: "Туризм или бизнес · до 1 года", de: "Tourismus oder Geschäft · bis 1 Jahr", en: "Tourism or business · up to 1 year"}
+        options: [{key: standard, days: 3, unit: workdays, price: 380}]
+        form: kenya_eta
+      - code: KE-ETA-BUSINESS
+        kind: eta
+        title: {ru: "eTA деловая, однократный въезд", de: "eTA Geschäftsreise, einmalige Einreise", en: "eTA business trip, single entry"}
+        details: {ru: "90 дней", de: "90 Tage", en: "90 days"}
+        options: [{key: standard, days: 3, unit: workdays, price: 159}]
+        form: kenya_eta
+  - key: cambodia
+    flag: "🇰🇭"
+    name: {ru: Камбоджа, de: Kambodscha, en: Cambodia}
+    products:
+      - code: KH-EVISA-T
+        kind: evisa
+        title: {ru: "Туристическая e-виза", de: "E-Touristenvisum", en: "E-tourist visa"}
+        details: {ru: "Действие 3 месяца · однократный въезд · до 1 месяца", de: "Gültig 3 Monate · einmalige Einreise · bis 1 Monat", en: "Valid 3 months · single entry · up to 1 month"}
+        options: [{key: standard, days: 7, price: 69}, {key: express, days: 3, price: 99}]
+        form: evisa_tourist
+      - code: KH-EVISA-E
+        kind: evisa
+        title: {ru: "Деловая e-виза", de: "E-Geschäftsvisum", en: "E-business visa"}
+        details: {ru: "Действие 3 месяца · однократный въезд · до 1 месяца", de: "Gültig 3 Monate · einmalige Einreise · bis 1 Monat", en: "Valid 3 months · single entry · up to 1 month"}
+        options: [{key: standard, days: 7, price: 79}]
+        form: evisa_tourist
+  - key: australia
+    flag: "🇦🇺"
+    name: {ru: Австралия, de: Australien, en: Australia}
+    products:
+      - code: AU-EVISITOR-651
+        kind: eta
+        title: {ru: "eVisitor (651)", de: "eVisitor (651)", en: "eVisitor (651)"}
+        details: {ru: "Действие 1 год · многократный въезд · 3 месяца за въезд", de: "Gültig 1 Jahr · mehrfache Einreise · 3 Monate pro Einreise", en: "Valid 1 year · multiple entry · 3 months per entry"}
+        options: [{key: standard, days: 3, price: 29}, {key: express, days: 1, price: 39}]
+        form: australia_evisitor
+  - key: new-zealand
+    flag: "🇳🇿"
+    name: {ru: Новая Зеландия, de: Neuseeland, en: New Zealand}
+    products:
+      - code: NZ-ETA
+        kind: eta
+        title: {ru: "NZeTA для туристических и деловых поездок", de: "NZeTA für Urlaubs- und Geschäftsreisen", en: "NZeTA for holiday and business trips"}
+        details: {ru: "Действие 2 года · многократный въезд · до 3 месяцев за визит", de: "Gültig 2 Jahre · mehrfache Einreise · bis 3 Monate pro Aufenthalt", en: "Valid 2 years · multiple entry · up to 3 months per stay"}
+        options: [{key: standard, days: 3, unit: workdays, price: 154}, {key: express, days: 1, unit: workdays, price: 174}]
+        form: nz_eta
+  - key: uzbekistan
+    flag: "🇺🇿"
+    name: {ru: Узбекистан, de: Usbekistan, en: Uzbekistan}
+    source: https://kun.uz/en/news/2019/01/04/uzbekistan-introduces-a-30-day-visa-free-regime-for-citizens-of-germany
+    checked: "2026-12-18"
+    notice: {ru: "Гражданам Германии виза не нужна для поездок до 30 дней. Регистрацию по месту пребывания обычно делает гостиница.", de: "Deutsche Staatsangehörige brauchen für Reisen bis 30 Tage kein Visum. Die Registrierung am Aufenthaltsort übernimmt meist das Hotel.", en: "German citizens need no visa for trips up to 30 days. The hotel usually handles local registration."}
+    products:
+      - code: UZ-VISA
+        kind: consular
+        title: {ru: "Виза для поездки дольше 30 дней или работы", de: "Visum für Aufenthalte über 30 Tage oder Arbeit", en: "Visa for stays over 30 days or work"}
+        details: {ru: "Стоимость по запросу", de: "Preis auf Anfrage", en: "Price on request"}
+        price_on_request: true
+        form: consular_visa
+  - key: belarus
+    flag: "🇧🇾"
+    name: {ru: Беларусь, de: Belarus, en: Belarus}
+    source: https://mfa.gov.by/en/visa/freemove/europe/
+    checked: "2026-12-18"
+    notice: {ru: "Гражданам Германии виза не нужна до 31.12.2027: до 30 дней за въезд, всего не больше 90 дней в календарном году, въезд через международные автомобильные и железнодорожные пункты пропуска и аэропорты. Безвиз не действует для въезда из России и выезда в Россию — тогда нужна виза.", de: "Deutsche Staatsangehörige brauchen bis 31.12.2027 kein Visum: bis 30 Tage pro Einreise, insgesamt max. 90 Tage pro Kalenderjahr, Einreise über internationale Straßen- und Bahnübergänge und Flughäfen. Die Visumfreiheit gilt nicht für Einreise aus Russland oder Ausreise nach Russland — dann ist ein Visum nötig.", en: "German citizens need no visa until 31.12.2027: up to 30 days per entry, max. 90 days per calendar year, entry via international road and rail crossings and airports. Visa-free travel does not apply to entry from or exit to Russia — a visa is needed then."}
+    products:
+      - code: BY-VISA
+        kind: consular
+        title: {ru: "Виза (поездка через Россию, дольше 30 дней, работа)", de: "Visum (Reise über Russland, über 30 Tage, Arbeit)", en: "Visa (travel via Russia, over 30 days, work)"}
+        details: {ru: "Стоимость по запросу", de: "Preis auf Anfrage", en: "Price on request"}
+        price_on_request: true
+        form: consular_visa
+  - key: kazakhstan
+    flag: "🇰🇿"
+    name: {ru: Казахстан, de: Kasachstan, en: Kazakhstan}
+    source: https://en.wikipedia.org/wiki/Visa_policy_of_Kazakhstan
+    checked: "2026-12-18"
+    notice: {ru: "Гражданам Германии виза не нужна для поездок до 30 дней (не больше 90 дней за 180). Для работы, учёбы и более долгого пребывания нужна виза.", de: "Deutsche Staatsangehörige brauchen für Reisen bis 30 Tage (max. 90 Tage in 180) kein Visum. Für Arbeit, Studium und längere Aufenthalte ist ein Visum nötig.", en: "German citizens need no visa for trips up to 30 days (max. 90 days in 180). A visa is needed for work, study and longer stays."}
+    products:
+      - code: KZ-VISA
+        kind: consular
+        title: {ru: "Виза для поездки дольше 30 дней или работы", de: "Visum für Aufenthalte über 30 Tage oder Arbeit", en: "Visa for stays over 30 days or work"}
+        details: {ru: "Стоимость по запросу", de: "Preis auf Anfrage", en: "Price on request"}
+        price_on_request: true
+        form: consular_visa

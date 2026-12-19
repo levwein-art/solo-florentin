@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="narrow legal">
+  <h1>Datenschutzerklärung</h1>
+  {% include "legal/_draft.html" %}
+
+  <h2>1. Verantwortlicher</h2>
+  <p>SOLO FLORENTIN Showbusiness- und Verlagsgesellschaft mbH, Visumcenter, Oeder Weg 14, 60318 Frankfurt am Main, Telefon {{ office.phone }}, E-Mail {{ office.email }}.<br>
+  Datenschutzbeauftragter: <mark>[benennen, falls erforderlich (§ 38 BDSG), sonst Satz streichen]</mark></p>
+
+  <h2>2. Hosting und Server-Logs</h2>
+  <p>Die Website und das Kundenkonto laufen auf einem eigenen Server bei <mark>[Hoster, Anschrift]</mark> mit Standort in <mark>[Land/Stadt]</mark>. Beim Aufruf verarbeitet der Server technisch notwendige Zugriffsdaten (IP-Adresse, Zeitpunkt, aufgerufene Adresse, Browserkennung), um die Seite auszuliefern und Angriffe abzuwehren (Art. 6 Abs. 1 lit. f DSGVO). Logdaten werden nach <mark>[14]</mark> Tagen gelöscht. Mit dem Hoster besteht ein Auftragsverarbeitungsvertrag (Art. 28 DSGVO).</p>
+
+  <h2>3. Kundenkonto und Aufträge</h2>
+  <p>Für Registrierung und Aufträge verarbeiten wir Name, E-Mail-Adresse, Passwort (nur als Argon2-Hash), Sprache sowie die im Fragebogen der jeweiligen Leistung abgefragten Angaben: Personalien, Geburtsdaten, Pass- und Ausweisdaten, Anschrift, Arbeitgeber, Reisedaten, Angaben zu Angehörigen und weitere vom Konsulat verlangte Informationen, außerdem hochgeladene Dokumente (Pass, Foto, Nachweise). Zweck ist die Vorbereitung und Einreichung Ihres Antrags; Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Soweit Unterlagen besondere Kategorien enthalten (z. B. Gesundheit), verarbeiten wir sie nur mit Ihrer ausdrücklichen Einwilligung (Art. 9 Abs. 2 lit. a DSGVO) und nur, soweit die Behörde sie verlangt.</p>
+  <p>Fragebogenangaben und Dokumente speichern wir verschlüsselt. Hochgeladene Dateien werden vor dem Speichern auf Schadsoftware und aktive Inhalte geprüft; die Prüfung läuft auf unserem eigenen Server. Für die Antragstellung übermitteln wir die erforderlichen Daten an die zuständigen Botschaften, Konsulate, Visazentren und Online-Portale der Behörden. Unsere Mitarbeiter übertragen die Daten mit einer Browser-Erweiterung in die Formulare der Behördenportale; die Erweiterung sendet keine Daten an Dritte.</p>
+
+  <h2>4. Chat-Assistent und KI-gestützte Prüfung</h2>
+  <p>Auf der Website und im Kundenkonto beantwortet ein Assistent Fragen. Dafür nutzen wir die Claude-API von Anthropic <mark>[Anthropic Ireland, Limited / Anthropic PBC – Vertragspartner und Anschrift laut DPA prüfen]</mark>. Im öffentlichen Chat (ohne Anmeldung) werden Nachrichten, die erkennbar personenbezogene Daten wie E-Mail, Telefonnummer oder Passnummer enthalten, nicht an die KI übermittelt; anonyme Gespräche löschen wir nach {{ chat_retention_days }} Tagen. Im Kundenkonto erhält der Assistent nur die Angaben Ihres eigenen Auftrags, ohne Pass- und Ausweisnummern.</p>
+  <p>Hochgeladene Dokumente können automatisch daraufhin geprüft werden, ob es sich um das richtige Dokument handelt, ob es lesbar und noch gültig ist. Dafür wird das Dokument an Anthropic übermittelt. Die Entscheidung über Ihren Antrag trifft immer ein Mitarbeiter; eine automatisierte Entscheidung im Sinne von Art. 22 DSGVO findet nicht statt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Anthropic verarbeitet die Daten als Auftragsverarbeiter und verwendet API-Inhalte nicht zum Training; Übermittlungen in die USA erfolgen auf Grundlage <mark>[EU-US Data Privacy Framework / Standardvertragsklauseln – prüfen]</mark>.</p>
+  <p>Sprachnachrichten im Chat werden auf unserem eigenen Server in Text umgewandelt; die Audiodatei wird danach nicht gespeichert.</p>
+
+  <h2>5. Zahlung über Stripe</h2>
+  <p>Online-Zahlungen wickelt Stripe Payments Europe, Limited, 1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210, Irland ab. Ihre Zahlungsdaten geben Sie nur bei Stripe ein; wir erhalten Betrag, Zeitpunkt und eine Zahlungskennung. Übermittelt werden E-Mail-Adresse, Name der Reisenden in der Positionsbezeichnung, Betrag, Auftragsnummer und nach Ausstellung die Voucher-Nummer (Art. 6 Abs. 1 lit. b DSGVO). Stripe erstellt für jede Zahlung eine Rechnung.</p>
+
+  <h2>6. WhatsApp</h2>
+  <p>Wenn Sie uns über WhatsApp schreiben, verarbeiten wir Ihre Telefonnummer, Ihren Profilnamen und die Nachrichten, um Ihre Anfrage zu beantworten (Art. 6 Abs. 1 lit. b bzw. f DSGVO). Anbieter ist WhatsApp Ireland Limited, Merrion Road, Dublin 4, D04 X2K5, Irland. Die Nutzung ist freiwillig; Sie erreichen uns auch per Telefon oder E-Mail.</p>
+
+  <h2>7. Telefon</h2>
+  <p>Unsere Telefonanlage (Webex Calling, <mark>[Cisco-Vertragspartner und Anschrift prüfen]</mark>) übermittelt uns bei Anrufen Rufnummer, Zeitpunkt und Dauer, damit wir verpasste Anrufe zurückrufen können (Art. 6 Abs. 1 lit. b bzw. f DSGVO). Gespräche werden nicht aufgezeichnet. Anrufdaten löschen wir nach <mark>[90]</mark> Tagen.</p>
+
+  <h2>8. Benachrichtigung unserer Mitarbeiter</h2>
+  <p>Wenn ein Antrag einen manuellen Schritt braucht, erhalten unsere Mitarbeiter eine kurze Nachricht über Telegram oder WhatsApp. Sie enthält nur die Auftragsnummer und die Art des Schritts, keine Pass- oder Antragsdaten.</p>
+
+  <h2>9. Versicherungsangebote</h2>
+  <p>Wir verlinken Reiseversicherungen von Partnern, teils über das Partnernetzwerk Awin. Wir speichern nur, welches Angebot angeklickt wurde. Erst beim Öffnen des Links verlassen Sie unsere Website; dort gelten die Datenschutzhinweise des Anbieters.</p>
+
+  <h2>10. Cookies</h2>
+  <p>Wir verwenden nur ein technisch notwendiges Cookie („vc_session“), das Anmeldung, Sprache und den Schutz vor gefälschten Anfragen speichert (§ 25 Abs. 2 Nr. 2 TDDDG). Es ist signiert, für Skripte nicht lesbar und läuft nach höchstens {{ session_days }} Tagen ab. Analyse- oder Werbe-Cookies setzen wir nicht ein; Schriften und Skripte werden von unserem eigenen Server geladen.</p>
+
+  <h2>11. Speicherdauer</h2>
+  <ul>
+    <li>Kundenkonto: bis zur Löschung durch Sie.</li>
+    <li>Pass- und Antragsunterlagen: <mark>[sechs Monate nach Abschluss, zwei Monate nach Abbruch – automatische Löschung vor dem Start umsetzen]</mark>.</li>
+    <li>Rechnungen und Zahlungsbelege: werden von Stripe für jede Zahlung erstellt und dort entsprechend den steuer- und handelsrechtlichen Fristen aufbewahrt (§ 147 AO, § 257 HGB, acht Jahre für Buchungsbelege).</li>
+    <li>Nach Löschung Ihres Kontos: Bei uns bleibt nur ein gesperrter Verweis ohne Name und Anschrift (Stripe-Zahlungsnummer, Auftragsnummer, Leistung, Betrag, Datum, Voucher-Nummer), damit der Beleg in Stripe auffindbar bleibt; er wird acht Jahre nach Ende des Zahlungsjahres automatisch gelöscht (Art. 17 Abs. 3 lit. b, Art. 18 DSGVO).</li>
+    <li>Anonyme Website-Chats: {{ chat_retention_days }} Tage.</li>
+  </ul>
+
+  <h2>12. Ihre Rechte</h2>
+  <p>Sie haben das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21 DSGVO) sowie auf Widerruf erteilter Einwilligungen (Art. 7 Abs. 3). Im Kundenkonto können Sie unter „Konto“ eine vollständige Kopie Ihrer Daten herunterladen und Ihr Konto samt Fragebögen, Dateien, Vouchern und Nachrichten selbst sofort löschen. Sonst schreiben Sie an {{ office.email }}.</p>
+  <p>Beschwerden richten Sie an eine Datenschutz-Aufsichtsbehörde, für uns zuständig: Der Hessische Beauftragte für Datenschutz und Informationsfreiheit, Postfach 3163, 65021 Wiesbaden.</p>
+
+  <h2>13. Sicherheit</h2>
+  <p>Die Übertragung erfolgt ausschließlich verschlüsselt (HTTPS). Fragebogenangaben und Dokumente sind auf dem Server verschlüsselt, der Zugriff ist auf berechtigte Mitarbeiter beschränkt und wird protokolliert.</p>
+</section>
+{% endblock %}

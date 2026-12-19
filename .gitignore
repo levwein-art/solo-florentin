@@ -5,3 +5,22 @@ __pycache__/
 venv/
 data/
 .env
+docker-compose.override.yml
+
+# Никогда не коммитить: базы, выгрузки из старой программы, бланки с данными клиентов, ключи, сторонние пакеты
+*.db
+*.sqlite
+*.sqlite3
+*.mdb
+*.accdb
+*.ldb
+*.pem
+*.key
+*.p12
+*.whl
+*.tar.gz
+*.zip
+/forms/
+/uploads/
+.env.*
+!.env.example

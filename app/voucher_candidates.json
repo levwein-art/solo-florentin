@@ -1,0 +1,144 @@
+﻿[
+    {
+        "city":  "Ростов-на-Дону",
+        "routes":  13,
+        "names":  [
+                      "Marins Park",
+                      "Rostov",
+                      "Mercure"
+                  ]
+    },
+    {
+        "city":  "Иркутск",
+        "routes":  5,
+        "names":  [
+                      "Angara"
+                  ]
+    },
+    {
+        "city":  "Самара",
+        "routes":  4,
+        "names":  [
+
+                  ]
+    },
+    {
+        "city":  "Новосибирск",
+        "routes":  9,
+        "names":  [
+                      "Marins Park",
+                      "Azimut"
+                  ]
+    },
+    {
+        "city":  "Омск",
+        "routes":  8,
+        "names":  [
+                      "Amaks",
+                      "Sputnik"
+                  ]
+    },
+    {
+        "city":  "Краснодар",
+        "routes":  10,
+        "names":  [
+                      "Cosmos"
+                  ]
+    },
+    {
+        "city":  "Екатеринбург",
+        "routes":  7,
+        "names":  [
+                      "Marins Park"
+                  ]
+    },
+    {
+        "city":  "Москва",
+        "routes":  157,
+        "names":  [
+                      "Marins Park",
+                      "Ibis",
+                      "Novotel",
+                      "Sheraton",
+                      "Cosmos",
+                      "Azimut",
+                      "Holiday Inn",
+                      "Marriott",
+                      "Astoria",
+                      "Moskva",
+                      "Vega",
+                      "Kazan",
+                      "Central"
+                  ]
+    },
+    {
+        "city":  "Уфа",
+        "routes":  4,
+        "names":  [
+
+                  ]
+    },
+    {
+        "city":  "Казань",
+        "routes":  8,
+        "names":  [
+                      "Ibis",
+                      "Holiday Inn",
+                      "Kazan"
+                  ]
+    },
+    {
+        "city":  "Владивосток",
+        "routes":  4,
+        "names":  [
+                      "Astoria"
+                  ]
+    },
+    {
+        "city":  "Калининград",
+        "routes":  20,
+        "names":  [
+                      "Radisson",
+                      "Ibis",
+                      "Rossija",
+                      "Moskva",
+                      "Berlin"
+                  ]
+    },
+    {
+        "city":  "Волгоград",
+        "routes":  7,
+        "names":  [
+                      "Astoria"
+                  ]
+    },
+    {
+        "city":  "Санкт-Петербург",
+        "routes":  110,
+        "names":  [
+                      "Ibis",
+                      "Novotel",
+                      "Cosmos",
+                      "Azimut",
+                      "Holiday Inn",
+                      "Kempinski",
+                      "Moskva",
+                      "Tourist",
+                      "Central"
+                  ]
+    },
+    {
+        "city":  "Сочи",
+        "routes":  8,
+        "names":  [
+                      "Cosmos"
+                  ]
+    },
+    {
+        "city":  "Минск",
+        "routes":  1,
+        "names":  [
+
+                  ]
+    }
+]

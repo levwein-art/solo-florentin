@@ -1,0 +1,59 @@
+# Формула цены для услуг, которые выполняет ИИ (Claude Code / Claude API) под контролем сотрудника.
+# Все числа — рабочие допущения (18.12.2026), ТЕСТОВЫЙ РЕЖИМ: цены утверждает владелец компании.
+# Цепочка: себестоимость (токены + мощность + инфраструктура + время человека) → запас на риск →
+#          прибыль до налога (маржа после налога пересчитана на налог с прибыли) → нетто → + НДС = цена для клиента.
+
+tokens:
+  model: claude-opus-5-5
+  usd_per_mtok_input: 4.00        # обычные входные токены
+  usd_per_mtok_cache_read: 0.20   # входные токены из кэша (Claude Code перечитывает проект, большая часть — кэш)
+  usd_per_mtok_output: 20.00
+  cache_share: 0.8                # доля входных токенов, попадающих в кэш
+  usd_to_eur: 0.92                # курс; сверять раз в месяц
+  source: "Anthropic API pricing, claude-api skill, cached 2026-11-03"
+
+compute:
+  eur_per_ai_hour: 0.40           # мощность: сборки, тесты, браузерные проверки, превью-серверы на час работы ИИ
+
+infra:
+  eur_per_order: 2.00             # доля нашего VPS, бэкапов, почты, хранилища на один заказ
+  hosting_eur_month: 15.00        # хостинг готовой системы клиента (если размещаем мы)
+
+staff:
+  eur_per_hour: 60.00             # наше время: постановка задачи, контроль, общение с клиентом, приёмка
+  min_hours: 0.5                  # даже полностью автоматический заказ кто-то проверяет
+
+risk_buffer_pct: 20               # запас на переделки и недооценку
+margin_pct: 30                    # желаемая прибыль ПОСЛЕ налога с прибыли, % от себестоимости с запасом
+tax:
+  income_pct: 30                  # налог с прибыли (Einkommen-/Gewerbe-/Körperschaftsteuer), упрощённо
+  vat_pct: 19                     # НДС (Umsatzsteuer); 0 — если Kleinunternehmer
+express_pct: 40                   # надбавка за срочность
+
+# Документы с фиксированным объёмом: токены на один заказ и часы сотрудника.
+fixed:
+  tech-spec:      {mtok_in: 0.15, mtok_out: 0.03, ai_hours: 0.3, staff_hours: 1.5}
+  business-plan:  {mtok_in: 0.20, mtok_out: 0.04, ai_hours: 0.3, staff_hours: 3.0}
+  financial-plan: {mtok_in: 0.10, mtok_out: 0.02, ai_hours: 0.2, staff_hours: 1.5}
+
+# Оценка разработки по ответам анкеты ТЗ. Один «пакет» = объём работы Claude Code + часы человека.
+development:
+  base:                           # каркас проекта по типу (project_type)
+    website:    {mtok_in: 8,  mtok_out: 0.3, ai_hours: 3,  staff_hours: 4}
+    shop:       {mtok_in: 20, mtok_out: 0.8, ai_hours: 8,  staff_hours: 10}
+    webapp:     {mtok_in: 25, mtok_out: 1.0, ai_hours: 10, staff_hours: 12}
+    mobile:     {mtok_in: 35, mtok_out: 1.4, ai_hours: 14, staff_hours: 18}
+    bot:        {mtok_in: 12, mtok_out: 0.5, ai_hours: 5,  staff_hours: 6}
+    automation: {mtok_in: 12, mtok_out: 0.5, ai_hours: 5,  staff_hours: 8}
+    desktop:    {mtok_in: 25, mtok_out: 1.0, ai_hours: 10, staff_hours: 12}
+    unsure:     {mtok_in: 20, mtok_out: 0.8, ai_hours: 8,  staff_hours: 10}
+  per_feature:     {mtok_in: 4,  mtok_out: 0.15, ai_hours: 1.5, staff_hours: 1.5}   # строка в «обязательных функциях»
+  per_integration: {mtok_in: 5,  mtok_out: 0.2,  ai_hours: 2,   staff_hours: 2}     # оплата, мессенджер, DATEV…
+  per_language:    {mtok_in: 1,  mtok_out: 0.1,  ai_hours: 0.5, staff_hours: 1}     # каждый язык интерфейса сверх первого
+  migration:       {mtok_in: 10, mtok_out: 0.4,  ai_hours: 4,   staff_hours: 6}     # доработка/замена старой системы
+  design:          {mtok_in: 6,  mtok_out: 0.3,  ai_hours: 2,   staff_hours: 6}     # дизайн с нуля
+  sensitive_data_pct: 25          # паспорта/здоровье/финансы: проверка безопасности, AVV, шифрование
+  min_features: 3                 # если клиент перечислил меньше
+  support:                        # абонемент техподдержки в месяц
+    basic:    {staff_hours: 2, mtok_in: 2, mtok_out: 0.1, ai_hours: 1}
+    extended: {staff_hours: 5, mtok_in: 4, mtok_out: 0.2, ai_hours: 2}
