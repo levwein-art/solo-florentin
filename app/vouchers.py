@@ -6,13 +6,13 @@ from datetime import date
 from urllib.parse import quote_plus
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import files, voucher_template
+from . import files, payments, voucher_template
 from .db import get_db
 from .models import Case, User, Voucher, VoucherHotel, VoucherMember, VoucherPartner, VoucherStay
 from .voucher_pdf import render_pdf
@@ -247,7 +247,7 @@ def generate(data,number,issuer,demo):
 
 
 @router.post(ROOT+"/{vid}/issue",dependencies=POST)
-def issue(vid:str,confirmed:bool=Form(False),staff:User=Depends(require_admin),db:Session=Depends(get_db)):
+def issue(vid:str,background:BackgroundTasks,confirmed:bool=Form(False),staff:User=Depends(require_admin),db:Session=Depends(get_db)):
     v=db.get(Voucher,vid,with_for_update=True)
     need(v and confirmed)
     if v.state in ("issued","demo"):
@@ -265,6 +265,10 @@ def issue(vid:str,confirmed:bool=Form(False),staff:User=Depends(require_admin),d
         state="issued" if live else "demo",number=number,encrypted_pdf=files._fernet().encrypt(pdf).decode()))
     need(result.rowcount==1,"Повторите просмотр",409)
     audit(db,"voucher_issue" if live else "voucher_demo",staff.id,detail=vid)
+    refs=[(c.payment_ref or "",f"{c.id[:8]}: {m.number or number}") for m,c in db.execute(
+        select(VoucherMember,Case).join(Case,Case.id==VoucherMember.case_id).where(VoucherMember.voucher_id==vid)) if c.payment_ref]
+    if refs and live:
+        background.add_task(payments.tag_vouchers,refs)
     return page()
 
 

@@ -64,6 +64,13 @@ def create_checkout(cases: list[Case], user: User, lang: str, return_case_id: st
         "metadata[cases]": ",".join(c.id for c in cases),
         "metadata[order_ref]": cases[0].order_ref or "",
         "payment_intent_data[description]": f"Visumcenter {cases[0].order_ref or cases[0].id[:8]}",
+        "payment_intent_data[metadata][order_ref]": cases[0].order_ref or "",
+        "payment_intent_data[metadata][cases]": ",".join(c.id[:8] for c in cases),
+        # Счёт Stripe на каждую оплату: бухгалтерия хранится в Stripe, а не у нас (удаление по DSGVO)
+        "invoice_creation[enabled]": "true",
+        "invoice_creation[invoice_data][description]": f"Visumcenter {cases[0].order_ref or cases[0].id[:8]}",
+        "invoice_creation[invoice_data][metadata][order_ref]": cases[0].order_ref or "",
+        "invoice_creation[invoice_data][metadata][cases]": ",".join(c.id[:8] for c in cases),
     }
     for i, c in enumerate(cases):
         svc = catalog.get_service(c.service_key) or {}
@@ -127,3 +134,27 @@ def verify_webhook(payload: bytes, header: str, secret: str, tolerance: int = 30
         return False
     expected = hmac.new(secret.encode(), f"{ts}.".encode() + payload, hashlib.sha256).hexdigest()
     return any(hmac.compare_digest(expected, sig) for sig in parts.get("v1", []))
+
+
+def tag_vouchers(case_refs: list[tuple[str, str]]) -> int:
+    """Дописать номера ваучеров в метаданные платежа и счёта Stripe: [(payment_ref, «дело: номер»)].
+    После удаления клиента у нас ваучер обезличен, а в Stripe по номеру видно, к какой оплате он относится."""
+    if not enabled():
+        return 0
+    done = 0
+    for ref, value in case_refs:
+        if not ref.startswith("cs_"):
+            continue
+        try:
+            session = _get(f"/checkout/sessions/{ref}")
+            key = "voucher_" + value.split(":", 1)[0]
+            meta = {f"metadata[{key}]": value.split(":", 1)[1].strip()[:500]}
+            if session.get("payment_intent"):
+                _post(f"/payment_intents/{session['payment_intent']}", meta)
+            if session.get("invoice"):
+                _post(f"/invoices/{session['invoice']}", meta)
+            done += 1
+        except httpx.HTTPError:
+            import logging
+            logging.getLogger("visumcenter.payments").warning("Stripe: номер ваучера не записан для %s", ref)
+    return done

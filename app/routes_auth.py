@@ -7,10 +7,10 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
-from . import files, gdpr, security
+from . import files, gdpr, retention, security
 from .db import get_db
-from .models import Conversation, InsuranceClick, PhoneCall, StaffTask, User, VoucherMember
-from .web import audit, client_ip, csrf_guard, current_lang, home_for, optional_user, render, require_user
+from .models import Conversation, InsuranceClick, PhoneCall, StaffTask, User
+from .web import audit, client_ip, csrf_guard, current_lang, flash, home_for, optional_user, render, require_user
 
 router = APIRouter()
 
@@ -170,13 +170,14 @@ def delete_account(
     """DSGVO: удаление аккаунта вместе с делами, перепиской и файлами."""
     if not security.verify_password(password[:200], user.password_hash):
         return render(request, "account.html", user=user, status_code=400, error="account_delete_bad")
+    # Платежи и счета хранятся в Stripe; у нас остаётся только обезличенная ссылка на платёж
+    kept = [r for case in user.cases if (r := retention.forget_case(db, case))]
     case_ids = [c.id for c in user.cases]
     for cid in case_ids:
         files.delete_case_files(cid)
     if case_ids:
         # записи, которые ссылаются на дела без каскада: задачи сотрудников, участники ваучеров, звонки, клики
         db.execute(delete(StaffTask).where(StaffTask.case_id.in_(case_ids)))
-        db.execute(delete(VoucherMember).where(VoucherMember.case_id.in_(case_ids)))
         db.execute(update(PhoneCall).where(PhoneCall.case_id.in_(case_ids)).values(case_id=None))
         db.execute(update(InsuranceClick).where(InsuranceClick.case_id.in_(case_ids)).values(case_id=None))
     db.execute(update(InsuranceClick).where(InsuranceClick.user_id == user.id).values(user_id=None))
@@ -186,8 +187,12 @@ def delete_account(
     uid = user.id
     db.delete(user)
     db.commit()
-    audit(db, "account_deleted", user_id=uid)
+    audit(db, "account_deleted", user_id=uid, detail=f"kept:{len(kept)}")
     lang = current_lang(request)
     request.session.clear()
     request.session["lang"] = lang
+    if kept:
+        flash(request, "account_deleted_kept")
+    else:
+        flash(request, "account_deleted")
     return RedirectResponse("/", status_code=303)

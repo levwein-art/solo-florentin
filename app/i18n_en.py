@@ -52,7 +52,7 @@ EN = {
     "chat_case_hint": "The advisor only knows your case and helps with the questionnaire and documents.",
     "err_required": "required field", "err_bad_date": "invalid date", "err_bad_choice": "invalid choice", "err_too_long": "too long",
     "account_title": "Account", "account_delete_title": "Delete account and all data",
-    "account_delete_text": "Your cases, documents and chat history will be deleted permanently. Enter your password to confirm.",
+    "account_delete_text": "Your account, questionnaires, passport and photo data, relatives' details, documents, vouchers and chat history will be deleted permanently. Invoices and payments are kept by our payment provider Stripe as tax law requires; we keep only the payment number, without name or address, to find it in Stripe. Enter your password to confirm.", "account_deleted": "Your account and all data have been deleted.", "account_deleted_kept": "Your account and all data have been deleted. The invoice and payment stay with Stripe (tax obligation); we keep only the payment number, without name or address, and delete it automatically after 8 years.",
     "account_delete_btn": "Delete permanently", "account_delete_bad": "Wrong password.",
     "account_export_title": "My data", "account_export_text": "Download a copy of everything we store about you: questionnaires, messages and uploaded files (ZIP).", "account_export_btn": "Download my data",
     "account_sessions_title": "Devices", "account_sessions_text": "If you signed in on someone else's computer or lost your phone, end all other sessions.", "account_sessions_btn": "Sign out on all other devices",

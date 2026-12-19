@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -9,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import config
 from .db import SessionLocal, init_db
-from . import dialogs, integrations
+from . import dialogs, integrations, retention
 from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
 from .routes_cabinet import router as cabinet_router
@@ -23,13 +25,31 @@ from .web import render
 BASE = Path(__file__).resolve().parent
 
 
+def _daily_cleanup() -> None:
+    """Сроки хранения (DSGVO): анонимные чаты и заблокированные записи удалённых клиентов."""
+    with SessionLocal() as db:
+        dialogs.purge_old(db)
+        retention.purge_expired(db)
+
+
+async def _cleanup_loop() -> None:
+    while True:
+        await asyncio.sleep(24 * 3600)
+        try:
+            await asyncio.to_thread(_daily_cleanup)
+        except Exception:  # noqa: BLE001 — очистка не должна ронять приложение
+            logging.getLogger("visumcenter").exception("daily cleanup failed")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    _daily_cleanup()
     with SessionLocal() as db:
-        dialogs.purge_old(db)
         integrations.refresh(db)
+    task = asyncio.create_task(_cleanup_loop())
     yield
+    task.cancel()
 
 
 app = FastAPI(title="Visumcenter", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

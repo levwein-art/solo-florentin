@@ -381,3 +381,17 @@ class AppSetting(Base):
     value: Mapped[str] = mapped_column(Text, default="")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class RetainedRecord(Base):
+    """Обезличенная ссылка на оплату удалённого клиента (номер платежа Stripe, заказ, сумма, номера ваучеров),
+    без имени и адреса. Счёт и платёж хранятся в Stripe. Запись заблокирована (DSGVO Art. 18): в работе не
+    используется, удаляется автоматически после delete_after (app/retention.py). Содержимое зашифровано."""
+    __tablename__ = "retained_records"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    kind: Mapped[str] = mapped_column(String(20))  # payment | order | voucher
+    reference: Mapped[str] = mapped_column(String(80), default="")  # номер заказа / платежа / ваучера
+    data: Mapped[dict] = mapped_column(EncryptedJSON, default=dict)
+    legal_basis: Mapped[str] = mapped_column(String(120), default="")
+    delete_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
