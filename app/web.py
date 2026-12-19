@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from . import catalog, config, i18n, insurance, security
+from . import catalog, config, i18n, insurance, security, tickets
 from .db import get_db
 from .models import AuditLog, Case, User
 
@@ -69,6 +69,7 @@ def render(request: Request, name: str, user: User | None = None, status_code: i
         "wa_number": config.WHATSAPP_NUMBER,
         "asset_v": ASSET_V,
         "insurance_offers": insurance.offers,
+        "ticket_offers": tickets.offers,
         "voice_on": config.WHISPER_BACKEND in ("local", "openai"),
         **ctx,
     }

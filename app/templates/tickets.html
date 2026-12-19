@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t('tk_page_title') }} · Visumcenter{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>{{ t('tk_page_title') }}</h1>
+  <p class="lead">{{ t('tk_page_lead') }}</p>
+</section>
+{% with src='page', tk_case='' %}{% include "_tickets.html" %}{% endwith %}
+{% endblock %}

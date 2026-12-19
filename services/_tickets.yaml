@@ -1,0 +1,42 @@
+# Билеты: только партнёрские ссылки (реклама). Мы не продаём билеты и не бронируем, договор перевозки клиент
+# заключает сам на сайте перевозчика или агрегатора. Мы считаем переход (сверка комиссии с отчётом партнёра).
+#
+# Партнёрская ссылка берётся так (первое, что задано):
+#   1) ссылка из панели «Подключения → Билеты» (её выдаёт кабинет партнёрской программы: Travelpayouts, Awin, …);
+#   2) Awin-ссылка, если у партнёра есть awin_mid и задан AWIN_AFFILIATE_ID;
+#   3) обычная страница партнёра из url (комиссии нет, но переход всё равно считается).
+# Ключи offers не должны совпадать с ключами в _insurance.yaml (переходы лежат в одной таблице).
+partners:
+  aviasales:
+    name: Aviasales
+  bahn:
+    name: Deutsche Bahn
+  flixbus:
+    name: FlixBus
+  omio:
+    name: Omio
+offers:
+  - key: tk-flights
+    kind: flight
+    partner: aviasales
+    url: https://www.aviasales.com/
+    title: {ru: "Авиабилеты", de: "Flugtickets", en: "Flights"}
+    text: {ru: "Поиск и сравнение авиабилетов разных авиакомпаний, в том числе в Россию и страны СНГ.", de: "Flüge vieler Airlines suchen und vergleichen, auch nach Russland und in die GUS.", en: "Search and compare flights from many airlines, including to Russia and the CIS."}
+  - key: tk-train
+    kind: train
+    partner: bahn
+    url: https://www.bahn.de/
+    title: {ru: "Билеты на поезд по Германии", de: "Bahntickets in Deutschland", en: "Train tickets in Germany"}
+    text: {ru: "Поезда Deutsche Bahn: до аэропорта, консульства или по Европе.", de: "Züge der Deutschen Bahn: zum Flughafen, zum Konsulat oder durch Europa.", en: "Deutsche Bahn trains: to the airport, the consulate or across Europe."}
+  - key: tk-bus
+    kind: bus
+    partner: flixbus
+    url: https://www.flixbus.de/
+    title: {ru: "Автобусы по Европе", de: "Fernbusse in Europa", en: "Coaches across Europe"}
+    text: {ru: "Недорогие междугородние автобусы FlixBus.", de: "Günstige Fernbusse von FlixBus.", en: "Low-cost FlixBus coaches."}
+  - key: tk-omio
+    kind: mixed
+    partner: omio
+    url: https://www.omio.de/
+    title: {ru: "Поезд, автобус и самолёт в одном поиске", de: "Zug, Bus und Flug in einer Suche", en: "Train, bus and flight in one search"}
+    text: {ru: "Сравнить все варианты маршрута по Европе и купить билет.", de: "Alle Verbindungen in Europa vergleichen und buchen.", en: "Compare every way to travel across Europe and book."}
