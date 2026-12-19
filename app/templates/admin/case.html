@@ -156,15 +156,26 @@
     </section>
     {% endif %}
 
+    {% if estimate %}
+    <section class="card" id="estimate">
+      <h2>Оценка разработки по формуле</h2>
+      <p class="muted"><small>Черновая оценка по ответам анкеты, для предложения клиенту. Тестовый режим: цены утверждает владелец, допущения — <a href="/admin/pricing">Формула цены</a>.</small></p>
+      <p>Объём: {{ estimate.work.staff_hours|round(1) }} ч сотрудника, {{ estimate.work.ai_hours|round(1) }} ч работы ИИ.
+         Учтено: {% for name, val, n in estimate.factors %}{{ {'project_type': 'тип', 'features': 'функций', 'integrations': 'интеграций', 'languages': 'языков', 'migration': 'перенос со старой системы', 'design': 'дизайн с нуля', 'sensitive_data': 'чувствительные данные'}[name] }}: {{ val }}{% if not loop.last %}; {% endif %}{% endfor %}.</p>
+      <p>Разработка: <b>{{ estimate.build.gross_rounded }} €</b> с НДС{% if estimate.support_month %} · поддержка и хостинг: <b>{{ estimate.support_month.gross_rounded }} €/мес</b>{% endif %}</p>
+      <details><summary>Разбивка цены разработки</summary>{% with b = estimate.build %}{% include "admin/_price.html" %}{% endwith %}</details>
+    </section>
+    {% endif %}
+
     {% if is_doc %}
     <section class="card" id="draft">
       <h2>{{ t('adm_draft') }}</h2>
-      <div class="fin-kpis">
+      {% if fin %}<div class="fin-kpis">
         <span>{{ t('adm_fin_need') }}: <b>{{ finplan.eur(fin.need) }}</b></span>
         <span>{{ t('adm_fin_gap') }}: <b class="{{ 'neg' if fin.gap < 0 }}">{{ finplan.eur(fin.gap) }}</b></span>
         <span>{{ t('adm_fin_min') }}: <b class="{{ 'neg' if fin.min_balance < 0 }}">{{ finplan.eur(fin.min_balance) }}</b></span>
         <span>{{ t('adm_fin_be') }}: <b>{{ fin.break_even_year or '—' }}</b></span>
-      </div>
+      </div>{% endif %}
       {% if case.draft_state == 'generating' %}
         <p class="flash flash-warn">{{ t('adm_draft_generating') }}</p>
       {% elif case.draft_state == 'failed' %}

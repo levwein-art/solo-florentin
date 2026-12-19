@@ -116,8 +116,8 @@ EN = {
     "ins_page_lead": "We do not sell or arrange insurance: here are links to offers from our partner insurers. You choose the tariff and terms yourself on their website.",
     "ins_disclaimer": "Advertisement. We do not advise on insurance and are not an insurance intermediary; the contract is made directly with the insurer. We may receive a fee for clicks on the link; your price does not change.",
     "nav_documents": "Documents", "docs_title": "Document service",
-    "docs_lead": "Business plan and financial plan for starting a business, a bank, the employment agency or a self-employment visa. You fill in the questionnaire and figures, we prepare the document, and our staff review it before handover.",
-    "docs_order": "Order", "docs_note": "We do not provide tax advice or expert opinions (fachkundige Stellungnahme); if needed, we tell you whom to contact.",
+    "docs_lead": "Business plan and financial plan for starting a business, a bank, the employment agency or a self-employment visa; software specifications and development requests. You answer questions with hints and examples, we prepare the document, and our staff review it before handover.",
+    "docs_order": "Order", "docs_free": "Free", "docs_free_hint": "Estimate of time and cost", "docs_request": "Send request", "field_example": "Example answer", "docs_note": "We do not provide tax advice or expert opinions (fachkundige Stellungnahme); if needed, we tell you whom to contact.",
     "case_deliverable": "Finished document", "err_bad_number": "please enter a number",
     "conv_bot": "Bot", "conv_waiting": "Waiting", "conv_operator": "With staff", "conv_closed": "Closed",
 }

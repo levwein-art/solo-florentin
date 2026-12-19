@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Формула цены · Visumcenter{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block content %}
+<h1>Формула цены</h1>
+<p class="flash flash-warn">Тестовый режим: цены в каталоге не меняются автоматически. Здесь — что даёт формула; утверждает владелец, допущения правятся в <code>services/_pricing.yaml</code>.</p>
+<section class="card">
+  <h2>Допущения</h2>
+  <ul>
+    <li>Модель {{ p.tokens.model }}: вход {{ p.tokens.usd_per_mtok_input }} $, из кэша {{ p.tokens.usd_per_mtok_cache_read }} $, выход {{ p.tokens.usd_per_mtok_output }} $ за 1 млн токенов; доля кэша {{ (p.tokens.cache_share * 100)|round|int }} %; курс {{ p.tokens.usd_to_eur }} €/$ <small>({{ p.tokens.source }})</small></li>
+    <li>Мощность {{ p.compute.eur_per_ai_hour }} € за час работы ИИ; инфраструктура {{ p.infra.eur_per_order }} € на заказ; хостинг клиента {{ p.infra.hosting_eur_month }} €/мес</li>
+    <li>Время сотрудника {{ p.staff.eur_per_hour }} €/ч, минимум {{ p.staff.min_hours }} ч на заказ</li>
+    <li>Запас на риск {{ p.risk_buffer_pct }} %, маржа после налога {{ p.margin_pct }} %, налог с прибыли {{ p.tax.income_pct }} %, НДС {{ p.tax.vat_pct }} %, срочность +{{ p.express_pct }} %</li>
+  </ul>
+</section>
+<h2>Документы: цена в каталоге и по формуле</h2>
+{% for r in rows %}
+<section class="card">
+  <h3>{{ loc(r.svc.title) }}</h3>
+  <p>В каталоге: {% for o in r.svc.options %}<b>{{ o.price }} €</b> ({{ option_label(o, lang) }}){% if not loop.last %}, {% endif %}{% else %}—{% endfor %}.
+     По формуле: <b>{{ r.std.gross_rounded }} €</b> обычно, <b>{{ r.exp.gross_rounded }} €</b> срочно.</p>
+  <details><summary>Разбивка (обычно)</summary>{% with b = r.std %}{% include "admin/_price.html" %}{% endwith %}</details>
+</section>
+{% endfor %}
+<p class="muted"><small>Разработка оценивается по ответам анкеты ТЗ в карточке каждой заявки на разработку.</small></p>
+{% endblock %}

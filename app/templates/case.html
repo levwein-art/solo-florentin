@@ -68,7 +68,7 @@
               {% endfor %}
             </select>
           {% elif f.type == 'textarea' %}
-            <textarea name="{{ f.key }}" rows="3" maxlength="2000" {% if not editable %}disabled{% endif %}>{{ val }}</textarea>
+            <textarea name="{{ f.key }}" rows="{{ 5 if f.example else 3 }}" maxlength="2000" {% if not editable %}disabled{% endif %}>{{ val }}</textarea>
           {% elif f.type == 'number' %}
             <input type="text" inputmode="decimal" name="{{ f.key }}" maxlength="20" value="{{ val }}" {% if not editable %}disabled{% endif %}>
           {% elif f.type == 'date' %}
@@ -78,6 +78,7 @@
                    {% if f.sensitive %}autocomplete="off"{% endif %}>
           {% endif %}
           {% if f.help %}<small>{{ loc(f.help) }}</small>{% endif %}
+          {% if f.example and editable %}<details class="field-example"><summary>{{ t('field_example') }}</summary><p>{{ loc(f.example) }}</p></details>{% endif %}
           {% if errors.get(f.key) %}<small class="err">{{ t('err_' ~ errors[f.key]) }}</small>{% endif %}
         </label>
         {% endfor %}

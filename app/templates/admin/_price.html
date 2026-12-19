@@ -1,0 +1,14 @@
+{# Разбивка цены по формуле (app/pricing.py). b — результат pricing.price(). Текст панели — только по-русски. #}
+<table class="table price-breakdown">
+  <tr><td>Токены Claude ({{ b.mtok_in }} млн вход / {{ b.mtok_out }} млн выход)</td><td>{{ '%.2f'|format(b.tokens) }} €</td></tr>
+  <tr><td>Мощность ({{ b.ai_hours }} ч работы ИИ)</td><td>{{ '%.2f'|format(b.compute) }} €</td></tr>
+  {% if b.infra %}<tr><td>Инфраструктура</td><td>{{ '%.2f'|format(b.infra) }} €</td></tr>{% endif %}
+  <tr><td>Время сотрудника ({{ b.staff_hours }} ч)</td><td>{{ '%.2f'|format(b.staff) }} €</td></tr>
+  <tr><th>Себестоимость</th><th>{{ '%.2f'|format(b.cost) }} €</th></tr>
+  <tr><td>Запас на риск</td><td>{{ '%.2f'|format(b.risk) }} €</td></tr>
+  <tr><td>Налог с прибыли</td><td>{{ '%.2f'|format(b.income_tax) }} €</td></tr>
+  <tr><td>Чистая прибыль</td><td>{{ '%.2f'|format(b.profit) }} €</td></tr>
+  <tr><th>Нетто{% if b.express %} (срочно){% endif %}</th><th>{{ '%.2f'|format(b.net) }} €</th></tr>
+  <tr><td>НДС</td><td>{{ '%.2f'|format(b.vat) }} €</td></tr>
+  <tr><th>Цена для клиента</th><th>{{ b.gross_rounded }} €</th></tr>
+</table>
