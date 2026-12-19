@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import catalog, insurance
+from . import catalog, insurance, tickets
 from .db import get_db
 from .models import Case, InsuranceClick, User
 from .web import audit, csrf_guard, flash, optional_user, render, require_user
@@ -15,6 +15,7 @@ router = APIRouter()
 
 MAX_TRAVELERS = 6
 INSURANCE_SOURCES = {"page", "country", "consular", "case"}
+TICKET_SOURCES = {"page", "country", "case"}
 
 
 @router.get("/visa")
@@ -48,23 +49,38 @@ def insurance_page(request: Request, user: User | None = Depends(optional_user))
     return render(request, "insurance.html", user=user)
 
 
-@router.get("/go/insurance/{key}")
-def insurance_go(key: str, request: Request, case: str = "", user: User | None = Depends(optional_user),
-                 db: Session = Depends(get_db)):
-    """Посчитать переход и увести к страховщику. Адрес берётся только из каталога: не открытый редирект."""
-    offer = insurance.BY_KEY.get(key)
+def _partner_go(module, sources: set, key: str, request: Request, case: str, user: User | None, db: Session):
+    """Посчитать переход и увести к партнёру. Адрес берётся только из каталога/панели: не открытый редирект."""
+    offer = module.BY_KEY.get(key)
     if offer is None:
         raise HTTPException(status_code=404, detail="not found")
     source = request.query_params.get("from", "")
-    source = source if source in INSURANCE_SOURCES else "other"
+    source = source if source in sources else "other"
     case_id = None
     if case and user is not None:
         case_id = db.scalar(select(Case.id).where(Case.id == case, Case.user_id == user.id))
     click = InsuranceClick(offer_key=key, source=source, user_id=user.id if user else None, case_id=case_id)
     db.add(click)
     db.commit()
-    return RedirectResponse(insurance.target_url(offer, click.id), status_code=302,
+    return RedirectResponse(module.target_url(offer, click.id), status_code=302,
                             headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
+
+@router.get("/go/insurance/{key}")
+def insurance_go(key: str, request: Request, case: str = "", user: User | None = Depends(optional_user),
+                 db: Session = Depends(get_db)):
+    return _partner_go(insurance, INSURANCE_SOURCES, key, request, case, user, db)
+
+
+@router.get("/tickets")
+def tickets_page(request: Request, user: User | None = Depends(optional_user)):
+    return render(request, "tickets.html", user=user)
+
+
+@router.get("/go/ticket/{key}")
+def ticket_go(key: str, request: Request, case: str = "", user: User | None = Depends(optional_user),
+              db: Session = Depends(get_db)):
+    return _partner_go(tickets, TICKET_SOURCES, key, request, case, user, db)
 
 
 @router.get("/prices")

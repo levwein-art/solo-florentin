@@ -249,6 +249,9 @@ def catalog_digest(lang: str) -> str:
     from .insurance import digest as insurance_digest  # поздний импорт: insurance сам импортирует catalog
     if insurance_digest(lang):
         lines.append(insurance_digest(lang))
+    from .tickets import digest as tickets_digest
+    if tickets_digest(lang):
+        lines.append(tickets_digest(lang))
     for g in DOCUMENT_GROUPS:
         for it in g["items"]:
             variants = (", ".join(f"{option_label(o, lang)} — {o['price']} €" for o in it["options"]) if it.get("options")

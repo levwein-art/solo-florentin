@@ -420,13 +420,13 @@ _EXTRA["ru"].update({
     "ins_go": "Перейти к", "ins_page_title": "Страховки для поездок",
     "ins_page_lead": "Мы не продаём и не подбираем страховки: здесь ссылки на предложения страховщиков-партнёров. Тариф и условия вы выбираете сами на их сайте.",
     "ins_disclaimer": "Это реклама. Мы не консультируем по страховкам и не являемся страховым посредником; договор заключается напрямую со страховщиком. За переход по ссылке мы можем получить вознаграждение, для вас цена не меняется.",
-    "adm_ins_title": "Страховки: переходы", "adm_ins_lead": "Сколько раз клиенты перешли к страховщику. Сверяйте с отчётом партнёрской сети.",
+    "adm_ins_title": "Партнёрские переходы", "adm_ins_lead": "Сколько раз клиенты перешли к страховщику или продавцу билетов. Сверяйте с отчётами партнёрских программ.",
     "adm_ins_offer": "Предложение", "adm_ins_partner": "Партнёр", "adm_ins_30d": "За 30 дней", "adm_ins_total": "Всего",
     "adm_ins_link": "Партнёрская ссылка", "adm_ins_aff_on": "подключена", "adm_ins_aff_off": "нет, обычная ссылка",
     "adm_ins_sources": "Откуда переходят (30 дней)", "adm_ins_src_page": "страница «Страховки»", "adm_ins_src_country": "страница страны",
     "adm_ins_src_consular": "консульские услуги", "adm_ins_src_case": "дело клиента", "adm_ins_src_other": "другое",
     "adm_ins_src_none": "не указано",
-    "adm_ins_howto": "Чтобы получать комиссию: зарегистрируйтесь в Awin как издатель, подайте заявку в программу HanseMerkur и после одобрения впишите ID издателя в .env (AWIN_AFFILIATE_ID). Предложения и ссылки редактируются в services/_insurance.yaml.",
+    "adm_ins_howto": "Партнёрские номера вводятся в «Подключения»: страховки — номер агентуры HanseMerkur (HANSEMERKUR_ADNR) или ID издателя Awin (AWIN_AFFILIATE_ID); билеты — готовые партнёрские ссылки. Предложения редактируются в services/_insurance.yaml и services/_tickets.yaml.",
     "nav_documents": "Документы", "docs_title": "Документ-сервис",
     "docs_lead": "Бизнес-план и финансовый план для старта бизнеса, банка, агентства по труду или визы самозанятого; техническое задание и заявка на разработку программ. Вы отвечаете на вопросы с подсказками и примерами, мы готовим документ, сотрудник проверяет его до выдачи.",
     "docs_order": "Заказать", "docs_free": "Бесплатно", "docs_free_hint": "Оценка сроков и стоимости", "docs_request": "Оставить заявку", "field_example": "Пример ответа", "docs_note": "Налоговые консультации и fachkundige Stellungnahme мы не даём: при необходимости подскажем, к кому обратиться.",
@@ -442,13 +442,13 @@ _EXTRA["ru"].update({
     "adm_fin_min": "Мин. остаток в 1-й год", "adm_fin_be": "Плюс после изъятий, год",
 })
 _EXTRA["de"].update({
-    "adm_ins_title": "Versicherungen: Klicks", "adm_ins_lead": "Wie oft Kunden zum Versicherer gewechselt sind. Mit dem Bericht des Partnernetzwerks abgleichen.",
+    "adm_ins_title": "Partner-Klicks", "adm_ins_lead": "Wie oft Kunden zum Versicherer oder Ticketanbieter gewechselt sind. Mit den Berichten der Partnerprogramme abgleichen.",
     "adm_ins_offer": "Angebot", "adm_ins_partner": "Partner", "adm_ins_30d": "30 Tage", "adm_ins_total": "Gesamt",
     "adm_ins_link": "Partnerlink", "adm_ins_aff_on": "aktiv", "adm_ins_aff_off": "nein, normaler Link",
     "adm_ins_sources": "Herkunft (30 Tage)", "adm_ins_src_page": "Seite Versicherungen", "adm_ins_src_country": "Länderseite",
     "adm_ins_src_consular": "Konsularservice", "adm_ins_src_case": "Kundenvorgang", "adm_ins_src_other": "sonstige",
     "adm_ins_src_none": "ohne Angabe",
-    "adm_ins_howto": "Für Provisionen: bei Awin als Publisher registrieren, für das HanseMerkur-Programm bewerben und nach Freigabe die Publisher-ID in .env eintragen (AWIN_AFFILIATE_ID). Angebote und Links stehen in services/_insurance.yaml.",
+    "adm_ins_howto": "Partnernummern unter „Подключения“ eintragen: Versicherungen — HanseMerkur-Agenturnummer (HANSEMERKUR_ADNR) oder Awin-Publisher-ID (AWIN_AFFILIATE_ID); Tickets — fertige Partnerlinks. Angebote stehen in services/_insurance.yaml und services/_tickets.yaml.",
     "nav_insurance": "Versicherungen", "ins_title": "Versicherung für die Reise", "ins_ad": "Partnerlink",
     "ins_lead_outbound": "Viele Länder verlangen für das Visum eine Reisekrankenversicherung. Sie können sie direkt beim Versicherer abschließen.",
     "ins_lead_incoming": "Gäste nach Deutschland eingeladen? Für das Schengen-Visum brauchen sie eine Reisekrankenversicherung.",
@@ -468,6 +468,20 @@ _EXTRA["de"].update({
     "adm_deliver_hint": "Das Dokument erscheint im Vorgang des Kunden, Status „Erledigt“.", "adm_delivered": "Dokument übergeben.",
     "adm_delivered_file": "Übergeben", "adm_fin_need": "Kapitalbedarf", "adm_fin_gap": "Finanzierung ±",
     "adm_fin_min": "Min. Kontostand Jahr 1", "adm_fin_be": "Plus nach Entnahmen ab Jahr",
+})
+_EXTRA["ru"].update({
+    "adm_nav_partners": "Партнёры", "adm_partner_group_ins": "Страховки", "adm_partner_group_tk": "Билеты",
+    "nav_tickets": "Билеты", "tk_title": "Билеты на поездку", "tk_page_title": "Билеты: самолёт, поезд, автобус",
+    "tk_lead": "Билеты можно купить напрямую у перевозчика или на сайте-агрегаторе.",
+    "tk_page_lead": "Мы не продаём и не бронируем билеты: здесь ссылки на сайты партнёров. Рейс, тариф и оплату вы выбираете сами на их сайте.",
+    "tk_disclaimer": "Это реклама. Договор перевозки заключается напрямую с перевозчиком или продавцом билетов, не с нами. За переход по ссылке мы можем получить вознаграждение, для вас цена не меняется.",
+})
+_EXTRA["de"].update({
+    "adm_nav_partners": "Partner", "adm_partner_group_ins": "Versicherungen", "adm_partner_group_tk": "Tickets",
+    "nav_tickets": "Tickets", "tk_title": "Tickets für die Reise", "tk_page_title": "Tickets: Flug, Bahn, Bus",
+    "tk_lead": "Tickets kaufen Sie direkt beim Beförderer oder auf einem Vergleichsportal.",
+    "tk_page_lead": "Wir verkaufen und buchen keine Tickets: Hier finden Sie Links zu unseren Partnern. Verbindung, Tarif und Zahlung wählen Sie selbst auf deren Website.",
+    "tk_disclaimer": "Werbung. Der Beförderungsvertrag kommt direkt mit dem Beförderer oder Ticketanbieter zustande, nicht mit uns. Für Klicks auf den Link erhalten wir ggf. eine Vergütung, Ihr Preis ändert sich nicht.",
 })
 for _lang, _table in _EXTRA.items():
     STRINGS[_lang].update(_table)

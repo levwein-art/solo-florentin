@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import casechat, config, catalog, docgen, files, finplan, insurance, pricing, security, submission, tasks, tracking
+from . import casechat, config, catalog, docgen, files, finplan, insurance, pricing, tickets, security, submission, tasks, tracking
 from .db import SessionLocal, get_db
 from .models import (
     CHAT_KIND, DELIVERABLE_KIND, EDITABLE_STATUSES, InsuranceClick, OPERATOR_STATUSES, QUEUE_STATUSES, ROLES, STAFF_ROLES, STATUSES,
@@ -397,15 +397,16 @@ def pricing_page(request: Request, admin: User = Depends(require_admin)):
 
 @router.get("/insurance")
 def insurance_stats(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Переходы к страховщикам: для сверки с отчётом партнёрской сети."""
+    """Переходы к страховщикам и продавцам билетов: для сверки с отчётами партнёрских программ."""
     since = datetime.now(timezone.utc) - timedelta(days=30)
     total = dict(db.execute(select(InsuranceClick.offer_key, func.count()).group_by(InsuranceClick.offer_key)).all())
     recent = dict(db.execute(select(InsuranceClick.offer_key, func.count()).where(InsuranceClick.created_at >= since)
                              .group_by(InsuranceClick.offer_key)).all())
     by_source = db.execute(select(InsuranceClick.source, func.count()).where(InsuranceClick.created_at >= since)
                            .group_by(InsuranceClick.source).order_by(func.count().desc())).all()
-    rows = [{"offer": o, "total": total.get(o["key"], 0), "recent": recent.get(o["key"], 0),
-             "affiliated": insurance.affiliated(o)} for o in insurance.OFFERS]
+    rows = [{"offer": o, "total": total.get(o["key"], 0), "recent": recent.get(o["key"], 0), "group": group,
+             "channel": mod.channel(o)}
+            for group, mod in (("ins", insurance), ("tk", tickets)) for o in mod.OFFERS]
     return render(request, "admin/insurance.html", user=admin, rows=rows, by_source=by_source)
 
 
