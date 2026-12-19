@@ -31,3 +31,43 @@
   update();
   update(); // второй проход — для цепочек условий
 })();
+
+// Полосы готовности: ширина из data-percent (без inline-стилей из-за CSP)
+(function () {
+  "use strict";
+  var bars = document.querySelectorAll(".meter i[data-percent]");
+  requestAnimationFrame(function () {
+    bars.forEach(function (el) { el.style.width = Math.max(0, Math.min(100, +el.dataset.percent || 0)) + "%"; });
+  });
+})();
+
+// Главная: пример заказа проходит этапы один раз — анкета, документы, проверка «сейчас».
+// Без JS и при «меньше движения» сразу виден конечный кадр.
+(function () {
+  "use strict";
+  var demo = document.querySelector("[data-demo]");
+  if (!demo || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var steps = demo.querySelectorAll(".demo-steps li");
+  var bar = demo.querySelector(".meter i");
+  var pct = demo.querySelector("[data-demo-pct]");
+  var badge = demo.querySelector(".demo-head .badge");
+  var finals = Array.prototype.map.call(steps, function (li) { return li.className; });
+  var target = +bar.dataset.percent || 0;
+  steps.forEach(function (li) { li.className = ""; });
+  if (badge) badge.style.visibility = "hidden";
+  bar.removeAttribute("data-percent");
+  bar.style.width = "0%";
+  pct.textContent = "0%";
+  var done = 0, total = finals.filter(function (c) { return c; }).length;
+  function show(v) { bar.style.width = v + "%"; pct.textContent = v + "%"; }
+  var i = 0;
+  function next() {
+    if (i >= finals.length || !finals[i]) { if (badge) badge.style.visibility = ""; return; }
+    steps[i].className = finals[i];
+    done++;
+    show(Math.round(target * done / total));
+    i++;
+    setTimeout(next, 520);
+  }
+  setTimeout(next, 650);
+})();
