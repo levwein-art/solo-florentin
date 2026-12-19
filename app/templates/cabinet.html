@@ -1,26 +1,44 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ t('cabinet_title') }}</h1>
+<div class="cab-head">
+  <div>
+    <h1>{{ t('cabinet_title') }}</h1>
+    {% if cases %}<p>{{ t('cabinet_lead') }}</p>{% endif %}
+  </div>
+  {% if cases %}<a class="btn" href="/visa">{{ t('cabinet_new') }}</a>{% endif %}
+</div>
 
 {% if cases %}
-<div class="grid">
-  {% for c in cases %}
-  <article class="card">
-    <h3>{{ loc(services_by_key[c.service_key].title) if services_by_key is defined else c.service_key }}</h3>
-    <p><span class="badge badge-{{ c.status }}">{{ t('status_' ~ c.status) }}</span>
-      {% if unread.get(c.id) %}<span class="badge badge-new">💬 {{ t('case_new_msgs') }}: {{ unread[c.id] }}</span>{% endif %}
-      {% if c.order_ref %}<small>{{ t('case_order') }} {{ c.order_ref }}{% if c.price_eur %} · {{ c.price_eur }} €{% endif %}</small>{% endif %}</p>
-    <a class="btn btn-ghost" href="/cases/{{ c.id }}">{{ t('case_open') }}</a>
+<div class="case-list">
+  {% for c in cases %}{% set pct = progress.get(c.id) %}
+  <article class="case-row">
+    <div>
+      <h3><a href="/cases/{{ c.id }}">{{ loc(services_by_key[c.service_key].title) if services_by_key is defined and c.service_key in services_by_key else c.service_key }}</a></h3>
+      <div class="case-tags">
+        <span class="badge badge-{{ c.status }}">{{ t('status_' ~ c.status) }}</span>
+        {% if unread.get(c.id) %}<span class="badge badge-new">{{ t('case_new_msgs') }}: {{ unread[c.id] }}</span>{% endif %}
+        {% if c.order_ref %}<small>{{ t('case_order') }} {{ c.order_ref }}{% if c.price_eur %} · {{ c.price_eur }} €{% endif %}</small>{% endif %}
+      </div>
+    </div>
+    <div class="case-meter">
+      {% if pct is not none %}
+      <div class="meter-label"><span>{{ t('case_progress') }}</span><b>{{ pct }}%</b></div>
+      <div class="meter{% if pct == 100 %} meter-done{% endif %}" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><i data-percent="{{ pct }}"></i></div>
+      {% endif %}
+    </div>
+    <a class="btn btn-secondary" href="/cases/{{ c.id }}">{{ t('case_open') }}</a>
   </article>
   {% endfor %}
 </div>
 {% else %}
-<p>{{ t('cabinet_empty') }}</p>
+<p class="cab-empty">{{ t('cabinet_empty') }}</p>
 {% endif %}
 
+<section class="cab-new">
 <h2>{{ t('cabinet_new') }}</h2>
 <div class="grid">
-  <a class="card service-card" href="/visa"><h3>{{ t('nav_visa') }}</h3><p>{{ t('visa_lead') }}</p><span class="link-arrow">{{ t('visa_order') }} →</span></a>
-  <a class="card service-card" href="/consular"><h3>{{ t('consular_title') }}</h3><p>{{ t('landing_consular_text') }}</p><span class="link-arrow">{{ t('visa_request') }} →</span></a>
+  <a class="card service-card" href="/visa"><h3>{{ t('nav_visa') }}</h3><p>{{ t('visa_lead') }}</p><span class="link-arrow">{{ t('visa_order') }} <span class="arr" aria-hidden="true">→</span></span></a>
+  <a class="card service-card" href="/consular"><h3>{{ t('consular_title') }}</h3><p>{{ t('landing_consular_text') }}</p><span class="link-arrow">{{ t('visa_request') }} <span class="arr" aria-hidden="true">→</span></span></a>
 </div>
+</section>
 {% endblock %}

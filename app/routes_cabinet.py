@@ -18,8 +18,14 @@ def cabinet(request: Request, user: User = Depends(require_user), db: Session = 
     if user.is_staff:
         return RedirectResponse("/admin", status_code=303)
     cases = sorted(user.cases, key=lambda c: c.created_at, reverse=True)
+    progress = {}
+    for c in cases:
+        svc = catalog.get_service(c.service_key)
+        if svc:
+            progress[c.id] = 100 if c.status in ("submitted", "done") else catalog.progress(svc, c.answers or {}, c.documents)["percent"]
     return render(
         request, "cabinet.html", user=user, cases=cases, unread={c.id: casechat.unread_for_client(c) for c in cases},
+        progress=progress,
         services=list(catalog.CATALOG.values()), services_by_key=catalog.CATALOG,
     )
 

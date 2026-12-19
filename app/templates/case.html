@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ loc(svc.title) }} · Visumcenter{% endblock %}
 {% block content %}
+<section class="case-summary">
 <div class="case-head">
   <h1>{{ loc(svc.title) }}</h1>
   <span class="badge badge-{{ case.status }}">{{ t('status_' ~ case.status) }}</span>
@@ -14,10 +15,13 @@
   {{ t('case_price') }}: <b>{{ (case.price_eur ~ ' €') if case.price_eur else t('visa_on_request') }}</b>
   {% if case.paid_at %} · <span class="badge badge-ok">{{ t('pay_paid') }}</span>{% endif %}
 </p>
-<div class="progress" role="progressbar" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
-  <div class="progress-bar" data-percent="{{ progress.percent }}"></div>
-  <span>{{ t('case_progress') }}: {{ progress.percent }}%</span>
+<div class="progress">
+  <div class="progress-label"><span>{{ t('case_progress') }}</span><b>{{ progress.percent }}%</b></div>
+  <div class="meter{% if progress.percent == 100 %} meter-done{% endif %}" role="progressbar" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar" data-percent="{{ progress.percent }}"></div>
+  </div>
 </div>
+</section>
 {% if case.status == 'needs_info' %}<p class="flash flash-warn">{{ t('case_needs_info') }}</p>{% endif %}
 {% if not editable %}<p class="flash flash-err">{{ t('case_locked') }}</p>{% endif %}
 <div class="case-layout">

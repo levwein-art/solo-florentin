@@ -69,6 +69,8 @@ EN = {
     "pay_pending": "The payment is still processing. The status will update automatically within a few minutes.",
  "nav_ext": "Extension", "nav_admin": "Cases", "nav_staff": "Staff", "nav_audit": "Audit log", "nav_inbox": "Chats",
     "hero_title_1": "Visas and documents.", "hero_title_2": "Fast. Reliable. Personal.",
+    "hero_demo_title": "Your order in your account", "hero_demo_now": "now", "hero_demo_alt": "Example: this is how an order looks in your account",
+    "cabinet_lead": "Status and progress of every order. Open a case to fill in the form, upload documents or write to us.",
     "hotline_label": "Express hotline for urgent cases", "hotline_call": "Call now",
     "stat_since_label": "best service since", "stat_office_label": "Oeder Weg 14",
     "footer_service": "Service", "footer_company": "Company", "footer_legal": "Legal",
