@@ -52,6 +52,9 @@ OPENAI_TRANSCRIBE_MODEL = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-tran
 DOC_AI_CHECK = os.getenv("DOC_AI_CHECK", "1") == "1"
 # Партнёрская сеть Awin (страховки): ID издателя после одобрения программы
 AWIN_AFFILIATE_ID = os.getenv("AWIN_AFFILIATE_ID", "").strip()
+# HanseMerkur напрямую: номер агентуры (adnr) из партнёрской ссылки владельца на онлайн-заключение договора.
+# Задаётся в панели «Подключения» или в .env. Пусто — обычные ссылки на hansemerkur.de (или Awin).
+HANSEMERKUR_ADNR = os.getenv("HANSEMERKUR_ADNR", "").strip()
 # Stripe Checkout. Пусто — онлайн-оплата выключена, подача дела не требует оплаты.
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()

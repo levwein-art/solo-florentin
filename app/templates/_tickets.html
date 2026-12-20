@@ -1,0 +1,19 @@
+{# Партнёрские билеты. Параметры: src (откуда клик), tk_case (id дела или пусто) #}
+{% set tk = ticket_offers() %}
+{% if tk %}
+<section class="card ins">
+  <div class="ins-head"><h2>{{ t('tk_title') }}</h2><span class="ins-ad">{{ t('ins_ad') }}</span></div>
+  <p class="muted">{{ t('tk_lead') }}</p>
+  <div class="ins-list">
+    {% for o in tk %}
+    <div class="ins-item">
+      <b>{{ loc(o.title) }}</b>
+      <p>{{ loc(o.text) }}</p>
+      <a class="btn btn-ghost btn-sm" href="/go/ticket/{{ o.key }}?from={{ src }}{% if tk_case %}&amp;case={{ tk_case }}{% endif %}"
+         rel="sponsored nofollow noopener" target="_blank">{{ t('ins_go') }} {{ o.partner_name }} ↗</a>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="ins-note"><small>{{ t('tk_disclaimer') }}</small></p>
+</section>
+{% endif %}

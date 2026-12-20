@@ -1,10 +1,14 @@
 # Страховки: только партнёрские ссылки (Tippgeber). Мы не консультируем, не сравниваем и не оформляем полисы,
 # поэтому разрешение § 34d GewO не нужно. Нельзя обещать клиентам скидки/кэшбэк из комиссии (§ 34d Abs. 1 S. 7 GewO).
-# Партнёрская ссылка Awin строится сама, когда в .env задан AWIN_AFFILIATE_ID и у партнёра есть awin_mid.
+# Партнёрская ссылка (первое, что задано в «Подключения → Страховки» или .env):
+#   HANSEMERKUR_ADNR — номер агентуры владельца у HanseMerkur; ссылка на онлайн-заключение secure.hmrv.de
+#                      (как на старом сайте visumcenter.de/reiseversicherung, hm_ba_id = baid из той ссылки);
+#   AWIN_AFFILIATE_ID — ID издателя Awin, если программа HanseMerkur подключена через Awin (awin_mid).
 partners:
   hansemerkur:
     name: HanseMerkur
     awin_mid: 11705
+    hm_ba_id: 1
 offers:
   - key: hm-travel-health
     audience: outbound
