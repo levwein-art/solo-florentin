@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
-from . import files, gdpr, retention, security
+from . import files, gdpr, i18n, retention, security
 from .db import get_db
 from .models import Conversation, InsuranceClick, PhoneCall, StaffTask, User
 from .web import audit, client_ip, csrf_guard, current_lang, flash, home_for, optional_user, render, require_user
@@ -23,8 +23,15 @@ def safe_next(value: str | None) -> str | None:
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 
 
-def _login_session(request: Request, user: User) -> None:
+def _login_session(request: Request, user: User, db: Session | None = None) -> None:
     lang = current_lang(request)
+    if not user.is_staff:
+        if request.session.get("lang_pick") and db is not None and user.lang != lang:
+            user.lang = lang  # язык выбрали на сайте до входа: письма и напоминания тоже на нём
+            db.commit()
+        elif not request.session.get("lang_pick") and user.lang in i18n.SUPPORTED:
+            lang = user.lang  # иначе сайт открывается на языке клиента из аккаунта
+    pick = request.session.get("lang_pick")
     chat_id = request.session.get("chat_id")  # переписку в виджете до входа переносим в аккаунт
     request.session.clear()  # защита от фиксации сессии
     request.session["uid"] = user.id
@@ -32,6 +39,8 @@ def _login_session(request: Request, user: User) -> None:
     if user.is_staff:
         request.session["seen"] = int(time.time())
     request.session["lang"] = lang
+    if pick:
+        request.session["lang_pick"] = 1
     if chat_id:
         request.session["chat_id"] = chat_id
 
@@ -76,7 +85,7 @@ def register(
     db.add(user)
     db.commit()
     audit(db, "register", user_id=user.id)
-    _login_session(request, user)
+    _login_session(request, user, db)
     return RedirectResponse(safe_next(next) or "/cabinet", status_code=303)
 
 
@@ -109,7 +118,7 @@ def login(
         # Точка подключения 2FA (см. docs/SECURITY.md): здесь будет шаг ввода кода, а не вход сразу
         raise NotImplementedError("2FA step is not implemented yet")
     audit(db, "login", user_id=user.id)
-    _login_session(request, user)
+    _login_session(request, user, db)
     target = home_for(user) if user.is_staff else (safe_next(next) or "/cabinet")
     return RedirectResponse(target, status_code=303)
 

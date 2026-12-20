@@ -14,6 +14,7 @@
   <div class="card" id="reminders">
     <h2>{{ t('account_reminders_title') }}</h2>
     <p>{{ t('account_reminders_text') }}</p>
+    <p class="muted">{{ t('account_lang_text') }} <b>{{ {'de': 'Deutsch', 'en': 'English', 'ru': 'Русский'}[user.lang] if user.lang in ('de', 'en', 'ru') else 'Deutsch' }}</b>.</p>
     <form method="post" action="/account/reminders" class="form">
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
       <label class="check"><input type="checkbox" name="email_reminders" value="1" {% if user.email_reminders %}checked{% endif %}> {{ t('account_reminders_label') }}</label>

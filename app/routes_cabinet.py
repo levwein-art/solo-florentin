@@ -13,8 +13,9 @@ from .web import audit, csrf_guard, current_lang, flash, get_own_case, render, r
 router = APIRouter()
 
 
-def _lang(user: User) -> str:
-    return user.lang if user.lang in ("ru", "de", "en") else "de"
+def _lang(request: Request) -> str:
+    """Этапы и подсказки в кабинете — на языке открытой страницы (он же сохранён в аккаунте)."""
+    return current_lang(request)
 
 
 @router.get("/cabinet")
@@ -29,7 +30,7 @@ def cabinet(request: Request, user: User = Depends(require_user), db: Session = 
             progress[c.id] = 100 if c.status in ("submitted", "done") else catalog.progress(svc, c.answers or {}, c.documents)["percent"]
     return render(
         request, "cabinet.html", user=user, cases=cases, unread={c.id: casechat.unread_for_client(c) for c in cases},
-        progress=progress, next_steps={c.id: reminders.next_step(c, _lang(user)) for c in cases},
+        progress=progress, next_steps={c.id: reminders.next_step(c, _lang(request)) for c in cases},
         services=list(catalog.CATALOG.values()), services_by_key=catalog.CATALOG,
     )
 
@@ -68,9 +69,9 @@ def _case_page(request: Request, user: User, case: Case, status_code: int = 200,
         opt=catalog.get_option(svc, case.option_key), option_label=catalog.option_label,
         needs_payment=payments.needs_payment(case),
         pay_total=sum(c.price_eur for c in payments.order_cases(object_session(case), case)) if payments.needs_payment(case) else 0,
-        track=tracking.steps(case, user.lang if user.lang in ("ru", "de", "en") else "de"),
+        track=tracking.steps(case, _lang(request)),
         track_result=(case.tracking or {}).get("result"), result_label=tracking.result_label,
-        stages=reminders.stages(case, _lang(user)), next_step=reminders.next_step(case, _lang(user)),
+        stages=reminders.stages(case, _lang(request)), next_step=reminders.next_step(case, _lang(request)),
     )
 
 

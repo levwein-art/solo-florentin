@@ -81,6 +81,11 @@ CONSULAR_HINTS = {
 }
 
 
+def _by_lang(lang: str, **texts: str) -> str:
+    """Текст запасного ответа (без ИИ) на языке клиента; по умолчанию — немецкий."""
+    return texts.get(lang) or texts["de"]
+
+
 def consular_answer(text: str, lang: str) -> str | None:
     t = text.lower()
     codes: list[str] = []
@@ -91,16 +96,17 @@ def consular_answer(text: str, lang: str) -> str | None:
             codes += [c for c in cs if c not in codes]
     if not hit:
         return None
-    ru = lang == "ru"
     lines = []
     for code in codes:
         svc = catalog.get_service(code.lower())
         if svc:
             lines.append(f"• {loc(svc['title'], lang)} — {svc['price']} € (/order/{svc['key']})")
-    head = ("Российские консульские услуги, цена со всеми сборами:" if ru
-            else "Russische Konsulardienste, Preis inklusive Gebühren:")
-    tail = ("Нажмите на ссылку, чтобы оставить запрос: сотрудник уточнит детали прямо в вашем деле. Все услуги: /consular"
-            if ru else "Über den Link stellen Sie eine Anfrage, wir klären die Details in Ihrem Vorgang. Alle Leistungen: /consular")
+    head = _by_lang(lang, ru="Российские консульские услуги, цена со всеми сборами:",
+                    de="Russische Konsulardienste, Preis inklusive Gebühren:",
+                    en="Russian consular services, price including all fees:")
+    tail = _by_lang(lang, ru="Нажмите на ссылку, чтобы оставить запрос: сотрудник уточнит детали прямо в вашем деле. Все услуги: /consular",
+                    de="Über den Link stellen Sie eine Anfrage, wir klären die Details in Ihrem Vorgang. Alle Leistungen: /consular",
+                    en="Use the link to send a request; we will clarify the details in your case. All services: /consular")
     return "\n".join([head, *lines, tail]) if lines else f"{head} /consular"
 
 
@@ -120,20 +126,21 @@ def find_country(text: str) -> dict | None:
 
 
 def country_answer(country: dict, lang: str) -> str:
-    ru = lang == "ru"
     lines = []
     for p in country["products"]:
         svc = catalog.get_service(p["key"])
         if svc["options"] and not svc["price_on_request"]:
             variants = ", ".join(f"{catalog.option_label(o, lang)} — {o['price']} €" for o in svc["options"])
         else:
-            variants = "цена по запросу" if ru else "Preis auf Anfrage"
+            variants = _by_lang(lang, ru="цена по запросу", de="Preis auf Anfrage", en="price on request")
         lines.append(f"• {loc(svc['product_title'], lang)}: {variants}")
     name = loc(country["name"], lang)
-    head = (f"{name} — что мы оформляем (цена на человека, все сборы включены):" if ru
-            else f"{name} — was wir anbieten (Preis pro Person, alle Gebühren inklusive):")
-    tail = (f"Оформить можно здесь: /visa/{country['key']} — заполните анкету и загрузите паспорт, дальше мы всё проверим и подадим."
-            if ru else f"Beantragen können Sie hier: /visa/{country['key']} — Fragebogen ausfüllen, Pass hochladen, den Rest erledigen wir.")
+    head = _by_lang(lang, ru=f"{name} — что мы оформляем (цена на человека, все сборы включены):",
+                    de=f"{name} — was wir anbieten (Preis pro Person, alle Gebühren inklusive):",
+                    en=f"{name}: what we offer (price per person, all fees included):")
+    tail = _by_lang(lang, ru=f"Оформить можно здесь: /visa/{country['key']} — заполните анкету и загрузите паспорт, дальше мы всё проверим и подадим.",
+                    de=f"Beantragen können Sie hier: /visa/{country['key']} — Fragebogen ausfüllen, Pass hochladen, den Rest erledigen wir.",
+                    en=f"Apply here: /visa/{country['key']}. Fill in the questionnaire and upload your passport, we take care of the rest.")
     return "\n".join([head, *lines, tail])
 
 
@@ -189,15 +196,14 @@ def public_rule_based(last_user: str, lang: str) -> str:
                       "questionnaire for a free estimate: /order/dev-request. Need only a specification document: /order/tech-spec."}.get(
             lang, "Wir entwickeln Websites, Apps, Chatbots und Automatisierungen und übernehmen den Support. Beschreiben Sie Ihr "
                   "Vorhaben im geführten Fragebogen — Schätzung kostenlos: /order/dev-request. Nur ein Lastenheft: /order/tech-spec.")
-    if any(w in t for w in ("цен", "стоим", "сколько", "preis", "kosten", "kostet")):
-        return ("Все цены со сборами: /prices. Напишите страну поездки — назову варианты и сроки.") if ru else (
-                "Alle Preise inklusive Gebühren: /prices. Nennen Sie das Reiseland — ich zeige Varianten und Fristen.")
+    if any(w in t for w in ("цен", "стоим", "сколько", "preis", "kosten", "kostet", "price", "cost", "how much")):
+        return _by_lang(lang, ru="Все цены со сборами: /prices. Напишите страну поездки — назову варианты и сроки.",
+                        de="Alle Preise inklusive Gebühren: /prices. Nennen Sie das Reiseland — ich zeige Varianten und Fristen.",
+                        en="All prices including fees: /prices. Tell me your destination and I will list the options and processing times.")
     if ru:
         return ("Здравствуйте! В какую страну едете? Подскажу подходящую визу, срок и полную цену. "
                 "Ещё помогаем с российскими консульскими услугами: /consular. Личные данные здесь не отправляйте.")
     if lang == "en":
-        if any(w in t for w in ("price", "cost", "how much")):
-            return "All prices including fees: /prices. Tell me your destination and I will list the options and processing times."
         return ("Hello! Which country are you travelling to? I will name the right visa, processing time and full price. "
                 "We also help with Russian consular services: /consular. Please do not send personal data here.")
     return ("Guten Tag! In welches Land reisen Sie? Ich nenne passendes Visum, Frist und Gesamtpreis. "
@@ -260,7 +266,8 @@ def case_system_prompt(case: Case, lang: str) -> str:
     o = config.OFFICE
     return (
         "Ты — личный консультант клиента Visumcenter Frankfurt по ОДНОМУ его делу. "
-        "Отвечай на языке клиента, коротко и конкретно.\n"
+        "ЯЗЫК: отвечай на том языке, на котором написано последнее сообщение клиента (немецкий, русский, английский или любой другой); "
+        "если язык не понятен — на языке, выбранном на сайте. Коротко и конкретно.\n"
         "ПРАВИЛА:\n"
         "- Работай только с данными дела ниже. Других клиентов и дел ты не знаешь и не обсуждаешь.\n"
         "- Подсказывай, что ещё нужно заполнить или загрузить, объясняй шаги услуги.\n"
@@ -278,18 +285,22 @@ def case_rule_based(case: Case, text: str, lang: str) -> str:
     prog = catalog.progress(svc, case.answers or {}, case.documents)
     labels = {f["key"]: loc(f["label"], lang) for f in svc["fields"]}
     dlabels = {d["kind"]: loc(d["label"], lang) for d in svc["documents"]}
-    ru = lang == "ru"
     if prog["complete"]:
-        return ("Все обязательные данные и документы на месте. Нажмите «Отправить на проверку» — "
-                "сотрудник проверит дело и сообщит о следующих шагах.") if ru else (
-                "Alle Pflichtangaben und Dokumente sind vollständig. Klicken Sie auf „Zur Prüfung senden“ — "
-                "wir prüfen den Vorgang und melden uns mit den nächsten Schritten.")
+        return _by_lang(lang, ru="Все обязательные данные и документы на месте. Нажмите «Отправить на проверку» — "
+                                 "сотрудник проверит дело и сообщит о следующих шагах.",
+                        de="Alle Pflichtangaben und Dokumente sind vollständig. Klicken Sie auf „Zur Prüfung senden“ — "
+                           "wir prüfen den Vorgang und melden uns mit den nächsten Schritten.",
+                        en="All required details and documents are complete. Click “Send for review”: "
+                           "we will check your case and tell you the next steps.")
     parts = []
     if prog["missing_fields"]:
-        parts.append(("Не заполнено: " if ru else "Noch auszufüllen: ") + "; ".join(labels[k] for k in prog["missing_fields"]))
+        parts.append(_by_lang(lang, ru="Не заполнено: ", de="Noch auszufüllen: ", en="Still to fill in: ")
+                     + "; ".join(labels[k] for k in prog["missing_fields"]))
     if prog["missing_docs"]:
-        parts.append(("Нужно загрузить: " if ru else "Noch hochzuladen: ") + "; ".join(dlabels[k] for k in prog["missing_docs"]))
-    head = f"Готовность дела — {prog['percent']}%. " if ru else f"Ihr Vorgang ist zu {prog['percent']}% vollständig. "
+        parts.append(_by_lang(lang, ru="Нужно загрузить: ", de="Noch hochzuladen: ", en="Still to upload: ")
+                     + "; ".join(dlabels[k] for k in prog["missing_docs"]))
+    head = _by_lang(lang, ru=f"Готовность дела — {prog['percent']}%. ", de=f"Ihr Vorgang ist zu {prog['percent']}% vollständig. ",
+                    en=f"Your case is {prog['percent']}% complete. ")
     return head + " ".join(parts)
 
 
