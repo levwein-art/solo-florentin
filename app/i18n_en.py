@@ -126,4 +126,5 @@ EN = {
     "docs_order": "Order", "docs_free": "Free", "docs_free_hint": "Estimate of time and cost", "docs_request": "Send request", "field_example": "Example answer", "docs_note": "We do not provide tax advice or expert opinions (fachkundige Stellungnahme); if needed, we tell you whom to contact.",
     "case_deliverable": "Finished document", "err_bad_number": "please enter a number",
     "conv_bot": "Bot", "conv_waiting": "Waiting", "conv_operator": "With staff", "conv_closed": "Closed",
+    "account_lang_text": "Emails, reminders and case messages are sent in the language you chose on the website (DE · EN · RU switch at the top). Current:",
 }

@@ -22,6 +22,7 @@ def current_lang(request: Request) -> str:
     qlang = request.query_params.get("lang")
     if qlang in i18n.SUPPORTED:
         request.session["lang"] = qlang
+        request.session["lang_pick"] = 1  # язык выбран вручную, а не взят из браузера
     lang = request.session.get("lang") or browser_lang(request)
     return lang if lang in i18n.SUPPORTED else i18n.DEFAULT_LANG
 
@@ -90,6 +91,11 @@ def optional_user(request: Request, db: Session = Depends(get_db)) -> User | Non
         # отключённый человек или сессия, отозванная «выйти везде»/сменой роли, теряет доступ сразу
         _drop_login(request)
         return None
+    qlang = request.query_params.get("lang")
+    if not user.is_staff and qlang in i18n.SUPPORTED and user.lang != qlang:
+        # язык, выбранный на сайте, — это и язык писем, напоминаний и служебных сообщений в деле
+        user.lang = qlang
+        db.commit()
     if user.is_staff:
         now = int(time.time())
         seen = request.session.get("seen") or now

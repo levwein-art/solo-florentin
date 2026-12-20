@@ -487,6 +487,10 @@ _EXTRA["de"].update({
     "tk_page_lead": "Wir verkaufen und buchen keine Tickets: Hier finden Sie Links zu unseren Partnern. Verbindung, Tarif und Zahlung wählen Sie selbst auf deren Website.",
     "tk_disclaimer": "Werbung. Der Beförderungsvertrag kommt direkt mit dem Beförderer oder Ticketanbieter zustande, nicht mit uns. Für Klicks auf den Link erhalten wir ggf. eine Vergütung, Ihr Preis ändert sich nicht.",
 })
+_EXTRA["ru"]["account_lang_text"] = ("Письма, напоминания и сообщения в деле приходят на языке, выбранном на сайте "
+                                     "(переключатель DE · EN · RU вверху). Сейчас:")
+_EXTRA["de"]["account_lang_text"] = ("E-Mails, Erinnerungen und Nachrichten im Vorgang erhalten Sie in der Sprache, die Sie auf der "
+                                     "Website gewählt haben (Umschalter DE · EN · RU oben). Aktuell:")
 for _lang, _table in _EXTRA.items():
     STRINGS[_lang].update(_table)
 
