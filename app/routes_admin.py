@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import casechat, config, catalog, docgen, files, finplan, insurance, pricing, security, submission, tasks, tracking
+from . import casechat, config, catalog, docgen, files, finplan, insurance, pricing, reminders, tickets, security, submission, tasks, tracking
 from .db import SessionLocal, get_db
 from .models import (
     CHAT_KIND, DELIVERABLE_KIND, EDITABLE_STATUSES, InsuranceClick, OPERATOR_STATUSES, QUEUE_STATUSES, ROLES, STAFF_ROLES, STATUSES,
@@ -90,6 +90,7 @@ def dashboard(
                  if submission.followup_due(c)]
     return render(
         request, "admin/dashboard.html", user=staff, cases=cases, total=total, page=page, followups=followups,
+        urgent=reminders.urgent_trips(db),
         open_tasks=tasks.open_tasks(db), task_kinds=tasks.KINDS,
         pages=max(1, -(-total // PAGE_SIZE)), counts=counts, mine_open=mine_open, unassigned=unassigned,
         f={"status": status, "service": service, "who": who, "q": q},
@@ -127,6 +128,9 @@ def case_detail(case_id: str, request: Request, staff: User = Depends(require_st
         estimate=pricing.estimate_development(case.answers or {}) if pricing.applies_to_development(svc) else None,
         track=tracking.steps(case, "ru"), track_result=(case.tracking or {}).get("result"),
         order_size=len(tracking.order_cases(db, case)),
+        rem_on=reminders.is_enabled(case), rem_sent=reminders.sent_list(case),
+        rem_due=[d.text for d in reminders.due(case) if reminders.should_send(case, d, date.today())],
+        next_step=reminders.next_step(case, "ru"),
     )
 
 
@@ -221,6 +225,27 @@ def track(
     db.commit()
     flash(request, "adm_status_saved")
     return back
+
+
+@router.post("/cases/{case_id}/reminders", dependencies=[Depends(csrf_guard)])
+def case_reminders(case_id: str, request: Request, enabled: str = Form(""),
+                   staff: User = Depends(require_staff), db: Session = Depends(get_db)):
+    """Включить или выключить автоматические напоминания клиенту по этому делу."""
+    case = _case(db, case_id)
+    reminders.set_enabled(case, bool(enabled))
+    db.commit()
+    audit(db, "staff_reminders_" + ("on" if enabled else "off"), user_id=staff.id, case_id=case.id)
+    flash(request, "adm_status_saved")
+    return RedirectResponse(f"/admin/cases/{case.id}#reminders", status_code=303)
+
+
+@router.post("/reminders/run", dependencies=[Depends(csrf_guard)])
+def reminders_run(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Разослать положенные напоминания сейчас, не дожидаясь ежечасного запуска (и вне рабочего времени)."""
+    res = reminders.run(db, force=True)
+    audit(db, "staff_reminders_run", user_id=admin.id, detail=f"posted={res.posted} emails={res.emails}")
+    flash(request, "adm_reminders_done")
+    return RedirectResponse("/admin#urgent", status_code=303)
 
 
 @router.post("/tasks/{task_id}/done", dependencies=[Depends(csrf_guard)])
@@ -397,15 +422,16 @@ def pricing_page(request: Request, admin: User = Depends(require_admin)):
 
 @router.get("/insurance")
 def insurance_stats(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    """Переходы к страховщикам: для сверки с отчётом партнёрской сети."""
+    """Переходы к страховщикам и продавцам билетов: для сверки с отчётами партнёрских программ."""
     since = datetime.now(timezone.utc) - timedelta(days=30)
     total = dict(db.execute(select(InsuranceClick.offer_key, func.count()).group_by(InsuranceClick.offer_key)).all())
     recent = dict(db.execute(select(InsuranceClick.offer_key, func.count()).where(InsuranceClick.created_at >= since)
                              .group_by(InsuranceClick.offer_key)).all())
     by_source = db.execute(select(InsuranceClick.source, func.count()).where(InsuranceClick.created_at >= since)
                            .group_by(InsuranceClick.source).order_by(func.count().desc())).all()
-    rows = [{"offer": o, "total": total.get(o["key"], 0), "recent": recent.get(o["key"], 0),
-             "affiliated": insurance.affiliated(o)} for o in insurance.OFFERS]
+    rows = [{"offer": o, "total": total.get(o["key"], 0), "recent": recent.get(o["key"], 0), "group": group,
+             "channel": mod.channel(o)}
+            for group, mod in (("ins", insurance), ("tk", tickets)) for o in mod.OFFERS]
     return render(request, "admin/insurance.html", user=admin, rows=rows, by_source=by_source)
 
 

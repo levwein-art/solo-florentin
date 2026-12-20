@@ -71,6 +71,8 @@ class User(Base):
     # Версия сессий: +1 выкидывает человека со всех устройств (смена роли, отключение, «выйти везде»,
     # позже смена пароля и 2FA). Номер лежит в подписанной cookie и сверяется при каждом запросе.
     session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Напоминания по делам ещё и письмом (в кабинете они приходят всегда). Клиент выключает в «Аккаунте».
+    email_reminders: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
     cases: Mapped[list["Case"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", foreign_keys="Case.user_id"
@@ -114,6 +116,8 @@ class Case(Base):
     submission: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # Путь паспорта по каждому путешественнику, как в Reiseauftrag (см. app/tracking.py)
     tracking: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Напоминания клиенту (app/reminders.py): {"sent": {ключ: {"on": "2026-12-20", "n": 1}}, "off": true}
+    reminders: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     payment_ref: Mapped[str | None] = mapped_column(String(80), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session, object_session
 
-from . import casechat, catalog, chat, config, docreview, files, i18n, payments, security, tracking
+from . import casechat, catalog, chat, config, docreview, files, i18n, payments, reminders, security, tracking
 from .db import get_db
 from .models import CHAT_KIND, DELIVERABLE_KIND, EDITABLE_STATUSES, Case, Document, Message, User
 from .web import audit, csrf_guard, current_lang, flash, get_own_case, render, require_user
@@ -13,13 +13,23 @@ from .web import audit, csrf_guard, current_lang, flash, get_own_case, render, r
 router = APIRouter()
 
 
+def _lang(user: User) -> str:
+    return user.lang if user.lang in ("ru", "de", "en") else "de"
+
+
 @router.get("/cabinet")
 def cabinet(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     if user.is_staff:
         return RedirectResponse("/admin", status_code=303)
     cases = sorted(user.cases, key=lambda c: c.created_at, reverse=True)
+    progress = {}
+    for c in cases:
+        svc = catalog.get_service(c.service_key)
+        if svc:
+            progress[c.id] = 100 if c.status in ("submitted", "done") else catalog.progress(svc, c.answers or {}, c.documents)["percent"]
     return render(
         request, "cabinet.html", user=user, cases=cases, unread={c.id: casechat.unread_for_client(c) for c in cases},
+        progress=progress, next_steps={c.id: reminders.next_step(c, _lang(user)) for c in cases},
         services=list(catalog.CATALOG.values()), services_by_key=catalog.CATALOG,
     )
 
@@ -60,6 +70,7 @@ def _case_page(request: Request, user: User, case: Case, status_code: int = 200,
         pay_total=sum(c.price_eur for c in payments.order_cases(object_session(case), case)) if payments.needs_payment(case) else 0,
         track=tracking.steps(case, user.lang if user.lang in ("ru", "de", "en") else "de"),
         track_result=(case.tracking or {}).get("result"), result_label=tracking.result_label,
+        stages=reminders.stages(case, _lang(user)), next_step=reminders.next_step(case, _lang(user)),
     )
 
 

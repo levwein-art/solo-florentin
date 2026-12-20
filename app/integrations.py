@@ -15,7 +15,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config, files
+from . import config, files, mailer, partner_links, tickets
 from .models import AppSetting
 
 log = logging.getLogger("visumcenter.integrations")
@@ -66,6 +66,27 @@ INTEGRATIONS: tuple[Integration, ...] = (
                 "Пока используем только тестовые ключи sk_test_… (рабочие включает владелец).",
                 (Field("STRIPE_SECRET_KEY", "Secret key", secret=True),
                  Field("STRIPE_WEBHOOK_SECRET", "Webhook signing secret", secret=True))),
+    Integration("insurance", "Страховки · партнёрские ссылки",
+                "Номер агентуры HanseMerkur (adnr) — из партнёрской ссылки владельца; с ним кнопки «Страховка» ведут на "
+                "онлайн-заключение HanseMerkur под этим номером. Awin — только если программа подключена через Awin.",
+                (Field("HANSEMERKUR_ADNR", "HanseMerkur: номер агентуры (adnr)", hint="Только цифры"),
+                 Field("AWIN_AFFILIATE_ID", "Awin: ID издателя (publisher ID)", hint="Только цифры")),
+                checkable=False),
+    Integration("tickets", "Билеты · партнёрские ссылки",
+                "Вставьте готовую партнёрскую ссылку из кабинета партнёрской программы (Travelpayouts, Awin, …). "
+                "Пусто — обычная ссылка без комиссии. Переходы считаются в «Партнёрские переходы».",
+                tuple(Field(tickets.link_field(k), f"{p['name']}: партнёрская ссылка", hint="https://…")
+                      for k, p in tickets.PARTNERS.items()),
+                checkable=False),
+    Integration("email", "Почта · напоминания клиентам",
+                "SMTP-ящик офиса (например, info@…). Пока рабочий режим выключен, письма не уходят, "
+                "напоминания приходят клиентам только в кабинет.",
+                (Field("SMTP_HOST", "SMTP-сервер", hint="например, smtp.ionos.de"),
+                 Field("SMTP_PORT", "Порт", hint="587 (STARTTLS) или 465 (SSL)"),
+                 Field("SMTP_USER", "Логин"),
+                 Field("SMTP_PASSWORD", "Пароль", secret=True),
+                 Field("MAIL_FROM", "Адрес отправителя", hint="Visumcenter <info@visumcenter.de>"),
+                 Field("MAIL_LIVE", "Рабочий режим: письма уходят клиентам", kind="bool"))),
     Integration("anthropic", "Claude · ИИ-ассистент и проверка документов", "Ключ из console.anthropic.com.",
                 (Field("ANTHROPIC_API_KEY", "API key", secret=True),
                  Field("ANTHROPIC_MODEL", "Модель"))),
@@ -84,6 +105,12 @@ def _parse(f: Field, raw: str):
     if f.kind == "list":
         items = [x.strip() for x in raw.split(",") if x.strip()]
         return [x.replace("+", "") for x in items] if f.key == "STAFF_ALERT_WHATSAPP" else items
+    if f.key in ("HANSEMERKUR_ADNR", "AWIN_AFFILIATE_ID") and raw and not raw.isdigit():
+        raise ValueError(f.key)
+    if f.key.startswith("TICKET_LINK_") and raw and not partner_links.is_https(raw):
+        raise ValueError(f.key)
+    if f.key == "SMTP_PORT" and raw and not raw.isdigit():
+        raise ValueError(f.key)
     if f.key == "WHATSAPP_NUMBER":
         return raw.replace("+", "").replace(" ", "")
     if f.kind == "choice" and raw not in f.choices:
@@ -178,7 +205,8 @@ def view(db: Session) -> list[dict]:
                          "set": bool(_to_text(value)) and _to_text(value) != "0", "source": "панель" if f.key in stored
                          else (".env" if _to_text(_ENV_DEFAULTS[f.key]) else ""), "row": stored.get(f.key),
                          "bool": bool(value) if f.kind == "bool" else None})
-        out.append({"i": integ, "rows": rows, "configured": any(r["set"] for r in rows if r["f"].secret)})
+        keyed = [r for r in rows if r["f"].secret] or rows  # без секретов (партнёрские ID) — любое заданное поле
+        out.append({"i": integ, "rows": rows, "configured": any(r["set"] for r in keyed)})
     return out
 
 
@@ -246,7 +274,7 @@ def _check_anthropic():
 
 
 _CHECKS = {"webex": _check_webex, "telegram": _check_telegram, "whatsapp": _check_whatsapp,
-           "stripe": _check_stripe, "anthropic": _check_anthropic}
+           "stripe": _check_stripe, "anthropic": _check_anthropic, "email": mailer.check}
 
 
 def new_secret() -> str:

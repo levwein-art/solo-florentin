@@ -52,11 +52,21 @@ OPENAI_TRANSCRIBE_MODEL = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-tran
 DOC_AI_CHECK = os.getenv("DOC_AI_CHECK", "1") == "1"
 # Партнёрская сеть Awin (страховки): ID издателя после одобрения программы
 AWIN_AFFILIATE_ID = os.getenv("AWIN_AFFILIATE_ID", "").strip()
+# HanseMerkur напрямую: номер агентуры (adnr) из партнёрской ссылки владельца на онлайн-заключение договора.
+# Задаётся в панели «Подключения» или в .env. Пусто — обычные ссылки на hansemerkur.de (или Awin).
+HANSEMERKUR_ADNR = os.getenv("HANSEMERKUR_ADNR", "").strip()
 # Stripe Checkout. Пусто — онлайн-оплата выключена, подача дела не требует оплаты.
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()
 # Ссылка на расширение в Chrome Web Store (после публикации); пусто — в админке ссылка на ZIP
 EXT_STORE_URL = os.getenv("EXT_STORE_URL", "").strip()
+# Почта для напоминаний клиентам (SMTP). MAIL_LIVE=0 — тестовый режим: письма не уходят, только запись в лог.
+SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+SMTP_PORT = os.getenv("SMTP_PORT", "587").strip()
+SMTP_USER = os.getenv("SMTP_USER", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+MAIL_FROM = os.getenv("MAIL_FROM", "").strip()
+MAIL_LIVE = os.getenv("VC_MAIL_LIVE", "0") == "1"
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
 
 # 1 — юридические тексты проверены юристом/владельцем: убрать плашку «ENTWURF»

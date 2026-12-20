@@ -2,31 +2,16 @@
 
 Переход идёт через /go/insurance/<key>: считаем клик (для сверки комиссии) и уводим на страницу страховщика.
 Ссылки берутся только из services/_insurance.yaml, поэтому открытого редиректа нет.
+
+Партнёрская ссылка (первое, что задано): HanseMerkur напрямую по номеру агентуры (HANSEMERKUR_ADNR),
+затем Awin (AWIN_AFFILIATE_ID + awin_mid партнёра), иначе обычная страница страховщика.
 """
-from urllib.parse import quote
-
-import yaml
-
-from . import config
+from . import config, partner_links
 from .catalog import loc
 
 AUDIENCES = ("outbound", "incoming")
 
-
-def _load() -> tuple[dict, list[dict]]:
-    path = config.SERVICES_DIR / "_insurance.yaml"
-    if not path.exists():
-        return {}, []
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    partners, offers = data.get("partners", {}), data.get("offers", [])
-    for o in offers:
-        if o.get("audience") not in AUDIENCES or o.get("partner") not in partners or not o["url"].startswith("https://"):
-            raise ValueError(f"_insurance.yaml: ошибка в {o.get('key')}")
-        o["partner_name"] = partners[o["partner"]]["name"]
-    return partners, offers
-
-
-PARTNERS, OFFERS = _load()
+PARTNERS, OFFERS = partner_links.load("_insurance.yaml", "audience", AUDIENCES)
 BY_KEY = {o["key"]: o for o in OFFERS}
 
 
@@ -34,18 +19,28 @@ def offers(audience: str | None = None) -> list[dict]:
     return [o for o in OFFERS if audience is None or o["audience"] == audience]
 
 
+def channel(offer: dict) -> str:
+    """Через что идёт комиссия: hansemerkur | awin | '' (обычная ссылка)."""
+    p = PARTNERS[offer["partner"]]
+    if p.get("hm_ba_id") and config.HANSEMERKUR_ADNR:
+        return "hansemerkur"
+    if p.get("awin_mid") and config.AWIN_AFFILIATE_ID:
+        return "awin"
+    return ""
+
+
 def affiliated(offer: dict) -> bool:
-    return bool(config.AWIN_AFFILIATE_ID and PARTNERS[offer["partner"]].get("awin_mid"))
+    return bool(channel(offer))
 
 
 def target_url(offer: dict, click_ref: str = "") -> str:
-    """Партнёрская ссылка Awin, если программа подключена, иначе обычная страница страховщика."""
-    mid = PARTNERS[offer["partner"]].get("awin_mid")
-    if not (config.AWIN_AFFILIATE_ID and mid):
-        return offer["url"]
-    url = (f"https://www.awin1.com/cread.php?awinmid={mid}&awinaffid={quote(config.AWIN_AFFILIATE_ID)}"
-           f"&ued={quote(offer['url'], safe='')}")
-    return url + (f"&clickref={quote(click_ref)}" if click_ref else "")
+    p = PARTNERS[offer["partner"]]
+    ch = channel(offer)
+    if ch == "hansemerkur":
+        return partner_links.hansemerkur_url(p["hm_ba_id"])
+    if ch == "awin":
+        return partner_links.awin_url(p["awin_mid"], offer["url"], click_ref)
+    return offer["url"]
 
 
 def digest(lang: str) -> str:
