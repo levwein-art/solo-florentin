@@ -29,6 +29,19 @@
       </dl>
     </section>
 
+    <section class="card" id="reminders">
+      <h2>Напоминания клиенту</h2>
+      {% if next_step %}<p><b>Клиент видит «что дальше»:</b> {{ next_step }}</p>{% endif %}
+      <form method="post" action="/admin/cases/{{ case.id }}/reminders" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        {% if rem_on %}<span class="badge badge-ok">включены</span> <button class="btn btn-sm btn-ghost" type="submit">Выключить для этого дела</button>
+        {% else %}<input type="hidden" name="enabled" value="1"><span class="badge badge-cancelled">выключены</span> <button class="btn btn-sm" type="submit">Включить</button>{% endif %}
+      </form>
+      {% if rem_due %}<p class="muted">Уйдёт при ближайшей рассылке:</p><ul>{% for t_ in rem_due %}<li>{{ t_ }}</li>{% endfor %}</ul>{% endif %}
+      {% if rem_sent %}<p class="muted">Уже отправлено:</p><ul>{% for r in rem_sent %}<li>{{ r.label }} · {{ r.on[8:10] }}.{{ r.on[5:7] }}.{{ r.on[:4] }}{% if r.n > 1 %} · {{ r.n }} раз{% endif %}</li>{% endfor %}</ul>{% endif %}
+      {% if not rem_due and not rem_sent %}<p class="muted">Пока напоминать не о чем.</p>{% endif %}
+    </section>
+
     <section class="card" id="track">
       <h2>Паспорт и консульство</h2>
       <ol class="track">

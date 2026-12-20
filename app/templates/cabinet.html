@@ -19,6 +19,7 @@
         {% if unread.get(c.id) %}<span class="badge badge-new">{{ t('case_new_msgs') }}: {{ unread[c.id] }}</span>{% endif %}
         {% if c.order_ref %}<small>{{ t('case_order') }} {{ c.order_ref }}{% if c.price_eur %} · {{ c.price_eur }} €{% endif %}</small>{% endif %}
       </div>
+      {% if next_steps.get(c.id) %}<p class="case-next">{{ next_steps[c.id] }}</p>{% endif %}
     </div>
     <div class="case-meter">
       {% if pct is not none %}

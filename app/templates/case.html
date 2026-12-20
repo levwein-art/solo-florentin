@@ -21,6 +21,12 @@
     <div class="progress-bar" data-percent="{{ progress.percent }}"></div>
   </div>
 </div>
+{% if stages %}
+<ol class="stages" id="stages" aria-label="{{ t('case_stages') }}">
+  {% for s in stages %}<li class="stage stage-{{ s.state }}"{% if s.state == 'current' %} aria-current="step"{% endif %}><span class="stage-dot" aria-hidden="true">{{ '✓' if s.state == 'done' else loop.index }}</span><span class="stage-label">{{ s.label }}</span></li>{% endfor %}
+</ol>
+{% endif %}
+{% if next_step %}<p class="next-step" id="next-step"><b>{{ t('case_next') }}:</b> {{ next_step }}</p>{% endif %}
 </section>
 {% if case.status == 'needs_info' %}<p class="flash flash-warn">{{ t('case_needs_info') }}</p>{% endif %}
 {% if not editable %}<p class="flash flash-err">{{ t('case_locked') }}</p>{% endif %}

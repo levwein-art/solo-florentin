@@ -24,6 +24,17 @@
   </li>{% endfor %}</ul>
 </section>
 {% endif %}
+<section class="card urgent-trips" id="urgent">
+  <h2>{{ t('adm_urgent') }}{% if urgent %} ({{ urgent|length }}){% endif %}</h2>
+  {% if urgent %}<ul>{% for u in urgent %}<li class="{{ 'late' if u.late else '' }}">
+    <a href="/admin/cases/{{ u.case.id }}"><code>{{ u.case.id[:8] }}</code> {{ u.case.user.full_name or u.case.user.email }}</a>
+    · {{ loc(services[u.case.service_key].title) if u.case.service_key in services else u.case.service_key }}
+    · въезд {{ u.arrival.strftime('%d.%m.%Y') }}, через {{ u.left }} дн. (оформление ~{{ u.lead }} дн.){% if u.late %} · <b>горит</b>{% endif %}
+    · {{ t('status_' ~ u.case.status) }}
+  </li>{% endfor %}</ul>{% else %}<p class="muted">Таких дел нет.</p>{% endif %}
+  <div class="muted">Клиентам напоминания уходят сами: в чат дела и на почту (когда она подключена), пн–сб с 9 до 19.
+  {% if user.is_admin %}<form method="post" action="/admin/reminders/run" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-sm btn-ghost" type="submit">Разослать положенные сейчас</button></form>{% endif %}</div>
+</section>
 {% if followups %}
 <section class="card followups">
   <h2>{{ t('adm_followups') }}</h2>

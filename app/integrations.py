@@ -15,7 +15,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config, files, partner_links, tickets
+from . import config, files, mailer, partner_links, tickets
 from .models import AppSetting
 
 log = logging.getLogger("visumcenter.integrations")
@@ -78,6 +78,15 @@ INTEGRATIONS: tuple[Integration, ...] = (
                 tuple(Field(tickets.link_field(k), f"{p['name']}: партнёрская ссылка", hint="https://…")
                       for k, p in tickets.PARTNERS.items()),
                 checkable=False),
+    Integration("email", "Почта · напоминания клиентам",
+                "SMTP-ящик офиса (например, info@…). Пока рабочий режим выключен, письма не уходят, "
+                "напоминания приходят клиентам только в кабинет.",
+                (Field("SMTP_HOST", "SMTP-сервер", hint="например, smtp.ionos.de"),
+                 Field("SMTP_PORT", "Порт", hint="587 (STARTTLS) или 465 (SSL)"),
+                 Field("SMTP_USER", "Логин"),
+                 Field("SMTP_PASSWORD", "Пароль", secret=True),
+                 Field("MAIL_FROM", "Адрес отправителя", hint="Visumcenter <info@visumcenter.de>"),
+                 Field("MAIL_LIVE", "Рабочий режим: письма уходят клиентам", kind="bool"))),
     Integration("anthropic", "Claude · ИИ-ассистент и проверка документов", "Ключ из console.anthropic.com.",
                 (Field("ANTHROPIC_API_KEY", "API key", secret=True),
                  Field("ANTHROPIC_MODEL", "Модель"))),
@@ -99,6 +108,8 @@ def _parse(f: Field, raw: str):
     if f.key in ("HANSEMERKUR_ADNR", "AWIN_AFFILIATE_ID") and raw and not raw.isdigit():
         raise ValueError(f.key)
     if f.key.startswith("TICKET_LINK_") and raw and not partner_links.is_https(raw):
+        raise ValueError(f.key)
+    if f.key == "SMTP_PORT" and raw and not raw.isdigit():
         raise ValueError(f.key)
     if f.key == "WHATSAPP_NUMBER":
         return raw.replace("+", "").replace(" ", "")
@@ -263,7 +274,7 @@ def _check_anthropic():
 
 
 _CHECKS = {"webex": _check_webex, "telegram": _check_telegram, "whatsapp": _check_whatsapp,
-           "stripe": _check_stripe, "anthropic": _check_anthropic}
+           "stripe": _check_stripe, "anthropic": _check_anthropic, "email": mailer.check}
 
 
 def new_secret() -> str:

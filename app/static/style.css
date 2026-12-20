@@ -690,3 +690,21 @@ img { max-width: 100%; height: auto; }
   .header-right .btn { padding: 7px 8px; }
 }
 @media (max-width: 640px) { .section.wrap { padding-left: 16px; padding-right: 16px; } .section { padding: 48px 0; } }
+
+/* этапы заказа и «что дальше» (app/reminders.py) */
+.stages { list-style: none; display: flex; gap: 0; padding: 0; margin: 4px 0 18px; counter-reset: none; }
+.stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  font-size: .82rem; color: var(--muted); min-width: 0; }
+.stage::before { content: ""; position: absolute; top: 13px; left: -50%; width: 100%; height: 2px; background: var(--border); z-index: 0; }
+.stage:first-child::before { display: none; }
+.stage-dot { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 650; font-size: .8rem; background: var(--surface); border: 2px solid var(--border-strong); color: var(--muted); }
+.stage-done .stage-dot { background: var(--success); border-color: var(--success); color: #fff; }
+.stage-done::before, .stage-current::before { background: var(--success); }
+.stage-current .stage-dot { border-color: var(--action); color: var(--action); box-shadow: 0 0 0 4px var(--surface-selected); }
+.stage-current { color: var(--text); font-weight: 600; }
+.stage-label { overflow-wrap: anywhere; }
+.next-step { background: var(--surface-selected); border-radius: var(--r-md); padding: 10px 14px; margin: 0 0 18px; }
+.case-next { margin: 6px 0 0; font-size: .9rem; color: var(--muted-strong); }
+.urgent-trips li.late { color: var(--danger); }
+@media (max-width: 560px) { .stage { font-size: .72rem; } .stage-dot { width: 24px; height: 24px; } .stage::before { top: 11px; } }

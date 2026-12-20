@@ -11,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import config
 from .db import SessionLocal, init_db
-from . import dialogs, integrations, retention
+from . import dialogs, integrations, reminders, retention
 from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
 from .routes_cabinet import router as cabinet_router
@@ -41,15 +41,32 @@ async def _cleanup_loop() -> None:
             logging.getLogger("visumcenter").exception("daily cleanup failed")
 
 
+def _hourly_reminders() -> None:
+    """Напоминания клиентам (только в рабочее время) и утренняя сводка сотрудникам (раз в день)."""
+    with SessionLocal() as db:
+        reminders.run(db)
+        reminders.send_staff_digest(db)
+
+
+async def _reminder_loop() -> None:
+    while True:
+        await asyncio.sleep(3600)
+        try:
+            await asyncio.to_thread(_hourly_reminders)
+        except Exception:  # noqa: BLE001
+            logging.getLogger("visumcenter").exception("reminders failed")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
     _daily_cleanup()
     with SessionLocal() as db:
         integrations.refresh(db)
-    task = asyncio.create_task(_cleanup_loop())
+    loops = [asyncio.create_task(_cleanup_loop()), asyncio.create_task(_reminder_loop())]
     yield
-    task.cancel()
+    for t in loops:
+        t.cancel()
 
 
 app = FastAPI(title="Visumcenter", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

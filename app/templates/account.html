@@ -11,6 +11,15 @@
       <button class="btn" type="submit">{{ t('account_sessions_btn') }}</button>
     </form>
   </div>
+  <div class="card" id="reminders">
+    <h2>{{ t('account_reminders_title') }}</h2>
+    <p>{{ t('account_reminders_text') }}</p>
+    <form method="post" action="/account/reminders" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label class="check"><input type="checkbox" name="email_reminders" value="1" {% if user.email_reminders %}checked{% endif %}> {{ t('account_reminders_label') }}</label>
+      <button class="btn" type="submit">{{ t('account_reminders_btn') }}</button>
+    </form>
+  </div>
   <div class="card">
     <h2>{{ t('account_export_title') }}</h2>
     <p>{{ t('account_export_text') }}</p>

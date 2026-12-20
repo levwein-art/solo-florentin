@@ -143,6 +143,17 @@ def account(request: Request, user: User = Depends(require_user)):
     return render(request, "account.html", user=user)
 
 
+@router.post("/account/reminders", dependencies=[Depends(csrf_guard)])
+def account_reminders(request: Request, email_reminders: str = Form(""), user: User = Depends(require_user),
+                      db: Session = Depends(get_db)):
+    """Напоминания по почте вкл/выкл. В кабинете они приходят всегда."""
+    user.email_reminders = bool(email_reminders)
+    db.commit()
+    audit(db, "email_reminders_" + ("on" if user.email_reminders else "off"), user_id=user.id)
+    flash(request, "account_reminders_saved")
+    return RedirectResponse("/account", status_code=303)
+
+
 @router.post("/account/export", dependencies=[Depends(csrf_guard)])
 def export_account(
     request: Request,
