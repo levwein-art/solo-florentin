@@ -69,6 +69,12 @@ MAIL_FROM = os.getenv("MAIL_FROM", "").strip()
 MAIL_LIVE = os.getenv("VC_MAIL_LIVE", "0") == "1"
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
 
+# Автоблог (app/blog.py, источники в services/_blog.yaml). BLOG_FETCH=1 — раз в день забирать новости из лент
+# и писать черновики статей через ИИ (нужен ANTHROPIC_API_KEY). BLOG_AUTOPUBLISH=1 — публиковать без проверки
+# сотрудником; по умолчанию 0: черновик ждёт кнопки «Опубликовать» в /admin/blog.
+BLOG_FETCH = os.getenv("BLOG_FETCH", "1") == "1"
+BLOG_AUTOPUBLISH = os.getenv("BLOG_AUTOPUBLISH", "0") == "1"
+
 # 1 — юридические тексты проверены юристом/владельцем: убрать плашку «ENTWURF»
 LEGAL_FINAL = os.getenv("LEGAL_FINAL", "0") == "1"
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))

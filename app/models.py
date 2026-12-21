@@ -399,3 +399,44 @@ class RetainedRecord(Base):
     legal_basis: Mapped[str] = mapped_column(String(120), default="")
     delete_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class BlogItem(Base):
+    """Новость из внешней ленты (services/_blog.yaml). Храним только заголовок, короткую выжимку и ссылку."""
+    __tablename__ = "blog_items"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    source: Mapped[str] = mapped_column(String(40), index=True)
+    source_name: Mapped[str] = mapped_column(String(120), default="")  # издание (у Google News — настоящий автор)
+    url: Mapped[str] = mapped_column(String(1000), unique=True)
+    title: Mapped[str] = mapped_column(String(400), default="")
+    summary: Mapped[str] = mapped_column(Text, default="")  # выжимка (несколько предложений), не полный текст
+    lang: Mapped[str] = mapped_column(String(5), default="de")
+    country: Mapped[str] = mapped_column(String(40), default="")  # ключ страны из каталога, если узнали
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    # new — ждёт; used — по ней написана статья; skipped — сотрудник или система отказались
+    status: Mapped[str] = mapped_column(String(12), default="new", index=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
+class BlogPost(Base):
+    """Статья блога на одном языке. Переводы одной статьи связаны group_id (для hreflang)."""
+    __tablename__ = "blog_posts"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    group_id: Mapped[str] = mapped_column(String(32), index=True, default=_uuid)
+    lang: Mapped[str] = mapped_column(String(5), index=True)
+    slug: Mapped[str] = mapped_column(String(140), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(200), default="")
+    description: Mapped[str] = mapped_column(String(320), default="")  # meta description
+    keyword: Mapped[str] = mapped_column(String(120), default="")  # главный поисковый запрос статьи
+    body: Mapped[str] = mapped_column(Text, default="")  # упрощённый Markdown (см. blog.to_html)
+    country: Mapped[str] = mapped_column(String(40), default="")
+    source_name: Mapped[str] = mapped_column(String(120), default="")
+    source_url: Mapped[str] = mapped_column(String(1000), default="")
+    item_id: Mapped[str | None] = mapped_column(ForeignKey("blog_items.id", ondelete="SET NULL"), nullable=True)
+    # draft — ждёт проверки; published — на сайте; archived — снята
+    status: Mapped[str] = mapped_column(String(12), default="draft", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    published_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

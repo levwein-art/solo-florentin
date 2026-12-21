@@ -1,0 +1,54 @@
+# Автоблог: откуда берём новости, какие темы нам нужны и под какие запросы пишем статьи.
+# Ленты проверены 21.12.2026. Мы НЕ копируем чужие тексты: из новости берём только факты
+# (короткая выжимка), статью пишет ИИ своими словами со ссылкой на источник.
+#
+# kind: rss  — RSS 2.0 или Atom
+#       aa   — открытые данные Auswärtiges Amt (JSON, изменения Reise- und Sicherheitshinweise)
+# countries: для aa — какие страны следить (ключи из _visa_catalog.yaml); пусто = все наши страны.
+sources:
+  - key: schengenvisainfo
+    name: SchengenVisaInfo News
+    kind: rss
+    url: https://www.schengenvisainfo.com/news/feed/
+    lang: en
+  - key: gnews-visum-russland
+    name: Google News · Visum Russland
+    kind: rss
+    url: https://news.google.com/rss/search?q=Visum+Russland&hl=de&gl=DE&ceid=DE:de
+    lang: de
+  - key: gnews-einreise
+    name: Google News · Einreisebestimmungen
+    kind: rss
+    url: https://news.google.com/rss/search?q=Einreisebestimmungen+Visum&hl=de&gl=DE&ceid=DE:de
+    lang: de
+  - key: gnews-etias-ees
+    name: Google News · ETIAS / EES / ETA
+    kind: rss
+    url: https://news.google.com/rss/search?q=ETIAS+OR+EES+OR+%22UK+ETA%22+OR+ESTA&hl=de&gl=DE&ceid=DE:de
+    lang: de
+  - key: aa-travelwarning
+    name: Auswärtiges Amt · Reise- und Sicherheitshinweise
+    kind: aa
+    url: https://www.auswaertiges-amt.de/opendata/travelwarning
+    lang: de
+
+# Слова, по которым новость считается «нашей». Вес = сколько очков даёт совпадение.
+# Новость без совпадений (score 0) в блог не идёт; ниже min_score — тоже.
+topics:
+  - {words: [visum, visa, viza, виза, визы], weight: 3}
+  - {words: [einreise, entry requirements, въезд, border, grenze], weight: 2}
+  - {words: [e-visum, e-visa, evisa, электронная виза, eta, esta, etias, ees], weight: 3}
+  - {words: [reisepass, passport, паспорт, konsulat, consulate, консульств, botschaft, embassy, посольств], weight: 2}
+  - {words: [reisewarnung, sicherheitshinweise, travel advice, travel warning], weight: 2}
+  - {words: [flug, flight, airline, reise, travel, urlaub], weight: 1}
+min_score: 3
+
+# Запросы, под которые хотим находиться в поиске (ИИ вплетает подходящие в статью, без переспама).
+seo_keywords:
+  de: [Visum beantragen, Visum Russland, E-Visum, Visumservice Frankfurt, Einreisebestimmungen, Visa Agentur, ESTA beantragen, UK ETA]
+  ru: [оформить визу, виза в Россию, электронная виза, визовый центр Франкфурт, правила въезда, ESTA, ETA Великобритания]
+  en: [apply for a visa, Russia visa, e-visa, visa service Frankfurt, entry requirements, ESTA application, UK ETA]
+
+# Сколько статей ИИ пишет в день (каждая — на всех языках сайта) и сколько дней храним необработанные новости.
+daily_articles: 2
+keep_items_days: 60

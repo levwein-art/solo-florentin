@@ -493,6 +493,36 @@ _EXTRA["ru"]["account_lang_text"] = ("Письма, напоминания и с
                                      "(переключатель DE · EN · RU вверху). Сейчас:")
 _EXTRA["de"]["account_lang_text"] = ("E-Mails, Erinnerungen und Nachrichten im Vorgang erhalten Sie in der Sprache, die Sie auf der "
                                      "Website gewählt haben (Umschalter DE · EN · RU oben). Aktuell:")
+_EXTRA["ru"].update({
+    "nav_blog": "Новости", "blog_title": "Новости о визах и въезде",
+    "blog_lead": "Что меняется в визовых правилах, на границах и в консульствах, и что это значит для вашей поездки.",
+    "blog_empty": "Скоро здесь появятся первые статьи.", "blog_more": "Читать", "blog_older": "Старые статьи →",
+    "blog_newer": "← Новые статьи", "blog_source": "Источник", "blog_back": "← Все новости",
+    "blog_cta_title": "Нужна виза или документы?", "blog_cta_text": "Мы оформим всё онлайн: анкета и документы в личном кабинете, проверка сотрудником, подача.",
+    "blog_cta_country": "Оформить", "blog_cta_all": "Все страны и цены", "blog_draft": "Черновик: статью видят только сотрудники.",
+    "blog_other_langs": "Эта статья на других языках",
+    "blog_disclaimer": "Статья подготовлена по открытым источникам и не заменяет официальную информацию. Перед поездкой проверьте актуальные правила.",
+    "adm_blog_fetched": "Ленты обновлены.", "adm_blog_no_ai": "ИИ не подключён (нет ANTHROPIC_API_KEY): статью можно написать только вручную.",
+    "adm_blog_writing": "ИИ пишет статью на всех языках, через 1–2 минуты обновите страницу.",
+    "adm_blog_saved": "Сохранено.", "adm_blog_publish": "Опубликовано на сайте.", "adm_blog_unpublish": "Статья снята с сайта.",
+    "adm_blog_draft": "Статья снова черновик.", "adm_blog_rewrite": "ИИ переписал статью с учётом SEO-проверок.",
+    "adm_blog_deleted": "Статья удалена.", "adm_blog_too_short": "Нужны заголовок и текст хотя бы из пары абзацев.",
+})
+_EXTRA["de"].update({
+    "nav_blog": "News", "blog_title": "News zu Visa und Einreise",
+    "blog_lead": "Was sich bei Visaregeln, an Grenzen und in Konsulaten ändert und was das für Ihre Reise bedeutet.",
+    "blog_empty": "Bald erscheinen hier die ersten Artikel.", "blog_more": "Weiterlesen", "blog_older": "Ältere Artikel →",
+    "blog_newer": "← Neuere Artikel", "blog_source": "Quelle", "blog_back": "← Alle News",
+    "blog_cta_title": "Sie brauchen ein Visum oder Dokumente?", "blog_cta_text": "Wir erledigen alles online: Antrag und Unterlagen im Kundenbereich, Prüfung durch unser Team, Einreichung.",
+    "blog_cta_country": "Beantragen", "blog_cta_all": "Alle Länder und Preise", "blog_draft": "Entwurf: nur für Mitarbeiter sichtbar.",
+    "blog_other_langs": "Dieser Artikel in anderen Sprachen",
+    "blog_disclaimer": "Der Artikel beruht auf öffentlichen Quellen und ersetzt keine amtlichen Informationen. Bitte prüfen Sie vor der Reise die aktuellen Regeln.",
+    "adm_blog_fetched": "Feeds aktualisiert.", "adm_blog_no_ai": "KI nicht verbunden (kein ANTHROPIC_API_KEY): Artikel nur manuell.",
+    "adm_blog_writing": "Die KI schreibt den Artikel in allen Sprachen, Seite in 1–2 Minuten neu laden.",
+    "adm_blog_saved": "Gespeichert.", "adm_blog_publish": "Veröffentlicht.", "adm_blog_unpublish": "Artikel offline genommen.",
+    "adm_blog_draft": "Artikel ist wieder Entwurf.", "adm_blog_rewrite": "Die KI hat den Artikel nach den SEO-Prüfungen überarbeitet.",
+    "adm_blog_deleted": "Artikel gelöscht.", "adm_blog_too_short": "Titel und Text mit mindestens ein paar Absätzen nötig.",
+})
 for _lang, _table in _EXTRA.items():
     STRINGS[_lang].update(_table)
 

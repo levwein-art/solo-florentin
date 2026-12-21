@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} · Visumcenter{% endblock %}
+{% block head %}
+  <meta name="description" content="{{ post.description }}">
+  <link rel="canonical" href="{{ canonical }}">
+  {% for a in alternates %}<link rel="alternate" hreflang="{{ a.lang }}" href="{{ base_url }}/blog/{{ a.slug }}">
+  {% endfor %}
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{ post.title }}">
+  <meta property="og:description" content="{{ post.description }}">
+  <meta property="og:url" content="{{ canonical }}">
+  {% if post.status != 'published' %}<meta name="robots" content="noindex">{% endif %}
+  <script type="application/ld+json">{{ ld_json | safe }}</script>
+{% endblock %}
+{% block content %}
+<article class="blog-article" lang="{{ post.lang }}">
+  <p><a class="link-arrow" href="/blog">{{ t('blog_back') }}</a></p>
+  {% if post.status != 'published' %}<p class="flash flash-error">{{ t('blog_draft') }}</p>{% endif %}
+  <h1>{{ post.title }}</h1>
+  <p class="muted"><time datetime="{{ (post.published_at or post.created_at).isoformat() }}">{{ fmt_dt(post.published_at or post.created_at)[:10] }}</time></p>
+  <div class="prose">{{ body_html | safe }}</div>
+  {% if post.source_url %}<p class="muted"><small>{{ t('blog_source') }}: <a href="{{ post.source_url }}" rel="nofollow noopener" target="_blank">{{ post.source_name or post.source_url }}</a></small></p>{% endif %}
+  <p class="muted"><small>{{ t('blog_disclaimer') }}</small></p>
+  <aside class="card blog-cta">
+    <h2>{{ t('blog_cta_title') }}</h2>
+    <p>{{ t('blog_cta_text') }}</p>
+    {% if country %}{% set mp = min_price(country) %}
+    <a class="btn" href="/visa/{{ country.key }}">{{ t('blog_cta_country') }}: {{ loc(country.name) }}{% if mp %} · {{ t('visa_from') }} {{ mp }} €{% endif %}</a>
+    {% endif %}
+    <a class="btn {% if country %}btn-ghost{% endif %}" href="/visa">{{ t('blog_cta_all') }}</a>
+  </aside>
+  {% set others = alternates | rejectattr('id', 'equalto', post.id) | list %}
+  {% if others %}
+  <p class="muted"><small>{{ t('blog_other_langs') }}: {% for a in others %}<a href="/blog/{{ a.slug }}" hreflang="{{ a.lang }}">{{ a.lang | upper }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</small></p>
+  {% endif %}
+</article>
+{% endblock %}
