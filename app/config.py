@@ -73,6 +73,11 @@ PLACETEL_NOTIFY_SECRET = os.getenv("PLACETEL_NOTIFY_SECRET", "").strip()  # об
 PLACETEL_SIPUID = os.getenv("PLACETEL_SIPUID", "").strip()  # SIP-пользователь, с которого набираем «перезвонить»
 WEBEX_API_BASE = os.getenv("WEBEX_API_BASE", "https://webexapis.com/v1").rstrip("/")
 WEBEX_ACCESS_TOKEN = os.getenv("WEBEX_ACCESS_TOKEN", "").strip()  # токен Service App из Control Hub
+# Токен Service App живёт 14 дней; с client_id/secret и refresh token система обновляет его сама.
+WEBEX_CLIENT_ID = os.getenv("WEBEX_CLIENT_ID", "").strip()
+WEBEX_CLIENT_SECRET = os.getenv("WEBEX_CLIENT_SECRET", "").strip()
+WEBEX_REFRESH_TOKEN = os.getenv("WEBEX_REFRESH_TOKEN", "").strip()
+WEBEX_TOKEN_EXPIRES = os.getenv("WEBEX_TOKEN_EXPIRES", "").strip()  # ISO-время окончания access token
 WEBEX_WEBHOOK_SECRET = os.getenv("WEBEX_WEBHOOK_SECRET", "").strip()
 # Линии, звонок на которые всегда срочный (сразу уведомление сотруднику). По умолчанию экспресс-хотлайн.
 TELEPHONY_URGENT_LINES = [x.strip() for x in os.getenv("TELEPHONY_URGENT_LINES", "+491623555000").split(",") if x.strip()]

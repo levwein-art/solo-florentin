@@ -56,7 +56,12 @@ INTEGRATIONS: tuple[Integration, ...] = (
                  Field("PLACETEL_SIPUID", "SIP-пользователь для «перезвонить»", hint="С какого аппарата набирать клиента"))),
     Integration("webex", "Webex Calling",
                 "Токен Service App из Control Hub. Вебхук звонков регистрируется кнопкой на странице «Телефония».",
-                (Field("WEBEX_ACCESS_TOKEN", "Access token (Service App)", secret=True),
+                (Field("WEBEX_CLIENT_ID", "Client ID (Service App)"),
+                 Field("WEBEX_CLIENT_SECRET", "Client Secret", secret=True),
+                 Field("WEBEX_ACCESS_TOKEN", "Access token", secret=True),
+                 Field("WEBEX_REFRESH_TOKEN", "Refresh token", secret=True,
+                       hint="С ним и Client ID/Secret access token обновляется автоматически"),
+                 Field("WEBEX_TOKEN_EXPIRES", "Access token действует до", hint="Заполняется само при обновлении"),
                  Field("WEBEX_WEBHOOK_SECRET", "Секрет вебхука", secret=True, hint="Пусто — создастся при регистрации вебхука"))),
     Integration("telegram", "Telegram · уведомления сотрудникам",
                 "Бот от @BotFather. Chat ID сотрудников — через запятую.",
@@ -206,8 +211,10 @@ def _status(r: httpx.Response) -> str:
 
 
 def _check_webex():
+    from . import telephony
+    telephony.webex_ensure_token(force=not config.WEBEX_ACCESS_TOKEN)
     if not config.WEBEX_ACCESS_TOKEN:
-        return False, "Не задан access token"
+        return False, "Не задан access token (или refresh token + Client ID/Secret)"
     r = httpx.get(f"{config.WEBEX_API_BASE}/people/me", timeout=15,
                   headers={"Authorization": f"Bearer {config.WEBEX_ACCESS_TOKEN}"})
     if r.status_code >= 400:

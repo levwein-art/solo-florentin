@@ -59,17 +59,20 @@ async def webex_calls(request: Request, background: BackgroundTasks, db: Session
 def calls_page(request: Request, period: str = "30d", staff: User = Depends(require_staff), db: Session = Depends(get_db)):
     if period not in telephony.PERIODS:
         period = "30d"
+    if config.TELEPHONY_PROVIDER == "webex":
+        telephony.webex_ensure_token()  # продлевает токен, пока панелью пользуются (refresh token живёт 90 дней)
     recent = list(db.scalars(select(PhoneCall).order_by(PhoneCall.started_at.desc()).limit(100)))
     return render(request, "admin/calls.html", user=staff, callbacks=telephony.open_callbacks(db), recent=recent,
                   enabled=telephony.enabled(), live=config.TELEPHONY_LIVE, st=telephony.stats(db, period),
                   period=period, periods=telephony.PERIODS, webhook_url=telephony.webhook_url(),
-                  has_token=bool(config.WEBEX_ACCESS_TOKEN), provider=config.TELEPHONY_PROVIDER,
+                  has_token=bool(config.WEBEX_ACCESS_TOKEN or config.WEBEX_REFRESH_TOKEN), provider=config.TELEPHONY_PROVIDER,
                   provider_title={"placetel": "Placetel", "webex": "Webex Calling"}.get(config.TELEPHONY_PROVIDER, ""), result=request.session.pop("telephony_result", None))
 
 
 @router.post("/admin/calls/webhook", dependencies=[Depends(csrf_guard)])
 def register_webhook(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     """Подписаться на события звонков в Webex. Секрет вебхука создаётся, если его ещё нет."""
+    telephony.webex_ensure_token()
     if config.WEBEX_ACCESS_TOKEN and not config.WEBEX_WEBHOOK_SECRET:
         integrations.set_value(db, "WEBEX_WEBHOOK_SECRET", integrations.new_secret(), admin.id)
     ok, text = telephony.webex_register_webhook()

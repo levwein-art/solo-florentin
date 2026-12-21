@@ -218,10 +218,49 @@ def notify(call: PhoneCall, actions: list[str]) -> int:
 
 # ---------- исходящие действия (тестовый режим по умолчанию) ----------
 
+def webex_ensure_token(force: bool = False) -> bool:
+    """Обновить access token Service App по refresh token, если он истекает в ближайшие 2 дня (или force).
+    Новые токены сохраняются в «Подключениях» зашифрованными. Вернуть True, если токен обновлён."""
+    if not (config.WEBEX_REFRESH_TOKEN and config.WEBEX_CLIENT_ID and config.WEBEX_CLIENT_SECRET):
+        return False
+    from datetime import timedelta
+    expires = None
+    if config.WEBEX_TOKEN_EXPIRES:
+        try:
+            expires = _aware(datetime.fromisoformat(config.WEBEX_TOKEN_EXPIRES))
+        except ValueError:
+            expires = None
+    now = datetime.now(timezone.utc)
+    if not force and config.WEBEX_ACCESS_TOKEN and expires and expires - now > timedelta(days=2):
+        return False
+    try:
+        r = httpx.post(f"{config.WEBEX_API_BASE}/access_token", timeout=15, data={
+            "grant_type": "refresh_token", "client_id": config.WEBEX_CLIENT_ID,
+            "client_secret": config.WEBEX_CLIENT_SECRET, "refresh_token": config.WEBEX_REFRESH_TOKEN})
+    except httpx.HTTPError as e:
+        log.error("Webex: обновление токена, сеть: %s", e)
+        return False
+    if r.status_code >= 400:
+        log.error("Webex: обновление токена: %s", r.status_code)
+        return False
+    d = r.json()
+    from . import integrations
+    from .db import SessionLocal
+    with SessionLocal() as db:
+        integrations.set_value(db, "WEBEX_ACCESS_TOKEN", d["access_token"])
+        if d.get("refresh_token"):
+            integrations.set_value(db, "WEBEX_REFRESH_TOKEN", d["refresh_token"])
+        integrations.set_value(db, "WEBEX_TOKEN_EXPIRES",
+                               (now + timedelta(seconds=int(d.get("expires_in", 1209600)))).isoformat(timespec="minutes"))
+    log.info("Webex: access token обновлён")
+    return True
+
+
 def _webex_post(path: str, body: dict) -> bool:
     if not config.TELEPHONY_LIVE:
         log.info("Телефония в тестовом режиме, не отправлено: POST %s %s", path, sorted(body))
         return False
+    webex_ensure_token()
     if not config.WEBEX_ACCESS_TOKEN:
         log.warning("Телефония: нет WEBEX_ACCESS_TOKEN")
         return False
@@ -339,6 +378,7 @@ def webhook_url() -> str:
 def webex_register_webhook() -> tuple[bool, str]:
     """Создать в Webex вебхук telephony_calls на наш адрес (идемпотентно: существующий с тем же адресом не дублируется).
     Это только подписка на события звонков, звонками она не управляет."""
+    webex_ensure_token()
     if not config.WEBEX_ACCESS_TOKEN:
         return False, "Не задан access token Webex"
     if not config.WEBEX_WEBHOOK_SECRET:

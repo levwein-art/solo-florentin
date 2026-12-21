@@ -221,3 +221,27 @@ def test_placetel_outgoing_not_missed(make_session, monkeypatch):
     with SessionLocal() as db:
         o = db.query(PhoneCall).filter_by(external_id="po1").one()
     assert o.direction == "out" and o.remote_number == "+491709998887" and not o.missed and sent == []
+
+
+def test_webex_token_refresh(monkeypatch):
+    from app import integrations
+    with SessionLocal() as db:
+        for k, v in (("WEBEX_CLIENT_ID", "cid"), ("WEBEX_CLIENT_SECRET", "csec"), ("WEBEX_REFRESH_TOKEN", "r1"),
+                     ("WEBEX_ACCESS_TOKEN", "old"), ("WEBEX_TOKEN_EXPIRES", "2026-01-01T00:00+00:00")):
+            integrations.set_value(db, k, v)
+    posted = []
+
+    class R:
+        status_code = 200
+
+        def json(self):
+            return {"access_token": "new", "refresh_token": "r2", "expires_in": 1209600}
+    monkeypatch.setattr(telephony.httpx, "post", lambda url, **k: posted.append((url, k["data"])) or R())
+    assert telephony.webex_ensure_token() is True
+    assert posted[0][0].endswith("/access_token") and posted[0][1]["grant_type"] == "refresh_token"
+    assert config.WEBEX_ACCESS_TOKEN == "new" and config.WEBEX_REFRESH_TOKEN == "r2"
+    assert telephony.webex_ensure_token() is False  # свежий токен не трогаем
+    with SessionLocal() as db:
+        integrations.save(db, "webex", {f"reset_{k}": "1" for k in ("WEBEX_CLIENT_ID", "WEBEX_CLIENT_SECRET",
+                          "WEBEX_REFRESH_TOKEN", "WEBEX_ACCESS_TOKEN", "WEBEX_TOKEN_EXPIRES")}, None)
+    assert config.WEBEX_ACCESS_TOKEN == ""
