@@ -94,6 +94,7 @@ EN = {
     "order_total": "Total", "order_submit": "Continue to questionnaire",
     "order_on_request": "We confirm the price before starting work.",
     "order_created": "Order created. Please fill in the questionnaire and upload the documents.",
+    "case_travelers": "Travellers in this order", "case_traveler": "Traveller",
     "case_price": "Price", "case_order": "Order", "case_option": "Processing",
     "landing_countries": "Popular destinations", "landing_all_countries": "All countries →",
     "landing_consular_text": "Passport, citizenship, certificates, powers of attorney, apostille.",

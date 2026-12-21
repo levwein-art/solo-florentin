@@ -151,3 +151,11 @@ def test_legal_pages_show_company_and_draft_banner(make_session):
         page = c.get(path).text
         assert "SOLO FLORENTIN" in page and "ENTWURF" in page
     assert "HRB 36665" in c.get("/impressum").text
+
+
+def test_templates_have_no_inline_styles():
+    """CSP запрещает style="...": браузер их молча игнорирует (так было с полем цены в админке)."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / "app" / "templates"
+    offenders = [str(p.relative_to(root)) for p in root.rglob("*.html") if 'style="' in p.read_text(encoding="utf-8")]
+    assert offenders == []

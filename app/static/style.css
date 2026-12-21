@@ -354,6 +354,12 @@ h1 .flag { font-size: .9em; }
 .price-row span { flex: 1; }
 .price-row b { white-space: nowrap; }
 .case-meta { color: var(--muted); margin: 0 0 8px; }
+.travelers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.travelers-label { color: var(--muted); font-size: .9rem; margin-right: 4px; }
+.traveler { padding: 4px 12px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: .9rem; color: var(--text); text-decoration: none; background: var(--surface); }
+.traveler:hover { border-color: var(--action); }
+.traveler.on { background: var(--action); border-color: var(--action); color: #fff; }
+.input-price { width: 7rem; }
 .msg-user a { color: #fff; }
 .msg a { font-weight: 600; word-break: break-all; }
 .cc { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--surface-muted);

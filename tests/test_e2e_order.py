@@ -210,3 +210,22 @@ def test_whole_order_end_to_end(make_session, monkeypatch):
         assert "TESTOV" not in blob and "@" not in blob
     # старая сессия больше не работает
     assert client.c.get(f"/cases/{cid}").status_code in (303, 401, 404)
+
+
+def test_group_order_shows_each_traveller(make_session):
+    """Групповой заказ: на странице дела видно всех путешественников и можно перейти к каждому."""
+    s = make_session()
+    s.register(f"group-{uuid.uuid4().hex[:8]}@example.com")
+    r = s.post_form("/order/ru-evisa", {"option": "standard", "travelers": "3"}, token_from="/order/ru-evisa")
+    assert r.status_code == 303
+    first = r.headers["location"]
+    with SessionLocal() as db:
+        case = db.get(Case, first.rsplit("/", 1)[1])
+        ids = [c.id for c in db.scalars(select(Case).where(Case.order_ref == case.order_ref).order_by(Case.created_at, Case.id))]
+    assert len(ids) == 3
+    page = s.c.get(first).text
+    for i, cid in enumerate(ids, 1):
+        assert f'href="/cases/{cid}"' in page
+        assert f"Путешественник {i}" in page
+    cab = s.c.get("/cabinet").text
+    assert cab.index("Путешественник 1/3") < cab.index("Путешественник 2/3") < cab.index("Путешественник 3/3")

@@ -17,7 +17,7 @@
       <div class="case-tags">
         <span class="badge badge-{{ c.status }}">{{ t('status_' ~ c.status) }}</span>
         {% if unread.get(c.id) %}<span class="badge badge-new">{{ t('case_new_msgs') }}: {{ unread[c.id] }}</span>{% endif %}
-        {% if c.order_ref %}<small>{{ t('case_order') }} {{ c.order_ref }}{% if c.price_eur %} · {{ c.price_eur }} €{% endif %}</small>{% endif %}
+        {% if c.order_ref %}<small>{{ t('case_order') }} {{ c.order_ref }}{% if c.id in traveler_no %} · {{ t('case_traveler') }} {{ traveler_no[c.id][0] }}/{{ traveler_no[c.id][1] }}{% set nm = traveler_name(c) %}{% if nm %}: {{ nm }}{% endif %}{% endif %}{% if c.price_eur %} · {{ c.price_eur }} €{% endif %}</small>{% endif %}
       </div>
       {% if next_steps.get(c.id) %}<p class="case-next">{{ next_steps[c.id] }}</p>{% endif %}
     </div>

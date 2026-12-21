@@ -7,6 +7,14 @@
   <span class="badge badge-{{ case.status }}">{{ t('status_' ~ case.status) }}</span>
 </div>
 
+{% if travelers %}
+<nav class="travelers" aria-label="{{ t('case_travelers') }}">
+  <span class="travelers-label">{{ t('case_travelers') }}:</span>
+  {% for c in travelers %}{% set nm = traveler_name(c) %}
+  <a href="/cases/{{ c.id }}" class="traveler{% if c.id == case.id %} on{% endif %}"{% if c.id == case.id %} aria-current="page"{% endif %}>{{ (traveler_no[c.id][0] ~ '. ' ~ nm) if nm else (t('case_traveler') ~ ' ' ~ traveler_no[c.id][0]) }}{% if c.status not in ('draft', 'collecting', 'needs_info') %} ✓{% endif %}</a>
+  {% endfor %}
+</nav>
+{% endif %}
 {% if case.service_key == 'ru-consular-visa' and case.answers.get('purpose') == 'tourist' %}
 <p><a href="/cases/{{ case.id }}/voucher">{{ {'de':'Touristischer Voucher und Unterkunft','ru':'Туристический ваучер и размещение','en':'Travel voucher and accommodation'}[lang] }}</a></p>{% endif %}
 <p class="case-meta">

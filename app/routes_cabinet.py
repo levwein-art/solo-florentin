@@ -22,7 +22,12 @@ def _lang(request: Request) -> str:
 def cabinet(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     if user.is_staff:
         return RedirectResponse("/admin", status_code=303)
-    cases = sorted(user.cases, key=lambda c: c.created_at, reverse=True)
+    numbers = order_travelers(user)
+    started = {}
+    for c in user.cases:  # заказ целиком: по времени первого путешественника, внутри — по номеру
+        key = c.order_ref or c.id
+        started[key] = min(started.get(key, c.created_at), c.created_at)
+    cases = sorted(user.cases, key=lambda c: (-started[c.order_ref or c.id].timestamp(), numbers.get(c.id, (0, 0))[0]))
     progress = {}
     for c in cases:
         svc = catalog.get_service(c.service_key)
@@ -32,6 +37,7 @@ def cabinet(request: Request, user: User = Depends(require_user), db: Session = 
         request, "cabinet.html", user=user, cases=cases, unread={c.id: casechat.unread_for_client(c) for c in cases},
         progress=progress, next_steps={c.id: reminders.next_step(c, _lang(request)) for c in cases},
         services=list(catalog.CATALOG.values()), services_by_key=catalog.CATALOG,
+        traveler_no=numbers, traveler_name=traveler_name,
     )
 
 
@@ -55,8 +61,31 @@ def valid_documents(case: Case) -> list[Document]:
     return [d for d in case.documents if d.review != "rejected"]
 
 
+def traveler_name(case: Case) -> str:
+    a = case.answers or {}
+    return " ".join(x for x in (a.get("first_name_latin"), a.get("last_name_latin")) if x)[:80]
+
+
+def order_travelers(user: User) -> dict[str, tuple[int, int]]:
+    """Номер путешественника в групповом заказе: case.id -> (номер, всего). Одиночные дела не попадают."""
+    groups: dict[str, list[Case]] = {}
+    for c in user.cases:
+        if c.order_ref:
+            groups.setdefault(c.order_ref, []).append(c)
+    out = {}
+    for rows in groups.values():
+        if len(rows) > 1:
+            rows.sort(key=lambda c: (c.created_at, c.id))
+            for i, c in enumerate(rows, 1):
+                out[c.id] = (i, len(rows))
+    return out
+
+
 def _case_page(request: Request, user: User, case: Case, status_code: int = 200, errors: dict | None = None, values: dict | None = None):
     svc = catalog.get_service(case.service_key)
+    numbers = order_travelers(user)
+    travelers = sorted((c for c in user.cases if c.id in numbers and c.order_ref == case.order_ref),
+                       key=lambda c: numbers[c.id][0]) if case.id in numbers else []
     msgs = casechat.messages_after(case, 0, f"/cases/{case.id}")[-100:]
     return render(
         request, "case.html", user=user, status_code=status_code,
@@ -72,6 +101,7 @@ def _case_page(request: Request, user: User, case: Case, status_code: int = 200,
         track=tracking.steps(case, _lang(request)),
         track_result=(case.tracking or {}).get("result"), result_label=tracking.result_label,
         stages=reminders.stages(case, _lang(request)), next_step=reminders.next_step(case, _lang(request)),
+        travelers=travelers, traveler_no=numbers, traveler_name=traveler_name,
     )
 
 
