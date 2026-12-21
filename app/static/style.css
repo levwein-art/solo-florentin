@@ -751,3 +751,4 @@ img { max-width: 100%; height: auto; }
 /* в панели сотрудников пунктов меню много: переносим, а не вылезаем за край */
 body.staff .nav { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 body.staff .nav a { padding: 6px 7px; font-size: .9rem; }
+.mk-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }

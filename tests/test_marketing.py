@@ -66,7 +66,9 @@ def test_draft_from_blog_without_ai(no_ai):
         items = marketing.get_slides(sp)
         assert items[0]["title"].startswith("E-Visum Russland")
         assert [s["title"] for s in items[1:4]] == ["Was ändert sich?", "Für wen gilt das?", "So helfen wir"]
-        assert items[-1]["title"] == marketing.CTA["de"][0]
+        assert items[1]["bullets"] == ["Zusätzliche Angaben sind nötig.", "Der Rest bleibt gleich."]
+        assert items[-1]["bullets"] and items[-1]["price"] == "ab 159 €"
+        assert items[-1]["title"] == "So helfen wir"  # своя секция «как мы помогаем» становится призывом
         assert sp.status == "draft" and sp.image_count == len(items)
         assert all(marketing.image_path(sp, n).exists() for n in range(sp.image_count))
         assert sp.link.endswith(f"/blog/{db.get(BlogPost, sp.blog_post_id).slug}")
@@ -74,15 +76,18 @@ def test_draft_from_blog_without_ai(no_ai):
 
 def test_ai_draft_is_parsed(monkeypatch):
     answer = json.dumps({"slides": [{"title": "Виза в Россию", "text": "Что важно"}, {"title": "Шаг 1", "text": "Анкета"},
-                                    {"title": "Оформим за вас", "text": "Пишите"}],
-                         "caption": "Подпись", "hashtags": ["виза", "#reisen"], "image_prompt": "Moscow at dusk"})
+                                    {"title": "Оформим за вас", "bullets": ["Анкета", "Проверка"]}],
+                         "caption": "Подпись", "hashtags": ["виза", "#reisen"]})
     monkeypatch.setattr(llm, "configured", lambda: True)
     monkeypatch.setattr(llm, "complete", lambda *a, **k: "Вот JSON:\n" + answer)
     monkeypatch.setattr(config, "GOOGLE_AI_API_KEY", "")
     with SessionLocal() as db:
         sp = marketing.from_topic(db, "Электронная виза в Россию", "ru", "russia")
-        assert len(marketing.get_slides(sp)) == 3 and sp.caption == "Подпись"
-        assert sp.hashtags == "#виза #reisen" and sp.image_prompt == "Moscow at dusk"
+        items = marketing.get_slides(sp)
+        assert len(items) == 3 and sp.caption == "Подпись"
+        assert items[0]["tag"] == "ВИЗА · РОССИЯ" and items[-1]["price"] == "от 159 €"
+        assert "Moscow" in items[1]["image_prompt"]
+        assert sp.hashtags == "#виза #reisen"
         assert sp.link.endswith("/visa/russia")
     assert marketing._parse_json("no json") is None
     assert marketing._parse_json('{"slides": [{"title": "only one"}]}') is None

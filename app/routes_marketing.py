@@ -99,7 +99,8 @@ def _bg_new_background(post_id: str) -> None:
     with SessionLocal() as db:
         post = db.get(SocialPost, post_id)
         if post is not None:
-            marketing.render(db, post, new_background=True)
+            post.has_background = True
+            marketing.render(db, post, new_images=True)
             db.commit()
 
 
@@ -123,7 +124,7 @@ def _local(d: datetime | None) -> str:
 def edit(post_id: str, request: Request, staff: User = Depends(require_staff), db: Session = Depends(get_db)):
     post = _post(db, post_id)
     return render(request, "admin/marketing_edit.html", user=staff, post=post, slides=marketing.get_slides(post),
-                  max_slides=marketing.MAX_SLIDES, channels=marketing.CHANNELS, selected=marketing.get_channels(post),
+                  max_slides=marketing.MAX_SLIDES, icons=marketing.slides.ICONS, channels=marketing.CHANNELS, selected=marketing.get_channels(post),
                   ready={c: marketing.channel_ready(c) for c in marketing.CHANNELS}, preview=marketing.preview(post),
                   results=marketing.get_results(post), statuses=marketing.STATUSES, live=config.MARKETING_LIVE,
                   images_on=imagegen.configured(), scheduled=_local(post.scheduled_at),
@@ -144,13 +145,15 @@ async def save(post_id: str, request: Request, background: BackgroundTasks, staf
         for i in range(marketing.MAX_SLIDES):
             if form.get(f"drop_{i}"):
                 continue
-            items.append({"title": str(form.get(f"title_{i}", "")), "text": str(form.get(f"text_{i}", ""))})
+            if f"title_{i}" not in form:
+                continue
+            items.append({k: str(form.get(f"{k}_{i}", "")) for k in marketing.SLIDE_KEYS}
+                         | {"bullets": str(form.get(f"bullets_{i}", ""))})
         if action == "add_slide":
-            items.append({"title": "Новый слайд", "text": ""})
+            items.insert(max(1, len(items) - 1), {"title": "Новый слайд", "bullets": ["Пункт"]})
         marketing.set_slides(post, items)
         post.caption = str(form.get("caption", "")).replace("\r\n", "\n").strip()[:2000]
         post.hashtags = str(form.get("hashtags", "")).strip()[:400]
-        post.image_prompt = str(form.get("image_prompt", "")).strip()[:1000]
         link = str(form.get("link", "")).strip()[:500]
         post.link = link if link.startswith(("https://", "http://")) or not link else post.link
         post.channels = ",".join(c for c in marketing.CHANNELS if form.get(f"ch_{c}"))
@@ -165,9 +168,9 @@ async def save(post_id: str, request: Request, background: BackgroundTasks, staf
         if action == "background":
             if imagegen.configured():  # генерация до минуты — не держим запрос
                 background.add_task(_bg_new_background, post.id)
-                _msg(request, "ИИ рисует фон обложки, обновите страницу через минуту.")
+                _msg(request, "ИИ рисует картинки для слайдов, обновите страницу через 1–2 минуты.")
             else:
-                _msg(request, "Google AI не подключён: фон не сгенерирован (раздел «Подключения»).", "error")
+                _msg(request, "Google AI не подключён: картинки не сгенерированы (раздел «Подключения»).", "error")
         marketing.render(db, post)
         if post.status in ("approved", "failed") and action != "approve":
             post.status = "draft"  # после правки — снова на проверку

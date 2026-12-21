@@ -453,6 +453,7 @@ class SocialPost(Base):
     slides: Mapped[str] = mapped_column(Text, default="[]")  # JSON: [{"title": "...", "text": "..."}]
     caption: Mapped[str] = mapped_column(Text, default="")
     hashtags: Mapped[str] = mapped_column(String(400), default="")
+    country: Mapped[str] = mapped_column(String(40), default="")  # тема картинок и цена на последнем слайде
     link: Mapped[str] = mapped_column(String(500), default="")  # куда ведём: статья блога или страница услуги
     channels: Mapped[str] = mapped_column(String(80), default="facebook,instagram,threads")
     image_prompt: Mapped[str] = mapped_column(Text, default="")

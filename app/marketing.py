@@ -28,10 +28,41 @@ MAX_SLIDES = 10  # предел карусели Instagram API
 THREADS_MAX = 500
 LINK_IN_BIO = {"ru": "Ссылка в профиле.", "de": "Link in der Bio.", "en": "Link in bio."}
 CTA = {
-    "ru": ("Оформим за вас", "Анкета, проверка документов и подача онлайн. Пишите нам или заходите на сайт."),
-    "de": ("Wir erledigen das für Sie", "Antrag, Prüfung der Unterlagen und Einreichung online. Schreiben Sie uns."),
-    "en": ("We handle it for you", "Application, document check and submission online. Message us or visit our site."),
+    "ru": ("Оформим визу за вас", ["Заполним анкету по вашим данным", "Проверим документы и фото до подачи",
+                                   "Подадим онлайн и сообщим статус"], "от {p} €", "ВИЗА"),
+    "de": ("Wir erledigen Ihr Visum", ["Wir füllen den Antrag für Sie aus", "Wir prüfen Unterlagen und Foto vorab",
+                                       "Wir reichen online ein und melden den Status"], "ab {p} €", "VISUM"),
+    "en": ("We handle your visa", ["We fill in the application for you", "We check documents and photo first",
+                                   "We submit online and keep you posted"], "from €{p}", "VISA"),
 }
+SLIDE_KEYS = ("title", "text", "icon", "image_prompt", "tag", "price")
+
+# Подсказки для картинок по стране: узнаваемые, но без флагов, гербов и текста
+COUNTRY_MOTIFS = {
+    "russia": "Moscow skyline with Saint Basil's Cathedral domes at golden hour, or snowy birch forest, Trans-Siberian railway",
+    "india": "Taj Mahal at sunrise, Jaipur pink city streets, marigold garlands, Kerala backwaters",
+    "usa": "New York skyline at dusk, Golden Gate bridge in fog, desert highway in Arizona",
+    "uk": "London Tower Bridge at blue hour, red double-decker bus on a rainy street, Scottish highlands",
+    "china": "Great Wall in misty mountains, Shanghai skyline at night, Guilin karst river",
+    "saudi-arabia": "AlUla desert rock formations, Riyadh skyline at sunset, Red Sea coast",
+    "vietnam": "Ha Long Bay limestone islands, Hoi An lanterns, rice terraces in Sapa",
+    "thailand": "Phi Phi island turquoise water with longtail boat, Bangkok temple roofs at sunset",
+    "egypt": "Giza pyramids at sunrise, Nile felucca sailboat, Red Sea coral reef",
+    "kenya": "Masai Mara savannah with acacia tree at sunset, Mount Kilimanjaro view, safari jeep",
+    "cambodia": "Angkor Wat at sunrise reflected in the pond, Ta Prohm temple roots",
+    "australia": "Sydney Opera House and Harbour Bridge, Uluru at dusk, Great Barrier Reef",
+    "new-zealand": "Milford Sound fjord, Lake Tekapo with lupins, green rolling hills",
+    "uzbekistan": "Samarkand Registan blue-tiled madrasa, Bukhara old town at sunset",
+    "belarus": "Minsk old town, misty Belovezhskaya Pushcha forest",
+    "kazakhstan": "Almaty with snowy Tian Shan mountains, Charyn canyon, Big Almaty Lake",
+}
+TOPIC_MOTIFS = (
+    (("grenz", "border", "границ", "ees", "etias", "einreise", "въезд"), "modern airport border control e-gates and a traveller with a suitcase seen from behind, soft light"),
+    (("pass", "паспорт", "foto", "фото"), "an open travel passport on a desk next to a camera and a coffee cup, no readable text"),
+    (("flug", "flight", "рейс", "авиа", "airport", "аэропорт"), "airplane wing above clouds at sunrise"),
+    (("frist", "deadline", "срок", "termin"), "calendar and a wall clock on a calm office desk, travel brochures"),
+    (("gebühr", "fee", "сбор", "цена", "preis", "kosten"), "euro coins and a travel wallet on a map"),
+)
 
 
 def _now() -> datetime:
@@ -44,18 +75,29 @@ def _aware(d: datetime | None) -> datetime | None:
 
 # ---------- данные поста ----------
 
+def _clean_slide(s: dict) -> dict:
+    out = {k: str(s.get(k) or "").strip() for k in SLIDE_KEYS}
+    out["title"], out["text"] = out["title"][:120], out["text"][:400]
+    out["image_prompt"], out["tag"], out["price"] = out["image_prompt"][:600], out["tag"][:40], out["price"][:40]
+    raw = s.get("bullets") or []
+    if isinstance(raw, str):
+        raw = raw.splitlines()
+    out["bullets"] = [str(b).strip().lstrip("-•✓ ").strip()[:160] for b in raw if str(b).strip()][:4]
+    out["icon"] = out["icon"] if out["icon"] in slides.ICONS else ""
+    return out
+
+
 def get_slides(post: SocialPost) -> list[dict]:
     try:
         data = json.loads(post.slides or "[]")
     except ValueError:
         return []
-    return [{"title": str(s.get("title", ""))[:120], "text": str(s.get("text", ""))[:400]}
-            for s in data if isinstance(s, dict)][:MAX_SLIDES]
+    return [_clean_slide(s) for s in data if isinstance(s, dict)][:MAX_SLIDES]
 
 
 def set_slides(post: SocialPost, items: list[dict]) -> None:
-    clean = [{"title": (s.get("title") or "").strip()[:120], "text": (s.get("text") or "").strip()[:400]} for s in items]
-    post.slides = json.dumps([s for s in clean if s["title"] or s["text"]][:MAX_SLIDES], ensure_ascii=False)
+    clean = [_clean_slide(s) for s in items]
+    post.slides = json.dumps([s for s in clean if s["title"] or s["text"] or s["bullets"]][:MAX_SLIDES], ensure_ascii=False)
 
 
 def get_channels(post: SocialPost) -> list[str]:
@@ -75,6 +117,10 @@ def media_dir(post: SocialPost) -> Path:
 
 def image_path(post: SocialPost, n: int) -> Path:
     return media_dir(post) / f"{n}.jpg"
+
+
+def ai_image_path(post: SocialPost, n: int) -> Path:
+    return media_dir(post) / f"ai-{n}.img"
 
 
 def public_url(post: SocialPost, n: int) -> str:
@@ -107,19 +153,45 @@ def text_for(post: SocialPost, channel: str) -> str:
 
 # ---------- черновик от ИИ ----------
 
-SYSTEM_PROMPT = """You write social media posts (Instagram/Facebook carousel + Threads) for a visa and document
-service in Frankfurt am Main, Germany. Audience: people living in Germany who travel or need documents.
-Rules:
-- Use ONLY facts from the material given. Do not invent fees, deadlines, numbers or rules. If something is uncertain, advise checking before travel.
-- Practical and calm, no hype, no emojis spam (max 2 emojis in the caption, none on slides).
-- Slides: 5 to 7. Slide 1 is the hook (title up to 60 characters, text up to 90). Middle slides: one idea each (title up to 50, text up to 180). Last slide: how we help, with a call to action (no URL on slides).
-- Caption: 300 to 900 characters, short paragraphs, ends with a call to action.
-- Hashtags: 5 to 10, relevant, in the post language or common German/English travel tags.
-- image_prompt: in English, describes ONE background photo/illustration for the cover that fits the topic. No text, no flags, no documents, no faces.
+SYSTEM_PROMPT = """You are the social media editor of a visa and document service in Frankfurt am Main.
+You turn a topic or a blog article into an Instagram/Facebook carousel that people save and share.
+Audience: people living in Germany (many Russian-speaking) who travel or need documents.
+
+Structure (6 to 8 slides):
+1. HOOK (slide 1): stop the scroll. A short, concrete title (max 7 words) that names the pain or the news:
+   a question, a surprising fact, or "X mistakes that ...". One subline (max 90 characters) promising what the reader
+   gets by swiping. A tag of 1-3 words in capitals, e.g. "E-VISA · INDIA".
+2. VALUE slides (4 to 6): one idea per slide. Title max 45 characters. Then 2 to 4 bullets, each a complete, useful,
+   specific statement of 40 to 110 characters (what to do, who it concerns, what to prepare, a typical mistake).
+   Optional "text" (max 120 characters) as a one-line intro. No filler, no repetition between slides.
+3. CTA (last slide): title max 35 characters about us doing it for them; 3 bullets with what we do; no URL.
+Each slide gets "icon" (one of: passport, plane, border, calendar, document, money, clock, check, warning, globe)
+and "image_prompt": an English description of ONE photo that fits the slide and the destination (landmarks,
+landscapes, airports, travel scenes). Use the destination motifs given. No text, letters, flags, coats of arms,
+documents with data or faces in the image prompt.
+
+Facts: use ONLY facts from the material and the offer. Never invent fees, deadlines, numbers or rules. If something
+is uncertain, write that it should be checked before travel. Calm, practical tone. No emojis on slides.
+Caption: 400 to 1000 characters, hook in the first line, short paragraphs, max 2 emojis, ends with a call to action.
+Hashtags: 6 to 10, relevant.
 Answer with JSON only:
-{"slides": [{"title": "...", "text": "..."}], "caption": "...", "hashtags": ["..."], "image_prompt": "..."}"""
+{"slides": [{"title": "...", "text": "...", "bullets": ["..."], "icon": "...", "image_prompt": "...", "tag": "..."}],
+ "caption": "...", "hashtags": ["..."]}"""
 
 LANG_NAMES = {"ru": "Russian", "de": "German", "en": "English"}
+
+
+def motifs(country: str, topic: str) -> str:
+    low = (topic or "").lower()
+    parts = [COUNTRY_MOTIFS[country]] if country in COUNTRY_MOTIFS else []
+    parts += [m for words, m in TOPIC_MOTIFS if any(w in low for w in words)]
+    return "; ".join(parts) or "travel scenes: airport, suitcase, map, train window view"
+
+
+def min_price(country: str) -> int | None:
+    c = catalog.get_country(country) if country else None
+    prices = [o["price"] for p in (c or {}).get("products", []) for o in p.get("options", []) if o.get("price")]
+    return min(prices) if prices else None
 
 
 def _parse_json(text: str) -> dict | None:
@@ -135,25 +207,57 @@ def _parse_json(text: str) -> dict | None:
     return data
 
 
-def ai_draft(topic: str, material: str, lang: str, offer: str) -> dict | None:
+def ai_draft(topic: str, material: str, lang: str, offer: str, country: str = "") -> dict | None:
     if not llm.configured():
         return None
-    prompt = (f"Post language: {LANG_NAMES.get(lang, lang)}.\nTopic: {topic}\n\nMaterial:\n{material[:6000]}\n\n"
-              f"Our offer (for the last slide and the caption):\n{offer}")
-    answer = llm.complete(SYSTEM_PROMPT, [{"role": "user", "content": prompt}], max_tokens=2000, timeout=90.0)
+    prompt = (f"Post language: {LANG_NAMES.get(lang, lang)}.\nTopic: {topic}\n"
+              f"Destination motifs for images: {motifs(country, topic + ' ' + material[:500])}\n\n"
+              f"Material:\n{material[:6000]}\n\nOur offer (for the last slide and the caption):\n{offer}")
+    answer = llm.complete(SYSTEM_PROMPT, [{"role": "user", "content": prompt}], max_tokens=3000, timeout=120.0)
     return _parse_json(answer) if answer else None
 
 
+def _finish(slides_in: list[dict], lang: str, country: str, topic: str) -> list[dict]:
+    """Дополнить черновик: тег на обложке, цена и пункты на последнем слайде, подсказки картинок."""
+    lang = lang if lang in CTA else "de"
+    title, bullets, price_tpl, tag_word = CTA[lang]
+    out = [dict(s) for s in slides_in if isinstance(s, dict)][: MAX_SLIDES - 1]
+    if not out:
+        out = [{"title": topic}]
+    c = catalog.get_country(country) if country else None
+    if not out[0].get("tag"):
+        out[0]["tag"] = f"{tag_word} · {catalog.loc(c['name'], lang).upper()}" if c else tag_word
+    last = out[-1] if len(out) > 1 else None
+    if last is not None and any(w in f" {(last.get('title') or '').lower()} " for w in
+                                ("за вас", "für sie", "for you", " мы ", " wir ", " we ", "оформ", "erledig", "beantrag")):
+        last.setdefault("bullets", [])
+        last["bullets"] = last["bullets"] or bullets
+    else:
+        out.append({"title": title, "bullets": bullets, "icon": "check"})
+    p = min_price(country)
+    if p and not out[-1].get("price"):
+        out[-1]["price"] = price_tpl.format(p=p)
+    base = motifs(country, topic)
+    for s in out:
+        s.setdefault("image_prompt", "")
+        if not s["image_prompt"]:
+            s["image_prompt"] = base.split(";")[0]
+    return out
+
+
+def _sentences(text: str) -> list[str]:
+    return [x.strip() for x in re.split(r"(?<=[.!?])\s+", text) if len(x.strip()) > 15]
+
+
 def _plain_draft_from_blog(post: BlogPost) -> dict:
-    """Без ИИ: обложка из заголовка, по слайду на каждую ## секцию статьи, в конце — призыв."""
-    out = [{"title": post.title, "text": post.description}]
+    """Без ИИ: обложка из заголовка, по слайду на каждую ## секцию статьи (предложения → пункты), в конце призыв."""
+    out = [{"title": post.title, "text": post.description, "icon": "passport"}]
     for section in re.split(r"^## ", post.body or "", flags=re.M)[1:]:
         head, _, rest = section.partition("\n")
-        first = re.split(r"(?<=[.!?])\s", blog.plain(rest).strip(), maxsplit=1)[0]
-        if head.strip() and len(out) < MAX_SLIDES - 1:
-            out.append({"title": head.strip()[:80], "text": first[:180]})
-    out.append({"title": CTA[post.lang if post.lang in CTA else "de"][0], "text": CTA[post.lang if post.lang in CTA else "de"][1]})
-    return {"slides": out, "caption": post.description, "hashtags": [], "image_prompt": post.keyword or post.title}
+        sents = _sentences(blog.plain(rest))
+        if head.strip() and sents and len(out) < MAX_SLIDES - 2:
+            out.append({"title": head.strip()[:80], "bullets": [x[:150] for x in sents[:3]], "icon": "document"})
+    return {"slides": out, "caption": post.description, "hashtags": []}
 
 
 def _blog_link(post: BlogPost) -> str:
@@ -163,13 +267,14 @@ def _blog_link(post: BlogPost) -> str:
 def from_blog(db: Session, post: BlogPost, user_id: str | None = None) -> SocialPost:
     lang = post.lang
     offer = blog._offer_digest(post.country, lang)
-    data = ai_draft(post.title, f"{post.title}\n{post.description}\n\n{blog.plain(post.body)}", lang, offer) \
+    data = ai_draft(post.title, f"{post.title}\n{post.description}\n\n{blog.plain(post.body)}", lang, offer, post.country) \
         or _plain_draft_from_blog(post)
-    sp = SocialPost(lang=lang, topic=post.title[:200], link=_blog_link(post), blog_post_id=post.id, created_by=user_id)
+    sp = SocialPost(lang=lang, topic=post.title[:200], link=_blog_link(post), blog_post_id=post.id,
+                    country=post.country or "", created_by=user_id)
     _apply(sp, data)
     db.add(sp)
     db.flush()
-    render(db, sp, new_background=True)
+    render(db, sp, new_images=True)
     db.commit()
     return sp
 
@@ -178,45 +283,48 @@ def from_topic(db: Session, topic: str, lang: str, country: str = "", user_id: s
     topic = topic.strip()[:200]
     c = catalog.get_country(country) if country else None
     link = f"{config.PUBLIC_BASE_URL}/visa/{c['key']}" if c else f"{config.PUBLIC_BASE_URL}/visa"
-    data = ai_draft(topic, topic, lang, blog._offer_digest(c["key"] if c else "", lang)) or {
-        "slides": [{"title": topic, "text": ""}, {"title": CTA[lang][0], "text": CTA[lang][1]}],
-        "caption": topic, "hashtags": [], "image_prompt": topic}
-    sp = SocialPost(lang=lang, topic=topic, link=link, created_by=user_id)
+    data = ai_draft(topic, topic, lang, blog._offer_digest(c["key"] if c else "", lang), c["key"] if c else "") or {
+        "slides": [{"title": topic, "text": "", "icon": "passport"}], "caption": topic, "hashtags": []}
+    sp = SocialPost(lang=lang, topic=topic, link=link, country=c["key"] if c else "", created_by=user_id)
     _apply(sp, data)
     db.add(sp)
     db.flush()
-    render(db, sp, new_background=True)
+    render(db, sp, new_images=True)
     db.commit()
     return sp
 
 
 def _apply(sp: SocialPost, data: dict) -> None:
-    set_slides(sp, [s for s in data.get("slides", []) if isinstance(s, dict)])
+    set_slides(sp, _finish([s for s in data.get("slides", []) if isinstance(s, dict)], sp.lang, sp.country or "", sp.topic))
     sp.caption = str(data.get("caption") or "")[:2000]
     tags = data.get("hashtags") or []
     sp.hashtags = " ".join(f"#{str(t).lstrip('#')}" for t in tags if str(t).strip())[:400] if isinstance(tags, list) else str(tags)[:400]
-    sp.image_prompt = str(data.get("image_prompt") or "")[:1000]
+    sp.image_prompt = motifs(sp.country or "", sp.topic)[:1000]
 
 
 # ---------- картинки ----------
 
-def render(db: Session, post: SocialPost, new_background: bool = False) -> int:
-    """Нарисовать слайды заново. new_background — попросить у ИИ новый фон обложки (если подключён)."""
+def render(db: Session, post: SocialPost, new_images: bool = False) -> int:
+    """Нарисовать слайды заново. new_images — попросить у ИИ новые картинки для всех слайдов (если подключён).
+    Картинки ИИ хранятся по номеру слайда (ai-<n>.img); без них — тематический мотив."""
     folder = media_dir(post)
     folder.mkdir(parents=True, exist_ok=True)
-    bg_file = folder / "bg.img"
-    if new_background:
-        data = imagegen.generate(post.image_prompt or post.topic)
-        if data:
-            bg_file.write_bytes(data)
-            post.has_background = True
-    if not post.has_background:
-        bg_file.unlink(missing_ok=True)
-    background = bg_file.read_bytes() if post.has_background and bg_file.exists() else None
+    items = get_slides(post) or [{"title": post.topic, "text": "", "bullets": []}]
+    if new_images and imagegen.configured():
+        post.has_background = True
+        for n, s in enumerate(items):
+            data = imagegen.generate(s.get("image_prompt") or post.image_prompt or post.topic,
+                                     aspect="4:5" if n in (0, len(items) - 1) else "16:9")
+            if data:
+                ai_image_path(post, n).write_bytes(data)
+    if not post.has_background:  # пользователь выключил картинки ИИ
+        for f in folder.glob("ai-*.img"):
+            f.unlink()
+    images = [ai_image_path(post, n).read_bytes() if ai_image_path(post, n).exists() else None for n in range(len(items))]
+    post.has_background = any(images)
     for old in folder.glob("*.jpg"):
         old.unlink()
-    items = get_slides(post) or [{"title": post.topic, "text": ""}]
-    for n, jpg in enumerate(slides.render(items, post.lang, background)):
+    for n, jpg in enumerate(slides.render(items, post.lang, images, post.country or "")):
         image_path(post, n).write_bytes(jpg)
     post.image_count = len(items)
     post.updated_at = _now()
@@ -229,7 +337,6 @@ def drop_background(post: SocialPost) -> None:
 
 def delete_media(post: SocialPost) -> None:
     shutil.rmtree(media_dir(post), ignore_errors=True)
-
 
 # ---------- публикация ----------
 
