@@ -2,7 +2,7 @@
 {% block content %}
 <section class="meta-hero">
   <h1>Publish visa and travel updates to Facebook, Instagram and Threads</h1>
-  <p class="lead">{{ app_name }} is the social media tool of <strong>{{ office.name }}</strong>, a visa and document service in Frankfurt am Main. Our staff turn our own travel and visa news articles into image posts and carousels, review them, and publish them to <strong>our own</strong> Facebook Page, Instagram professional account and Threads profile. The app does not read private messages and does not post anything without a person pressing “Publish”.</p>
+  <p class="lead">{{ app_name }} is the social media tool of <strong>{{ company }}</strong>, a visa and document service in Frankfurt am Main. Our staff turn our own travel and visa news articles into image posts and carousels, review them, and publish them to <strong>our own</strong> Facebook Page, Instagram professional account and Threads profile. The app does not read private messages and does not post anything without a person pressing “Publish”.</p>
 </section>
 {% if result %}<div class="flash flash-{{ 'ok' if result.ok else 'error' }}" role="status">{{ result.text }}</div>{% endif %}
 

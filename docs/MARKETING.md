@@ -56,7 +56,7 @@ Env: `MARKETING_LIVE`, `MARKETING_AUTODRAFT` (1), `MARKETING_LANGS` (`ru,de`), `
 
 - `/` — что делает приложение, вход через Facebook (страницы + Instagram) и Threads, карточка-картинка,
   публикация на выбранную страницу / в Instagram / Threads, «Disconnect and delete my data».
-- `/privacy`, `/terms`, `/data-deletion` — для полей Privacy Policy URL, Terms of Service URL, User data deletion.
+- `/privacy`, `/terms`, `/data-deletion` — для полей Privacy Policy URL, Terms of Service URL, User data deletion; `/impressum` и `/datenschutz` — те же шаблоны, что на основном сайте (`legal/*.html` с `base_tpl`).
 - `POST /data-deletion` — Data Deletion Request Callback (signed_request), `POST /deauthorize` — Deauthorize Callback.
 - Redirect URI для Facebook Login и Threads: `https://meta.soloflorentin.de/callback/facebook` и `…/callback/threads`.
 - Токены хранятся зашифрованными (`meta_connections`), удаляются по кнопке, по запросу Meta и через 90 дней без использования.

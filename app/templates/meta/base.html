@@ -11,13 +11,14 @@
 <body class="meta-app">
 <header class="site-header"><div class="wrap header-in">
   <a class="logo meta-logo" href="/"><img src="/static/logo.svg" alt="" width="160" height="31"><span>Social</span></a>
-  <nav class="meta-nav" aria-label="main"><a href="/">App</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/data-deletion">Data deletion</a></nav>
+  <nav class="meta-nav" aria-label="main"><a href="/">App</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/data-deletion">Data deletion</a><a href="/impressum">Impressum</a></nav>
 </div></header>
 <main class="wrap meta-main">
 {% block content %}{% endblock %}
 </main>
 <footer class="wrap meta-foot">
-  <p>{{ app_name }} is operated by {{ office.name }}, {{ office.address }} · <a href="mailto:{{ office.email }}">{{ office.email }}</a> · <a href="https://soloflorentin.de">soloflorentin.de</a></p>
+  <p>{{ app_name }} is operated by {{ company }}, {{ office.address }} · <a href="mailto:{{ office.email }}">{{ office.email }}</a></p>
+  <p><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a> · <a href="/data-deletion">Data deletion</a> · <a href="https://soloflorentin.de">soloflorentin.de</a></p>
 </footer>
 </body>
 </html>

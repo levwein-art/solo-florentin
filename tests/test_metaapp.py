@@ -40,12 +40,19 @@ def _signed(payload: dict, secret: str) -> str:
 
 def test_pages_only_on_meta_host(meta_client):
     for path, text in (("/", "Continue with Facebook"), ("/privacy", "Privacy Policy"), ("/terms", "Terms of Service"),
-                       ("/data-deletion", "How to delete your data")):
+                       ("/data-deletion", "How to delete your data"), ("/impressum", "Angaben gemäß § 5 DDG"),
+                       ("/datenschutz", "Datenschutz")):
         r = meta_client.get(path)
         assert r.status_code == 200 and text in r.text, path
     main = TestClient(app, follow_redirects=False)
     assert main.get("/_meta/privacy").status_code == 404
     assert "Visumcenter" in main.get("/").text  # основной сайт не задет
+    # Impressum тот же, что на основном сайте
+    imp_main = main.get("/impressum").text
+    imp_meta = meta_client.get("/impressum").text
+    for line in ("SOLO FLORENTIN Showbusiness- und Verlagsgesellschaft mbH", "Geschäftsführer: Lev Weinberg"):
+        assert line in imp_main and line in imp_meta
+    assert "SOLO FLORENTIN" in meta_client.get("/privacy").text
 
 
 def test_facebook_login_publish_and_disconnect(meta_client, keys, monkeypatch):

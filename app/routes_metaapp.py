@@ -13,6 +13,8 @@ from .models import MetaConnection, MetaDeletion
 from .web import csrf_guard, render
 
 router = APIRouter(prefix="/_meta", include_in_schema=False)
+# Оператор приложения — как в Impressum основного сайта
+COMPANY = "SOLO FLORENTIN Showbusiness- und Verlagsgesellschaft mbH, trading as “Visumcenter”"
 
 
 def _host_only(request: Request) -> None:
@@ -31,8 +33,11 @@ def _conns(request: Request, db: Session) -> tuple[MetaConnection | None, MetaCo
     return fb, th
 
 
-def _page(request: Request, name: str, **ctx):
-    return render(request, f"meta/{name}.html", user=None, app_name="Solo Florentin Social", **ctx)
+def _page(request: Request, name: str, page: str = "", **ctx):
+    tpl = f"legal/{page}.html" if name == "legal" else f"meta/{name}.html"
+    return render(request, tpl, user=None, app_name="Solo Florentin Social", base_tpl="meta/base.html",
+                  legal_final=config.LEGAL_FINAL, chat_retention_days=config.CHAT_RETENTION_DAYS,
+                  session_days=config.SESSION_DAYS, company=COMPANY, **ctx)
 
 
 @router.get("/", dependencies=[Depends(_host_only)])
@@ -126,6 +131,17 @@ def privacy(request: Request):
 @router.get("/terms", dependencies=[Depends(_host_only)])
 def terms(request: Request):
     return _page(request, "terms")
+
+
+@router.get("/impressum", dependencies=[Depends(_host_only)])
+def impressum(request: Request):
+    """Тот же Impressum, что на soloflorentin.de (один шаблон), в оформлении демо-приложения."""
+    return _page(request, "legal", page="impressum")
+
+
+@router.get("/datenschutz", dependencies=[Depends(_host_only)])
+def datenschutz(request: Request):
+    return _page(request, "legal", page="datenschutz")
 
 
 @router.get("/data-deletion", dependencies=[Depends(_host_only)])
