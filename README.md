@@ -7,6 +7,7 @@ FastAPI + Jinja2 + SQLAlchemy. Лендинг с публичным чат-бо�
     uvicorn app.main:app --reload      # dev, SQLite в ./data
     pytest -q                          # 71 тест, в т.ч. изоляция клиентов
 Прод: `cp .env.example .env`, заполнить, `docker compose up -d`.
+VPS (Hostinger, Ubuntu) за Cloudflare: `deploy/vps-install.sh` — ставит Docker, создаёт .env с секретами, запускает (см. комментарий в начале файла).
 Без ANTHROPIC_API_KEY боты работают на локальных правилах.
 
 ## Панель сотрудников (/admin)
