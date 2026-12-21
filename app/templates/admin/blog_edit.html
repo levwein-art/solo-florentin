@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} · Блог{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block content %}
+<p><a class="link-arrow" href="/admin/blog">← Блог</a></p>
+<h1>{{ post.title or 'Без заголовка' }}</h1>
+<p>
+  <span class="badge">{{ {'draft': 'Черновик', 'published': 'На сайте', 'archived': 'Снята'}[post.status] }}</span>
+  <span class="badge">{{ post.lang | upper }}</span>
+  <a href="/blog/{{ post.slug }}" target="_blank" rel="noopener">Как выглядит на сайте ↗</a>
+  {% for s in siblings %} · <a href="/admin/blog/{{ s.id }}">{{ s.lang | upper }}</a>{% endfor %}
+</p>
+{% if post.source_url %}<p class="muted"><small>Источник: <a href="{{ post.source_url }}" target="_blank" rel="noopener noreferrer">{{ post.source_name or post.source_url }}</a>. Перед публикацией сверьте факты с источником.</small></p>{% endif %}
+
+<div class="card">
+  <h2>SEO: {{ score }}%</h2>
+  <ul class="seo-checks">
+    {% for ok, msg in checks %}<li class="{{ 'ok' if ok else 'bad' }}">{{ '✓' if ok else '✗' }} {{ msg }}</li>{% endfor %}
+  </ul>
+  {% if ai_on and post.item_id %}
+  <form method="post" action="/admin/blog/{{ post.id }}"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <button class="btn btn-small btn-ghost" name="action" value="rewrite" type="submit">Попросить ИИ исправить замечания</button>
+  </form>
+  {% endif %}
+</div>
+
+<form method="post" action="/admin/blog/{{ post.id }}" class="card blog-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <label>Заголовок (30–65 символов)<input type="text" name="title" maxlength="200" value="{{ post.title }}" required></label>
+  <label>Описание для Google (120–160 символов)<textarea name="description" rows="2" maxlength="320">{{ post.description }}</textarea></label>
+  <label>Главный поисковый запрос<input type="text" name="keyword" maxlength="120" value="{{ post.keyword }}"></label>
+  <label>Страна (куда ведёт кнопка «Оформить»)
+    <select name="country"><option value="">— каталог всех стран —</option>
+      {% for c in countries %}<option value="{{ c.key }}" {% if c.key == post.country %}selected{% endif %}>{{ loc(c.name) }}</option>{% endfor %}
+    </select></label>
+  <label>Текст (## подзаголовок, - список, **жирный**, [текст](/visa/russia))<textarea name="body" rows="24">{{ post.body }}</textarea></label>
+  <p>
+    <button class="btn" type="submit" name="action" value="save">Сохранить</button>
+    {% if post.status != 'published' %}<button class="btn" type="submit" name="action" value="publish">Сохранить и опубликовать</button>{% endif %}
+    {% if post.status == 'published' %}<button class="btn btn-ghost" type="submit" name="action" value="unpublish">Снять с сайта</button>{% endif %}
+    {% if post.status == 'archived' %}<button class="btn btn-ghost" type="submit" name="action" value="draft">Вернуть в черновики</button>{% endif %}
+  </p>
+</form>
+{% if user.is_admin %}
+<form method="post" action="/admin/blog/{{ post.id }}/delete" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-small btn-ghost" type="submit">Удалить статью</button></form>
+{% endif %}
+<h2>Предпросмотр</h2>
+<div class="card prose">{{ body_html | safe }}</div>
+{% endblock %}

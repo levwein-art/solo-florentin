@@ -128,4 +128,12 @@ EN = {
     "case_deliverable": "Finished document", "err_bad_number": "please enter a number",
     "conv_bot": "Bot", "conv_waiting": "Waiting", "conv_operator": "With staff", "conv_closed": "Closed",
     "account_lang_text": "Emails, reminders and case messages are sent in the language you chose on the website (DE · EN · RU switch at the top). Current:",
+    "nav_blog": "News", "blog_title": "Visa and travel news",
+    "blog_lead": "What is changing in visa rules, at borders and in consulates, and what it means for your trip.",
+    "blog_empty": "The first articles will appear here soon.", "blog_more": "Read more", "blog_older": "Older articles →",
+    "blog_newer": "← Newer articles", "blog_source": "Source", "blog_back": "← All news",
+    "blog_cta_title": "Need a visa or documents?", "blog_cta_text": "We handle everything online: application and documents in your personal area, checked by our team, then submitted.",
+    "blog_cta_country": "Apply", "blog_cta_all": "All countries and prices", "blog_draft": "Draft: visible to staff only.",
+    "blog_other_langs": "This article in other languages",
+    "blog_disclaimer": "This article is based on public sources and does not replace official information. Please check the current rules before you travel.",
 }

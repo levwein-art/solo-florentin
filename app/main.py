@@ -11,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import config
 from .db import SessionLocal, init_db
-from . import dialogs, integrations, reminders, retention
+from . import blog, dialogs, integrations, reminders, retention
 from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
 from .routes_cabinet import router as cabinet_router
@@ -57,13 +57,31 @@ async def _reminder_loop() -> None:
             logging.getLogger("visumcenter").exception("reminders failed")
 
 
+def _daily_blog() -> None:
+    with SessionLocal() as db:
+        log = logging.getLogger("visumcenter")
+        log.info("blog daily run: %s", blog.run_daily(db))
+
+
+async def _blog_loop() -> None:
+    """Блог: первый прогон через 10 минут после старта (не мешаем запуску), дальше раз в сутки.
+    Лимит статей в день считается по базе, поэтому перезапуски не плодят лишних статей."""
+    await asyncio.sleep(600)
+    while True:
+        try:
+            await asyncio.to_thread(_daily_blog)
+        except Exception:  # noqa: BLE001
+            logging.getLogger("visumcenter").exception("blog run failed")
+        await asyncio.sleep(24 * 3600)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
     _daily_cleanup()
     with SessionLocal() as db:
         integrations.refresh(db)
-    loops = [asyncio.create_task(_cleanup_loop()), asyncio.create_task(_reminder_loop())]
+    loops = [asyncio.create_task(_cleanup_loop()), asyncio.create_task(_reminder_loop()), asyncio.create_task(_blog_loop())]
     yield
     for t in loops:
         t.cancel()
@@ -125,6 +143,8 @@ app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 from .vouchers import router as voucher_router
 app.include_router(voucher_router)
 app.include_router(public_router)
+from .routes_blog import router as blog_router
+app.include_router(blog_router)
 app.include_router(catalog_router)
 app.include_router(auth_router)
 app.include_router(cabinet_router)

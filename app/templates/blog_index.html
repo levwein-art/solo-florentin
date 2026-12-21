@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t('blog_title') }} · Visumcenter{% endblock %}
+{% block head %}
+  <meta name="description" content="{{ t('blog_lead') }}">
+  <link rel="canonical" href="{{ base_url }}/blog{% if page > 1 %}?page={{ page }}{% endif %}">
+{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>{{ t('blog_title') }}</h1>
+  <p class="lead">{{ t('blog_lead') }}</p>
+</section>
+{% if posts %}
+<div class="blog-grid">
+  {% for p in posts %}
+  <article class="blog-card card">
+    <time datetime="{{ p.published_at.isoformat() }}">{{ fmt_dt(p.published_at)[:10] }}</time>
+    <h2><a href="/blog/{{ p.slug }}">{{ p.title }}</a></h2>
+    <p>{{ p.description }}</p>
+    <a class="link-arrow" href="/blog/{{ p.slug }}">{{ t('blog_more') }} →</a>
+  </article>
+  {% endfor %}
+</div>
+<p class="blog-pager">
+  {% if page > 1 %}<a href="/blog?page={{ page - 1 }}">{{ t('blog_newer') }}</a>{% endif %}
+  {% if has_next %}<a href="/blog?page={{ page + 1 }}">{{ t('blog_older') }}</a>{% endif %}
+</p>
+{% else %}
+<p class="muted">{{ t('blog_empty') }}</p>
+{% endif %}
+{% endblock %}

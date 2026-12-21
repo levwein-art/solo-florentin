@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Блог · Visumcenter{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block content %}
+<h1>Блог</h1>
+<p class="muted">Каждый день система забирает новости из лент, отбирает темы про визы и въезд и пишет по 1–2 статьи на DE, RU и EN. Статья попадает сюда черновиком; на сайте она появится после кнопки «Опубликовать».</p>
+<p>
+  {% if ai_on %}<span class="badge badge-done">ИИ подключён</span>{% else %}<span class="badge badge-needs_info">ИИ не подключён: статьи не пишутся</span>{% endif %}
+  {% if fetch_on %}<span class="badge badge-done">Ленты: раз в день</span>{% else %}<span class="badge badge-needs_info">Сбор лент выключен (BLOG_FETCH=0)</span>{% endif %}
+  <span class="badge">{{ 'Автопубликация включена' if autopublish else 'Публикация вручную' }}</span>
+</p>
+<nav class="tabs" aria-label="blog">
+  {% for key, label in [('drafts', 'Черновики'), ('published', 'На сайте'), ('archived', 'Сняты'), ('news', 'Новости из лент')] %}
+  <a href="/admin/blog?tab={{ key }}" {% if tab == key %}aria-current="page" class="active"{% endif %}>{{ label }}</a>{% if not loop.last %} · {% endif %}
+  {% endfor %}
+</nav>
+
+{% if tab == 'news' %}
+<form method="post" action="/admin/blog/fetch" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-small" type="submit">Обновить ленты сейчас</button></form>
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Новость</th><th>Страна</th><th>Балл</th><th></th></tr></thead>
+  <tbody>
+  {% for it in items %}
+  <tr>
+    <td><a href="{{ it.url }}" rel="noopener noreferrer" target="_blank">{{ it.title }}</a><br><small class="muted">{{ it.source_name }} · {{ fmt_dt(it.published_at or it.fetched_at) }}</small>{% if it.summary %}<br><small>{{ it.summary }}</small>{% endif %}</td>
+    <td>{{ country_name(it.country) }}</td>
+    <td>{{ it.score }}</td>
+    <td>
+      <form method="post" action="/admin/blog/items/{{ it.id }}/write" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-small" type="submit" {% if not ai_on %}disabled{% endif %}>Написать статью</button></form>
+      <form method="post" action="/admin/blog/items/{{ it.id }}/skip" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-small btn-ghost" type="submit">Пропустить</button></form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4" class="muted">Новых новостей нет. Нажмите «Обновить ленты сейчас».</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<h2>Источники</h2>
+<ul>{% for s in sources %}<li>{{ s.name }} <small class="muted">({{ s.url }})</small></li>{% endfor %}</ul>
+<p class="muted"><small>Список лент, темы и SEO-запросы задаются в services/_blog.yaml.</small></p>
+{% else %}
+<div class="table-wrap card">
+<table class="table">
+  <thead><tr><th>Статья</th><th>Язык</th><th>Страна</th><th>SEO</th><th>Дата</th></tr></thead>
+  <tbody>
+  {% for p in posts %}
+  <tr>
+    <td><a href="/admin/blog/{{ p.id }}">{{ p.title }}</a><br><small class="muted">{{ p.keyword }}</small></td>
+    <td>{{ p.lang | upper }}</td>
+    <td>{{ country_name(p.country) }}</td>
+    <td>{{ seo_score(p) }}%</td>
+    <td>{{ fmt_dt(p.published_at or p.created_at) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">Пусто.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}
