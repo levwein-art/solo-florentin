@@ -7,11 +7,11 @@
 
 <section class="card" id="connection">
   <h2>Подключение</h2>
-  <p>{% if not enabled %}Телефония выключена.{% elif live %}Webex Calling · <b>рабочий режим</b>{% else %}Webex Calling · тестовый режим: набор номера и перевод звонков из панели не выполняются{% endif %}
-  {% if user.is_admin %} · <a href="/admin/integrations#webex">Настроить ключи</a>{% endif %}</p>
+  <p>{% if not enabled %}Телефония выключена.{% else %}{{ provider_title }} · {% if live %}<b>рабочий режим</b>{% else %}тестовый режим: набор номера и перевод звонков не выполняются{% endif %}{% endif %}
+  {% if user.is_admin %} · <a href="/admin/integrations#telephony">Настроить</a>{% endif %}</p>
   {% if result %}<div class="flash flash-{{ 'ok' if result.ok else 'err' }}" role="status">{{ result.text }}</div>{% endif %}
-  <p><small>Адрес вебхука для Webex: <code>{{ webhook_url }}</code></small></p>
-  {% if user.is_admin and has_token %}<form method="post" action="/admin/calls/webhook" class="inline">{{ token() }}<button class="btn btn-ghost btn-sm" type="submit">Зарегистрировать вебхук в Webex</button></form>{% endif %}
+  <p><small>Адрес для событий звонков ({{ 'Placetel → Externe APIs → Notify API' if provider == 'placetel' else 'вебхук Webex' }}): <code>{{ webhook_url }}</code></small></p>
+  {% if user.is_admin and has_token and provider == 'webex' %}<form method="post" action="/admin/calls/webhook" class="inline">{{ token() }}<button class="btn btn-ghost btn-sm" type="submit">Зарегистрировать вебхук в Webex</button></form>{% endif %}
 </section>
 
 <section class="card" id="callbacks">

@@ -9,6 +9,22 @@
 - Значит, телефония — **Cisco Webex Calling**, и админка берёт из неё журнал звонков. Аккаунт Webex зарегистрирован
   на владельца. Без входа внутрь админки не заглянуть.
 
+## Обновление 21.12.2026: у офиса Placetel
+
+По списку доступов прежнего программиста телефония старого проекта — **Placetel** (облачная АТС, есть
+отдельный админ-аккаунт «Webex/Placetel»). Поэтому основной провайдер — Placetel, Webex оставлен как запасной.
+
+Placetel Notify API ([описание](https://github.com/Placetel/call-control-notify-api)):
+- Placetel шлёт `POST` формой на наш адрес `/webhooks/placetel/calls`: `IncomingCall`, `OutgoingCall`,
+  `CallAccepted`, `HungUp` (`type` = missed/accepted/busy…, `duration`). Подпись `X-PLACETEL-SIGNATURE` —
+  HMAC-SHA256 общим секретом.
+- Если у номера в Placetel маршрут «External API», ответ на `IncomingCall` управляет звонком (`<Forward>`,
+  `<Reject>`, `<Queue>`). Мы отвечаем `<Forward>` только в рабочем режиме и только для срочного звонка, иначе
+  пустой ответ. Маршрут «External API» в Placetel не включать без решения Лева: это меняет живую маршрутизацию.
+- Подключение: Placetel → Einstellungen → Externe APIs → URL `https://<домен>/webhooks/placetel/calls` и
+  секрет → тот же секрет и API-токен ввести в «Подключения → Placetel», выбрать провайдера «placetel».
+- Пароли от Placetel вводит человек; Claude их не набирает и нигде не хранит.
+
 ## Панель
 
 - **Телефония** (`/admin/calls`, видят все сотрудники). На странице: статус подключения, адрес вебхука, список

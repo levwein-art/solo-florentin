@@ -67,6 +67,10 @@ COOKIE_SECURE = IS_PROD
 TELEPHONY_PROVIDER = os.getenv("TELEPHONY_PROVIDER", "off").strip().lower()
 # 1 — разрешены исходящие вызовы API провайдера (набор номера, перевод). По умолчанию тестовый режим: только лог.
 TELEPHONY_LIVE = os.getenv("VC_TELEPHONY_LIVE", "0") == "1"
+PLACETEL_API_BASE = os.getenv("PLACETEL_API_BASE", "https://api.placetel.de/v2").rstrip("/")
+PLACETEL_API_TOKEN = os.getenv("PLACETEL_API_TOKEN", "").strip()  # Placetel: Einstellungen → Externe APIs → Web API
+PLACETEL_NOTIFY_SECRET = os.getenv("PLACETEL_NOTIFY_SECRET", "").strip()  # общий секрет Notify API
+PLACETEL_SIPUID = os.getenv("PLACETEL_SIPUID", "").strip()  # SIP-пользователь, с которого набираем «перезвонить»
 WEBEX_API_BASE = os.getenv("WEBEX_API_BASE", "https://webexapis.com/v1").rstrip("/")
 WEBEX_ACCESS_TOKEN = os.getenv("WEBEX_ACCESS_TOKEN", "").strip()  # токен Service App из Control Hub
 WEBEX_WEBHOOK_SECRET = os.getenv("WEBEX_WEBHOOK_SECRET", "").strip()

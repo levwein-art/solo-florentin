@@ -53,11 +53,11 @@ def test_save_encrypted_masked_and_reset(make_session):
 def test_webex_switch_and_bad_choice(make_session):
     _reset()
     admin = _admin(make_session)
-    admin.post_form("/admin/integrations/webex", {"TELEPHONY_PROVIDER": "webex", "TELEPHONY_URGENT_LINES": "p1,+491623555000"},
+    admin.post_form("/admin/integrations/telephony", {"TELEPHONY_PROVIDER": "webex", "TELEPHONY_URGENT_LINES": "p1,+491623555000"},
                     token_from="/admin/integrations")
     assert config.TELEPHONY_PROVIDER == "webex" and config.TELEPHONY_URGENT_LINES == ["p1", "+491623555000"]
     assert config.TELEPHONY_LIVE is False  # чекбокс не отмечен — тестовый режим
-    admin.post_form("/admin/integrations/webex", {"TELEPHONY_PROVIDER": "hack"}, token_from="/admin/integrations")
+    admin.post_form("/admin/integrations/telephony", {"TELEPHONY_PROVIDER": "hack"}, token_from="/admin/integrations")
     assert config.TELEPHONY_PROVIDER == "webex"
     assert "Недопустимое значение" in admin.c.get("/admin/integrations").text
     assert admin.c.post("/admin/integrations/nope").status_code in (403, 404)

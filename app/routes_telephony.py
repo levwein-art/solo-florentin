@@ -15,9 +15,29 @@ from .web import audit, csrf_guard, flash, render, require_admin, require_staff
 router = APIRouter()
 
 
+@router.post("/webhooks/placetel/calls")
+async def placetel_calls(request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """Placetel Notify API: события звонков формой; на IncomingCall можно ответить XML-маршрутом."""
+    if config.TELEPHONY_PROVIDER != "placetel":
+        raise HTTPException(status_code=404, detail="not found")
+    raw = await request.body()
+    if not telephony.placetel_verify_signature(raw, request.headers.get("x-placetel-signature")):
+        return Response(status_code=401)
+    from urllib.parse import parse_qsl
+    ev = telephony.placetel_parse(dict(parse_qsl(raw.decode("utf-8", "replace"), keep_blank_values=True)))
+    if ev is None:
+        return Response(status_code=200)
+    call, actions = telephony.record(db, ev)
+    db.commit()
+    if actions:
+        background.add_task(telephony.notify, call, actions)
+    xml = telephony.placetel_route(call) if ev.event_type == "received" else ""
+    return Response(content=xml, media_type="application/xml") if xml else Response(status_code=200)
+
+
 @router.post("/webhooks/webex/calls")
 async def webex_calls(request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
-    if not telephony.enabled():
+    if config.TELEPHONY_PROVIDER != "webex":
         raise HTTPException(status_code=404, detail="not found")
     raw = await request.body()
     if not telephony.webex_verify_signature(raw, request.headers.get("x-spark-signature")):
@@ -43,7 +63,8 @@ def calls_page(request: Request, period: str = "30d", staff: User = Depends(requ
     return render(request, "admin/calls.html", user=staff, callbacks=telephony.open_callbacks(db), recent=recent,
                   enabled=telephony.enabled(), live=config.TELEPHONY_LIVE, st=telephony.stats(db, period),
                   period=period, periods=telephony.PERIODS, webhook_url=telephony.webhook_url(),
-                  has_token=bool(config.WEBEX_ACCESS_TOKEN), result=request.session.pop("telephony_result", None))
+                  has_token=bool(config.WEBEX_ACCESS_TOKEN), provider=config.TELEPHONY_PROVIDER,
+                  provider_title={"placetel": "Placetel", "webex": "Webex Calling"}.get(config.TELEPHONY_PROVIDER, ""), result=request.session.pop("telephony_result", None))
 
 
 @router.post("/admin/calls/webhook", dependencies=[Depends(csrf_guard)])
