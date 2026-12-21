@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Телефония · Visumcenter{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
+{% block content %}
+<h1>Телефония</h1>
+
+<section class="card" id="connection">
+  <h2>Подключение</h2>
+  <p>{% if not enabled %}Телефония выключена.{% else %}{{ provider_title }} · {% if live %}<b>рабочий режим</b>{% else %}тестовый режим: набор номера и перевод звонков не выполняются{% endif %}{% endif %}
+  {% if user.is_admin %} · <a href="/admin/integrations#telephony">Настроить</a>{% endif %}</p>
+  {% if result %}<div class="flash flash-{{ 'ok' if result.ok else 'err' }}" role="status">{{ result.text }}</div>{% endif %}
+  <p><small>Адрес для событий звонков ({{ 'Placetel → Externe APIs → Notify API' if provider == 'placetel' else 'вебхук Webex' }}): <code>{{ webhook_url }}</code></small></p>
+  {% if user.is_admin and has_token and provider == 'webex' %}<form method="post" action="/admin/calls/webhook" class="inline">{{ token() }}<button class="btn btn-ghost btn-sm" type="submit">Зарегистрировать вебхук в Webex</button></form>{% endif %}
+</section>
+
+<section class="card" id="callbacks">
+  <h2>Перезвонить ({{ callbacks|length }})</h2>
+  {% if callbacks %}<ul>{% for c in callbacks %}<li>
+    {% if c.urgent %}<b>🚨 срочно</b> · {% endif %}
+    <a href="tel:{{ c.remote_number }}">{{ c.remote_number or 'номер скрыт' }}</a>{% if c.remote_name %} · {{ c.remote_name }}{% endif %}
+    · <small>{{ fmt_dt(c.started_at) }}</small>
+    {% if c.remote_number %}<form method="post" action="/admin/calls/{{ c.id }}/dial" class="inline">{{ token() }}<button class="btn btn-sm" type="submit">Набрать через Webex</button></form>{% endif %}
+    <form method="post" action="/admin/calls/{{ c.id }}/done" class="inline">{{ token() }}<button class="btn btn-sm" type="submit">Перезвонили</button></form>
+  </li>{% endfor %}</ul>{% else %}<p>Нет пропущенных звонков.</p>{% endif %}
+</section>
+
+<section class="card" id="stats">
+  <h2>Статистика</h2>
+  <p>{% for k, label in periods.items() %}{% if k == period %}<b>{{ label }}</b>{% else %}<a href="/admin/calls?period={{ k }}#stats">{{ label }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  <div class="kpis">
+    <div class="kpi"><b>{{ st.total }}</b><span>Звонков всего</span></div>
+    <div class="kpi"><b>{{ st.incoming }}</b><span>Входящих</span></div>
+    <div class="kpi"><b>{{ st.outgoing }}</b><span>Исходящих</span></div>
+    <div class="kpi"><b>{{ st.answered }}</b><span>Принято</span></div>
+    <div class="kpi kpi-accent"><b>{{ st.missed }}</b><span>Пропущено ({{ st.missed_share }}%)</span></div>
+    <div class="kpi"><b>{{ st.urgent }}</b><span>Срочных</span></div>
+    <div class="kpi"><b>{{ st.talk_minutes }} мин</b><span>Разговоров всего</span></div>
+    <div class="kpi"><b>{{ (st.avg_seconds // 60) }}:{{ '%02d' % (st.avg_seconds % 60) }}</b><span>Средний разговор</span></div>
+  </div>
+  {% if st.incoming %}
+  <p>Пиковый час входящих: <b>{{ st.peak_hour }}:00</b></p>
+  <table class="table"><caption>Входящие по часам</caption><tbody>
+  {% for h, n in st.hour_rows %}<tr><td>{{ h }}:00</td><td>{{ n }}</td><td><meter min="0" max="{{ st.max_hour }}" value="{{ n }}"></meter></td></tr>{% endfor %}
+  </tbody></table>
+  <table class="table"><caption>Входящие по дням недели</caption><tbody>
+  {% for d, n in st.by_day %}<tr><td>{{ d }}</td><td>{{ n }}</td><td><meter min="0" max="{{ st.max_day }}" value="{{ n }}"></meter></td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Журнал звонков</h2>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Время</th><th></th><th>Номер</th><th>Статус</th></tr></thead><tbody>
+  {% for c in recent %}<tr>
+    <td>{{ fmt_dt(c.started_at) }}</td><td>{{ '↙ вх.' if c.direction == 'in' else '↗ исх.' }}{% if c.urgent %} 🚨{% endif %}</td>
+    <td>{{ c.remote_number or 'скрыт' }}{% if c.remote_name %} · {{ c.remote_name }}{% endif %}</td>
+    <td>{% if c.missed %}пропущен{% if c.callback_done_at %}, перезвонили{% endif %}{% elif c.answered_at %}принят{% else %}{{ c.state }}{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="4">Звонков пока нет.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

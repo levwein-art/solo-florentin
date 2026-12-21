@@ -66,8 +66,14 @@ def message(task: StaffTask) -> str:
 
 
 def notify_staff(task: StaffTask) -> int:
-    """Отправить уведомление всем настроенным получателям. Вернуть число успешных отправок (ошибки только в лог)."""
-    text, sent = message(task), 0
+    """Отправить уведомление по задаче всем настроенным получателям."""
+    return send_staff_text(message(task))
+
+
+def send_staff_text(text: str) -> int:
+    """Отправить текст сотрудникам в Telegram/WhatsApp. Вернуть число успешных отправок (ошибки только в лог).
+    Общий канал для задач портала и для телефонии (срочные и пропущенные звонки)."""
+    sent = 0
     if config.TELEGRAM_BOT_TOKEN:
         for chat_id in config.STAFF_TELEGRAM_CHAT_IDS:
             try:

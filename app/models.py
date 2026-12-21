@@ -318,3 +318,35 @@ class StaffTask(Base):
     done_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     case: Mapped["Case"] = relationship()
+
+
+class PhoneCall(Base):
+    """Звонок с IP-телефонии офиса (Webex Calling). Одна запись на callId провайдера, обновляется по событиям.
+    Пропущенный входящий превращается в «перезвонить»; срочный сразу уходит сотруднику уведомлением."""
+    __tablename__ = "phone_calls"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    provider: Mapped[str] = mapped_column(String(20), default="webex")
+    external_id: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    direction: Mapped[str] = mapped_column(String(10), default="in")  # in | out
+    line: Mapped[str] = mapped_column(String(200), default="", server_default="")  # чей аппарат/пользователь Webex
+    remote_number: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    remote_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    state: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    urgent: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    missed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    alerted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    case_id: Mapped[str | None] = mapped_column(ForeignKey("cases.id", ondelete="SET NULL"), nullable=True)
+    callback_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    callback_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class AppSetting(Base):
+    """Ключи подключений, введённые суперадмином в панели (значение зашифровано Fernet)."""
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

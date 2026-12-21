@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import config
 from .db import SessionLocal, init_db
-from . import dialogs
+from . import dialogs, integrations
 from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
 from .routes_cabinet import router as cabinet_router
@@ -28,6 +28,7 @@ async def lifespan(app: FastAPI):
     init_db()
     with SessionLocal() as db:
         dialogs.purge_old(db)
+        integrations.refresh(db)
     yield
 
 
@@ -94,3 +95,7 @@ app.include_router(chat_router)
 app.include_router(inbox_router)
 app.include_router(ext_router)
 app.include_router(admin_router)
+from .routes_telephony import router as telephony_router
+app.include_router(telephony_router)
+from .routes_integrations import router as integrations_router
+app.include_router(integrations_router)
