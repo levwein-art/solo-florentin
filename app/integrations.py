@@ -41,15 +41,28 @@ class Integration:
 
 
 INTEGRATIONS: tuple[Integration, ...] = (
-    Integration("webex", "IP-телефония · Webex Calling",
-                "Токен Service App из Control Hub владельца. Вебхук звонков можно зарегистрировать кнопкой на странице «Звонки».",
-                (Field("TELEPHONY_PROVIDER", "Телефония", kind="choice", choices=("off", "webex")),
-                 Field("WEBEX_ACCESS_TOKEN", "Access token (Service App)", secret=True),
-                 Field("WEBEX_WEBHOOK_SECRET", "Секрет вебхука", secret=True, hint="Пусто — создастся при регистрации вебхука"),
+    Integration("telephony", "IP-телефония · общие правила",
+                "Какой провайдер подключён и что считать срочным. Сейчас у офиса Placetel.",
+                (Field("TELEPHONY_PROVIDER", "Провайдер", kind="choice", choices=("off", "placetel", "webex")),
                  Field("TELEPHONY_URGENT_LINES", "Срочные линии", kind="list",
-                       hint="Webex personId или номера через запятую (экспресс-хотлайн)"),
-                 Field("TELEPHONY_ESCALATE_TO", "Кому переводить срочный звонок", hint="Webex personId или номер"),
-                 Field("TELEPHONY_LIVE", "Рабочий режим: набор номера и перевод через API", kind="bool"))),
+                       hint="Наши номера (или Webex personId) через запятую: звонок на них — срочный"),
+                 Field("TELEPHONY_ESCALATE_TO", "Кому переводить срочный звонок", hint="Номер или SIP-адрес сотрудника"),
+                 Field("TELEPHONY_LIVE", "Рабочий режим: набор номера и перевод звонков через API", kind="bool")),
+                checkable=False),
+    Integration("placetel", "Placetel · облачная АТС",
+                "Placetel → Einstellungen → Externe APIs: токен Web API и секрет Notify API. Адрес для Notify API — на странице «Телефония».",
+                (Field("PLACETEL_API_TOKEN", "API token", secret=True),
+                 Field("PLACETEL_NOTIFY_SECRET", "Секрет Notify API", secret=True),
+                 Field("PLACETEL_SIPUID", "SIP-пользователь для «перезвонить»", hint="С какого аппарата набирать клиента"))),
+    Integration("webex", "Webex Calling",
+                "Токен Service App из Control Hub. Вебхук звонков регистрируется кнопкой на странице «Телефония».",
+                (Field("WEBEX_CLIENT_ID", "Client ID (Service App)"),
+                 Field("WEBEX_CLIENT_SECRET", "Client Secret", secret=True),
+                 Field("WEBEX_ACCESS_TOKEN", "Access token", secret=True),
+                 Field("WEBEX_REFRESH_TOKEN", "Refresh token", secret=True,
+                       hint="С ним и Client ID/Secret access token обновляется автоматически"),
+                 Field("WEBEX_TOKEN_EXPIRES", "Access token действует до", hint="Заполняется само при обновлении"),
+                 Field("WEBEX_WEBHOOK_SECRET", "Секрет вебхука", secret=True, hint="Пусто — создастся при регистрации вебхука"))),
     Integration("telegram", "Telegram · уведомления сотрудникам",
                 "Бот от @BotFather. Chat ID сотрудников — через запятую.",
                 (Field("TELEGRAM_BOT_TOKEN", "Bot token", secret=True),
@@ -213,6 +226,8 @@ def view(db: Session) -> list[dict]:
 # ---------- проверка подключения (только чтение, ничего не отправляет клиентам) ----------
 
 def check(slug: str) -> tuple[bool, str]:
+    if slug not in _CHECKS:
+        return False, "Для этого раздела проверки нет"
     try:
         return _CHECKS[slug]()
     except httpx.HTTPError as e:
@@ -224,13 +239,26 @@ def _status(r: httpx.Response) -> str:
 
 
 def _check_webex():
+    from . import telephony
+    telephony.webex_ensure_token(force=not config.WEBEX_ACCESS_TOKEN)
     if not config.WEBEX_ACCESS_TOKEN:
-        return False, "Не задан access token"
+        return False, "Не задан access token (или refresh token + Client ID/Secret)"
     r = httpx.get(f"{config.WEBEX_API_BASE}/people/me", timeout=15,
                   headers={"Authorization": f"Bearer {config.WEBEX_ACCESS_TOKEN}"})
     if r.status_code >= 400:
         return False, _status(r)
     return True, f"Подключено: {r.json().get('displayName', '')}".strip()
+
+
+def _check_placetel():
+    if not config.PLACETEL_API_TOKEN:
+        return False, "Не задан API token"
+    r = httpx.get(f"{config.PLACETEL_API_BASE}/me", timeout=15,
+                  headers={"Authorization": f"Bearer {config.PLACETEL_API_TOKEN}"})
+    if r.status_code >= 400:
+        return False, _status(r)
+    d = r.json() if isinstance(r.json(), dict) else {}
+    return True, f"Подключено: {d.get('name') or d.get('email') or 'Placetel'}"
 
 
 def _check_telegram():
@@ -273,7 +301,7 @@ def _check_anthropic():
     return (False, _status(r)) if r.status_code >= 400 else (True, "Ключ принят")
 
 
-_CHECKS = {"webex": _check_webex, "telegram": _check_telegram, "whatsapp": _check_whatsapp,
+_CHECKS = {"placetel": _check_placetel, "webex": _check_webex, "telegram": _check_telegram, "whatsapp": _check_whatsapp,
            "stripe": _check_stripe, "anthropic": _check_anthropic, "email": mailer.check}
 
 

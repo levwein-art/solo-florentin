@@ -1,5 +1,5 @@
-"""IP-телефония офиса: заготовка интеграции с Webex Calling (её видно в админке visumcenter.de: «Anrufe»,
-«Telefonie», «Rückrufe», фильтр по Webex-пользователям).
+"""IP-телефония офиса. Старый проект работает на облачной АТС Placetel (Webex — через неё же);
+поддержаны оба провайдера: Placetel Notify API и Webex Calling.
 
 Что делает модуль сейчас:
 - принимает вебхук Webex `telephony_calls` (проверка подписи X-Spark-Signature), ведёт журнал звонков;
@@ -32,8 +32,11 @@ log = logging.getLogger("visumcenter.telephony")
 _ENDED = {"disconnected"}
 
 
+PROVIDERS = ("off", "placetel", "webex")
+
+
 def enabled() -> bool:
-    return config.TELEPHONY_PROVIDER == "webex"
+    return config.TELEPHONY_PROVIDER in ("placetel", "webex")
 
 
 def normalize_number(raw: str) -> str:
@@ -72,6 +75,8 @@ class CallEvent:
     remote_number: str
     remote_name: str
     at: datetime
+    duration: int | None = None  # Placetel HungUp: секунд разговора (0 — не принят)
+    provider: str = "webex"
 
 
 def _ts(value) -> datetime:
@@ -105,6 +110,54 @@ def webex_parse(payload: dict) -> CallEvent | None:
     )
 
 
+# ---------- Placetel: входящие события (Notify API) ----------
+
+PLACETEL_EVENTS = {  # событие Placetel → (тип события, состояние)
+    "IncomingCall": ("received", "alerting"),
+    "OutgoingCall": ("originated", "connecting"),
+    "CallAccepted": ("answered", "connected"),
+    "HungUp": ("disconnected", "disconnected"),
+}
+
+
+def placetel_verify_signature(raw_body: bytes, header: str | None) -> bool:
+    """Placetel подписывает тело HMAC-SHA256 общим секретом из «Externe APIs» (заголовок X-PLACETEL-SIGNATURE)."""
+    secret = config.PLACETEL_NOTIFY_SECRET
+    if not secret or not header:
+        return False
+    expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(header.strip().lower(), expected)
+
+
+def placetel_parse(form: dict) -> CallEvent | None:
+    """Форма Notify API (event, from, to, call_id, direction, peer, type, duration) → CallEvent."""
+    kind = PLACETEL_EVENTS.get(str(form.get("event", "")))
+    call_id = str(form.get("call_id", "")).strip()
+    if kind is None or not call_id:
+        return None
+    direction = "out" if form.get("direction") == "out" or form.get("event") == "OutgoingCall" else "in"
+    ours, theirs = (form.get("to", ""), form.get("from", "")) if direction == "in" else (form.get("from", ""), form.get("to", ""))
+    theirs = "" if str(theirs).lower() in ("", "anonymous") else normalize_number(str(theirs))
+    try:
+        duration = int(form.get("duration")) if form.get("duration") not in (None, "") else None
+    except ValueError:
+        duration = None
+    return CallEvent(external_id=call_id[:200], event_type=kind[0], state=kind[1], direction=direction,
+                     line=normalize_number(str(ours)) or str(ours)[:200], remote_number=theirs, remote_name="",
+                     at=datetime.now(timezone.utc), duration=duration, provider="placetel")
+
+
+def placetel_route(call: PhoneCall) -> str:
+    """Ответ на IncomingCall, если в Placetel у номера маршрут «External API». Пустая строка — Placetel ведёт
+    звонок по своему обычному маршруту. Срочный звонок в рабочем режиме сразу переводим сотруднику.
+    Сюда же позже: ИИ-оператор (Forward на номер голосового бота)."""
+    if not (config.TELEPHONY_LIVE and call.urgent and config.TELEPHONY_ESCALATE_TO):
+        return ""
+    from xml.sax.saxutils import escape
+    return (f'<?xml version="1.0" encoding="UTF-8"?><Response><Forward><Target ringtime="45">'
+            f"<Number>{escape(config.TELEPHONY_ESCALATE_TO)}</Number></Target></Forward></Response>")
+
+
 # ---------- журнал и правила ----------
 
 def is_urgent(call: PhoneCall) -> bool:
@@ -121,7 +174,7 @@ def record(db: Session, ev: CallEvent) -> tuple[PhoneCall, list[str]]:
     """Учесть событие. Вернуть звонок и список действий для фоновой отправки: 'urgent', 'missed'."""
     call = db.scalar(select(PhoneCall).where(PhoneCall.external_id == ev.external_id))
     if call is None:
-        call = PhoneCall(external_id=ev.external_id, provider="webex", direction=ev.direction, line=ev.line,
+        call = PhoneCall(external_id=ev.external_id, provider=ev.provider, direction=ev.direction, line=ev.line,
                          remote_number=ev.remote_number, remote_name=ev.remote_name, started_at=ev.at)
         db.add(call)
     call.state = ev.state or call.state
@@ -129,6 +182,9 @@ def record(db: Session, ev: CallEvent) -> tuple[PhoneCall, list[str]]:
     call.remote_name = call.remote_name or ev.remote_name
     if ev.event_type == "answered" or (ev.state == "connected" and call.answered_at is None):
         call.answered_at = call.answered_at or ev.at
+    if ev.duration and call.answered_at is None:  # Placetel сообщает длительность только в конце
+        from datetime import timedelta
+        call.answered_at = ev.at - timedelta(seconds=ev.duration)
     actions: list[str] = []
     if not call.urgent and is_urgent(call):
         call.urgent = True
@@ -162,10 +218,49 @@ def notify(call: PhoneCall, actions: list[str]) -> int:
 
 # ---------- исходящие действия (тестовый режим по умолчанию) ----------
 
+def webex_ensure_token(force: bool = False) -> bool:
+    """Обновить access token Service App по refresh token, если он истекает в ближайшие 2 дня (или force).
+    Новые токены сохраняются в «Подключениях» зашифрованными. Вернуть True, если токен обновлён."""
+    if not (config.WEBEX_REFRESH_TOKEN and config.WEBEX_CLIENT_ID and config.WEBEX_CLIENT_SECRET):
+        return False
+    from datetime import timedelta
+    expires = None
+    if config.WEBEX_TOKEN_EXPIRES:
+        try:
+            expires = _aware(datetime.fromisoformat(config.WEBEX_TOKEN_EXPIRES))
+        except ValueError:
+            expires = None
+    now = datetime.now(timezone.utc)
+    if not force and config.WEBEX_ACCESS_TOKEN and expires and expires - now > timedelta(days=2):
+        return False
+    try:
+        r = httpx.post(f"{config.WEBEX_API_BASE}/access_token", timeout=15, data={
+            "grant_type": "refresh_token", "client_id": config.WEBEX_CLIENT_ID,
+            "client_secret": config.WEBEX_CLIENT_SECRET, "refresh_token": config.WEBEX_REFRESH_TOKEN})
+    except httpx.HTTPError as e:
+        log.error("Webex: обновление токена, сеть: %s", e)
+        return False
+    if r.status_code >= 400:
+        log.error("Webex: обновление токена: %s", r.status_code)
+        return False
+    d = r.json()
+    from . import integrations
+    from .db import SessionLocal
+    with SessionLocal() as db:
+        integrations.set_value(db, "WEBEX_ACCESS_TOKEN", d["access_token"])
+        if d.get("refresh_token"):
+            integrations.set_value(db, "WEBEX_REFRESH_TOKEN", d["refresh_token"])
+        integrations.set_value(db, "WEBEX_TOKEN_EXPIRES",
+                               (now + timedelta(seconds=int(d.get("expires_in", 1209600)))).isoformat(timespec="minutes"))
+    log.info("Webex: access token обновлён")
+    return True
+
+
 def _webex_post(path: str, body: dict) -> bool:
     if not config.TELEPHONY_LIVE:
         log.info("Телефония в тестовом режиме, не отправлено: POST %s %s", path, sorted(body))
         return False
+    webex_ensure_token()
     if not config.WEBEX_ACCESS_TOKEN:
         log.warning("Телефония: нет WEBEX_ACCESS_TOKEN")
         return False
@@ -181,18 +276,47 @@ def _webex_post(path: str, body: dict) -> bool:
     return True
 
 
+def _placetel_post(path: str, body: dict) -> bool:
+    if not config.TELEPHONY_LIVE:
+        log.info("Телефония в тестовом режиме, не отправлено: POST %s %s", path, sorted(body))
+        return False
+    if not config.PLACETEL_API_TOKEN:
+        log.warning("Телефония: нет PLACETEL_API_TOKEN")
+        return False
+    try:
+        r = httpx.post(f"{config.PLACETEL_API_BASE}{path}", json=body, timeout=15,
+                       headers={"Authorization": f"Bearer {config.PLACETEL_API_TOKEN}"})
+    except httpx.HTTPError as e:
+        log.error("Placetel: сеть: %s", e)
+        return False
+    if r.status_code >= 400:
+        log.error("Placetel %s: %s %s", path, r.status_code, r.text[:200])
+        return False
+    return True
+
+
 def dial(destination: str) -> bool:
+    number = normalize_number(destination)
+    if not number:
+        return False
+    if config.TELEPHONY_PROVIDER == "placetel":
+        # Placetel: исходящий звонок с SIP-пользователя (сначала звонит аппарат сотрудника). Проверить на живом аккаунте.
+        return bool(config.PLACETEL_SIPUID) and _placetel_post("/calls", {"sipuid": config.PLACETEL_SIPUID, "target": number})
+    return webex_dial(number)
+
+
+def webex_dial(destination: str) -> bool:
     """Перезвонить клиенту с аппарата пользователя токена (Call Control API, `POST /telephony/calls/dial`).
     Для звонка «от имени» конкретного сотрудника нужен админский вариант API с параметром member —
     уточнить при подключении Service App."""
-    number = normalize_number(destination)
-    return bool(number) and _webex_post("/telephony/calls/dial", {"destination": number})
+    return _webex_post("/telephony/calls/dial", {"destination": destination})
 
 
 def escalate(call: PhoneCall) -> bool:
-    """Срочный звонок, который держит автоматика, — перевести сотруднику (`POST /telephony/calls/divert`).
+    """Срочный звонок, который держит автоматика, — перевести сотруднику (Webex `divert`; у Placetel перевод
+    делается ответом placetel_route на входящий звонок).
     Уведомление уходит в любом случае, даже если перевод не удался или выключен."""
-    moved = bool(config.TELEPHONY_ESCALATE_TO) and _webex_post(
+    moved = bool(config.TELEPHONY_ESCALATE_TO) and config.TELEPHONY_PROVIDER == "webex" and _webex_post(
         "/telephony/calls/divert", {"callId": call.external_id, "destination": config.TELEPHONY_ESCALATE_TO})
     tasks.send_staff_text(alert_text(call, "urgent"))
     return moved
@@ -247,12 +371,14 @@ def stats(db: Session, period: str = "30d") -> dict:
 # ---------- регистрация вебхука в Webex ----------
 
 def webhook_url() -> str:
-    return f"{config.PUBLIC_BASE_URL}/webhooks/webex/calls"
+    provider = "placetel" if config.TELEPHONY_PROVIDER == "placetel" else "webex"
+    return f"{config.PUBLIC_BASE_URL}/webhooks/{provider}/calls"
 
 
 def webex_register_webhook() -> tuple[bool, str]:
     """Создать в Webex вебхук telephony_calls на наш адрес (идемпотентно: существующий с тем же адресом не дублируется).
     Это только подписка на события звонков, звонками она не управляет."""
+    webex_ensure_token()
     if not config.WEBEX_ACCESS_TOKEN:
         return False, "Не задан access token Webex"
     if not config.WEBEX_WEBHOOK_SECRET:
