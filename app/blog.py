@@ -27,6 +27,7 @@ CFG = yaml.safe_load((Path(__file__).resolve().parent.parent / "services" / "_bl
 SOURCES = {s["key"]: s for s in CFG["sources"]}
 LANGS = i18n.SUPPORTED
 MAX_FEED_BYTES = 3 * 1024 * 1024
+MAX_NEWS_AGE_DAYS = 14  # Google News отдаёт и старые статьи: о них не пишем, это уже не новости
 USER_AGENT = "VisumcenterBlogBot/1.0 (+news digest; respects robots)"
 
 
@@ -216,12 +217,13 @@ def fetch(db: Session, http_get=_http_get) -> dict[str, int]:
                 continue
             full = f"{e['title']}. {e['text']}"
             pts = score(full) + (3 if src["kind"] == "aa" else 0)
+            stale = e["published"] is not None and e["published"] < _now() - timedelta(days=MAX_NEWS_AGE_DAYS)
             seen.add(e["url"])
             db.add(BlogItem(
                 source=src["key"], source_name=e.get("source_name") or src["name"], url=e["url"], title=e["title"], lang=src.get("lang", "de"),
                 summary=summarize(e["text"]) if e["text"] else "",
                 country=e.get("country") or detect_country(full), score=pts,
-                status="new" if pts >= min_score else "skipped",
+                status="new" if pts >= min_score and not stale else "skipped",
                 published_at=e["published"],
             ))
             new += 1

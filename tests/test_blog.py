@@ -1,6 +1,8 @@
 """Автоблог: разбор лент, выжимка, статья от ИИ, проверка сотрудником, публичные страницы и SEO."""
 import json
 import uuid
+from datetime import datetime, timezone
+from email.utils import format_datetime
 
 from sqlalchemy import select
 
@@ -12,13 +14,16 @@ from .test_admin import _admin
 
 RSS = """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>T</title>
 <item><title>Russland: neue Regeln für das E-Visum ab Januar</title><link>https://news.example/{tag}/1</link>
-<pubDate>Mon, 21 Dec 2026 08:00:57 +0000</pubDate>
+<pubDate>{date}</pubDate>
 <description><![CDATA[<p>Russland ändert die Regeln für das E-Visum. Reisende aus Deutschland müssen ab Januar zusätzliche Angaben machen. Das Konsulat in Frankfurt informiert auf seiner Website. Das Wetter war schön.</p>]]></description>
 <source url="https://zeitung.example">Beispiel-Zeitung</source></item>
 <item><title>Fußball: Ergebnisse vom Wochenende</title><link>https://news.example/{tag}/2</link>
 <description>Alle Tore im Überblick.</description></item>
 <item><title>Ohne Link</title><description>visum</description></item>
+<item><title>Altes Visum-Thema aus 2020</title><link>https://news.example/{tag}/old</link><pubDate>Mon, 21 Dec 2020 08:00:00 +0000</pubDate><description>Visum alt.</description></item>
 </channel></rss>"""
+
+NOW = format_datetime(datetime.now(timezone.utc))
 
 ATOM = """<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>A</title>
 <entry><title>ETIAS start date confirmed</title><link href="https://atom.example/{tag}/etias"/>
@@ -60,7 +65,7 @@ def _feeds(tag: str):
         if "schengenvisainfo" in url:
             return ATOM.replace("{tag}", tag).encode()
         if "Visum+Russland" in url:
-            return RSS.replace("{tag}", tag).encode()
+            return RSS.replace("{tag}", tag).replace("{date}", NOW).encode()
         raise RuntimeError("offline")
     return get
 
@@ -78,9 +83,9 @@ def test_text_helpers():
 
 
 def test_parse_feeds_and_entity_bomb():
-    rss = blog.parse_feed(RSS.replace("{tag}", "x").encode())
+    rss = blog.parse_feed(RSS.replace("{tag}", "x").replace("{date}", NOW).encode())
     assert [e["title"] for e in rss][:2] == ["Russland: neue Regeln für das E-Visum ab Januar", "Fußball: Ergebnisse vom Wochenende"]
-    assert len(rss) == 2 and rss[0]["source_name"] == "Beispiel-Zeitung" and rss[0]["published"].year == 2026
+    assert len(rss) == 3 and rss[0]["source_name"] == "Beispiel-Zeitung" and rss[0]["published"].year >= 2026
     atom = blog.parse_feed(ATOM.replace("{tag}", "x").encode())
     assert atom[0]["url"] == "https://atom.example/x/etias" and "ETIAS" in atom[0]["text"]
     bomb = b'<?xml version="1.0"?><!DOCTYPE l [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;">]><rss><channel><item><title>&b;</title></item></channel></rss>'
@@ -92,12 +97,13 @@ def test_fetch_stores_relevant_news_once():
     with SessionLocal() as db:
         res = blog.fetch(db, _feeds(tag))
         assert res["gnews-einreise"] == -1  # ошибка одной ленты не ломает остальные
-        assert res["gnews-visum-russland"] == 2 and res["schengenvisainfo"] == 1
+        assert res["gnews-visum-russland"] == 3 and res["schengenvisainfo"] == 1
         items = {i.url: i for i in db.scalars(select(BlogItem).where(BlogItem.url.contains(tag)))}
         ru = items[f"https://news.example/{tag}/1"]
         assert ru.status == "new" and ru.country == "russia" and ru.source_name == "Beispiel-Zeitung"
         assert "Wetter" not in ru.summary and len(ru.summary) <= 600
         assert items[f"https://news.example/{tag}/2"].status == "skipped"  # футбол — не наша тема
+        assert items[f"https://news.example/{tag}/old"].status == "skipped"  # старая новость
         aa = db.scalars(select(BlogItem).where(BlogItem.source == "aa-travelwarning")).all()
         assert any(i.country == "india" for i in aa) and not any("Fremdland" in i.title for i in aa)
         again = blog.fetch(db, _feeds(tag))
