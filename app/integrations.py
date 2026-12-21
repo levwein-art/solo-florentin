@@ -100,6 +100,25 @@ INTEGRATIONS: tuple[Integration, ...] = (
                  Field("SMTP_PASSWORD", "Пароль", secret=True),
                  Field("MAIL_FROM", "Адрес отправителя", hint="Visumcenter <info@visumcenter.de>"),
                  Field("MAIL_LIVE", "Рабочий режим: письма уходят клиентам", kind="bool"))),
+    Integration("meta", "Meta · Facebook, Instagram, Threads",
+                "Приложение в developers.facebook.com (тип Business). Токен страницы подходит и для Instagram, "
+                "если Instagram-аккаунт (Business) связан со страницей. Threads — отдельный токен из use case Threads API, "
+                "он продлевается сам. Пока рабочий режим выключен, посты никуда не уходят.",
+                (Field("META_APP_ID", "App ID"),
+                 Field("META_APP_SECRET", "App secret", secret=True),
+                 Field("META_PAGE_ID", "Facebook Page ID"),
+                 Field("META_PAGE_TOKEN", "Page access token (долгоживущий)", secret=True),
+                 Field("META_IG_USER_ID", "Instagram Business Account ID", hint="Graph API Explorer: <page-id>?fields=instagram_business_account"),
+                 Field("THREADS_USER_ID", "Threads user ID"),
+                 Field("THREADS_TOKEN", "Threads access token (долгоживущий)", secret=True),
+                 Field("THREADS_TOKEN_EXPIRES", "Threads token действует до", hint="Заполняется само при продлении"),
+                 Field("MARKETING_AUTODRAFT", "Каждый день делать черновики каруселей из новых статей блога", kind="bool"),
+                 Field("MARKETING_LIVE", "Рабочий режим: одобренные посты публикуются в соцсетях", kind="bool"))),
+    Integration("google_ai", "Google AI · картинки для соцсетей",
+                "Ключ из aistudio.google.com (нужен платный тариф для генерации картинок). Модель — Gemini image "
+                "(Nano Banana); «Проверить» покажет, доступна ли она по этому ключу.",
+                (Field("GOOGLE_AI_API_KEY", "API key", secret=True),
+                 Field("GOOGLE_IMAGE_MODEL", "Модель картинок", hint="например, gemini-3.1-flash-image"))),
     Integration("anthropic", "Claude · ИИ-ассистент и проверка документов", "Ключ из console.anthropic.com.",
                 (Field("ANTHROPIC_API_KEY", "API key", secret=True),
                  Field("ANTHROPIC_MODEL", "Модель"))),
@@ -301,7 +320,17 @@ def _check_anthropic():
     return (False, _status(r)) if r.status_code >= 400 else (True, "Ключ принят")
 
 
-_CHECKS = {"placetel": _check_placetel, "webex": _check_webex, "telegram": _check_telegram, "whatsapp": _check_whatsapp,
+def _check_meta():
+    from . import marketing
+    return marketing.check()
+
+
+def _check_google_ai():
+    from . import imagegen
+    return imagegen.check()
+
+
+_CHECKS = {"meta": _check_meta, "google_ai": _check_google_ai, "placetel": _check_placetel, "webex": _check_webex, "telegram": _check_telegram, "whatsapp": _check_whatsapp,
            "stripe": _check_stripe, "anthropic": _check_anthropic, "email": mailer.check}
 
 

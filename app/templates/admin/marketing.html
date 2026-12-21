@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Маркетинг · Visumcenter{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block content %}
+<h1>Маркетинг</h1>
+{% if mk_flash %}<div class="flash flash-{{ mk_flash.kind }}" role="status">{{ mk_flash.text }}</div>{% endif %}
+<p class="muted">Посты и карусели для Facebook, Instagram и Threads. Черновик делается из статьи блога или из темы, сотрудник правит текст и одобряет. В соцсети уходит только одобренное.</p>
+<p class="mk-status">
+  {% if live %}<span class="badge badge-warn">Рабочий режим: одобренные посты публикуются</span>{% else %}<span class="badge badge-draft">Тестовый режим: в соцсети ничего не уходит</span>{% endif %}
+  {% for key, name in channels.items() %}<span class="badge {{ 'badge-ok' if ready[key] else 'badge-needs_info' }}">{{ name }}: {{ 'подключён' if ready[key] else 'не подключён' }}</span>{% endfor %}
+  <span class="badge {{ 'badge-ok' if ai_on else 'badge-needs_info' }}">Тексты: {{ 'ИИ Claude' if ai_on else 'без ИИ' }}</span>
+  <span class="badge {{ 'badge-ok' if images_on else 'badge-draft' }}">Картинки: {{ 'Google AI' if images_on else 'фирменный фон' }}</span>
+  {% if autodraft %}<span class="badge">Черновики из блога: каждый день</span>{% endif %}
+  {% if user.is_admin %}<a href="/admin/integrations#meta">Подключения →</a>{% endif %}
+</p>
+
+<div class="mk-new">
+  <form method="post" action="/admin/marketing/new" class="card blog-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <h2>Новый пост по теме</h2>
+    <label>Тема<input type="text" name="topic" maxlength="200" placeholder="Например: как получить электронную визу в Россию за 4 дня" required></label>
+    <label>Язык<select name="lang"><option value="ru">Русский</option><option value="de">Deutsch</option><option value="en">English</option></select></label>
+    <label>Страна (куда ведёт ссылка)<select name="country"><option value="">— каталог всех стран —</option>
+      {% for c in countries %}<option value="{{ c.key }}">{{ loc(c.name) }}</option>{% endfor %}</select></label>
+    <button class="btn" type="submit">Сделать черновик</button>
+  </form>
+  <div class="card">
+    <h2>Из статей блога</h2>
+    {% for a in articles %}
+    <form method="post" action="/admin/marketing/new" class="mk-article">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="blog_post_id" value="{{ a.id }}">
+      <span><span class="badge">{{ a.lang | upper }}</span> {{ a.title }}</span>
+      <button class="btn btn-small" type="submit">Сделать карусель</button>
+    </form>
+    {% else %}
+    <p class="muted">Все опубликованные статьи уже превращены в посты (или статей ещё нет).</p>
+    {% endfor %}
+  </div>
+</div>
+
+<nav class="tabs" aria-label="marketing">
+  {% for key, label in [('drafts', 'Черновики'), ('approved', 'Одобрены'), ('published', 'Опубликованы'), ('failed', 'Ошибки'), ('archived', 'Архив')] %}
+  <a href="/admin/marketing?tab={{ key }}" {% if tab == key %}aria-current="page" class="active"{% endif %}>{{ label }} ({{ counts[key] }})</a>{% if not loop.last %} · {% endif %}
+  {% endfor %}
+</nav>
+<div class="mk-grid">
+  {% for p in posts %}
+  <a class="mk-card card" href="/admin/marketing/{{ p.id }}">
+    {% if p.image_count %}<img src="/admin/marketing/{{ p.id }}/slide/0.jpg?v={{ p.updated_at.timestamp() | int }}" alt="" width="216" height="270" loading="lazy">{% endif %}
+    <strong>{{ p.topic or 'Без темы' }}</strong>
+    <small class="muted">{{ p.lang | upper }} · {{ p.image_count }} слайд(ов) · {{ get_channels(p) | map('capitalize') | join(', ') }}</small>
+    <small class="muted">{% if p.scheduled_at and p.status == 'approved' %}по плану {{ fmt_dt(p.scheduled_at) }}{% else %}{{ fmt_dt(p.published_at or p.created_at) }}{% endif %}</small>
+  </a>
+  {% else %}
+  <p class="muted">Пусто.</p>
+  {% endfor %}
+</div>
+{% endblock %}
