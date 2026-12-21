@@ -47,3 +47,17 @@ Env: `MARKETING_LIVE`, `MARKETING_AUTODRAFT` (1), `MARKETING_LANGS` (`ru,de`), `
 
 Лимиты: Instagram — до 10 картинок в карусели и ограниченное число публикаций через API в сутки; Threads — до
 20 картинок, 500 знаков текста.
+
+## Демо-приложение для Meta: meta.soloflorentin.de
+
+Простой интерфейс на английском для проверяющих Meta (App Review) — без нашей сложной админки
+(`app/metaapp.py`, `app/routes_metaapp.py`, шаблоны `templates/meta/`). Запросы на домен `meta.*` middleware
+переписывает на `/_meta/…`; с основного домена эти страницы недоступны.
+
+- `/` — что делает приложение, вход через Facebook (страницы + Instagram) и Threads, карточка-картинка,
+  публикация на выбранную страницу / в Instagram / Threads, «Disconnect and delete my data».
+- `/privacy`, `/terms`, `/data-deletion` — для полей Privacy Policy URL, Terms of Service URL, User data deletion.
+- `POST /data-deletion` — Data Deletion Request Callback (signed_request), `POST /deauthorize` — Deauthorize Callback.
+- Redirect URI для Facebook Login и Threads: `https://meta.soloflorentin.de/callback/facebook` и `…/callback/threads`.
+- Токены хранятся зашифрованными (`meta_connections`), удаляются по кнопке, по запросу Meta и через 90 дней без использования.
+- Нужны в «Подключениях → Meta»: App ID/secret и Threads App ID/secret.

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf }}">
+<title>{% block title %}{{ app_name }}{% endblock %}</title>
+<link rel="icon" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/style.css?v={{ asset_v }}">
+</head>
+<body class="meta-app">
+<header class="site-header"><div class="wrap header-in">
+  <a class="logo meta-logo" href="/"><img src="/static/logo.svg" alt="" width="160" height="31"><span>Social</span></a>
+  <nav class="meta-nav" aria-label="main"><a href="/">App</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/data-deletion">Data deletion</a></nav>
+</div></header>
+<main class="wrap meta-main">
+{% block content %}{% endblock %}
+</main>
+<footer class="wrap meta-foot">
+  <p>{{ app_name }} is operated by {{ office.name }}, {{ office.address }} · <a href="mailto:{{ office.email }}">{{ office.email }}</a> · <a href="https://soloflorentin.de">soloflorentin.de</a></p>
+</footer>
+</body>
+</html>

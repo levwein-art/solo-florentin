@@ -1,0 +1,20 @@
+{% extends "meta/base.html" %}
+{% block title %}Data deletion · {{ app_name }}{% endblock %}
+{% block content %}
+<article class="card meta-legal">
+<h1>Data deletion</h1>
+{% if code %}
+  {% if rec %}<div class="flash flash-ok" role="status">Deletion request <strong>{{ code }}</strong> was received on {{ fmt_dt(rec.created_at) }} and completed: all tokens and Page data stored for this account were deleted.</div>
+  {% else %}<div class="flash flash-error" role="status">No deletion request with code {{ code }} was found.</div>{% endif %}
+{% endif %}
+<p>{{ app_name }} stores only what is needed to publish posts for you: your app-scoped user ID and name, the Pages and Instagram/Threads accounts you connected and their access tokens (see the <a href="/privacy">Privacy Policy</a>).</p>
+<h2>How to delete your data</h2>
+<ol>
+  <li><strong>In the app:</strong> open <a href="/">meta.soloflorentin.de</a> and press “Disconnect and delete my data”. Deletion is immediate.</li>
+  <li><strong>On Facebook:</strong> Settings &amp; privacy → Settings → Apps and websites → {{ app_name }} → Remove. Meta notifies us and we delete your data automatically.</li>
+  <li><strong>On Threads:</strong> Settings → Account → Website permissions → {{ app_name }} → Remove.</li>
+  <li><strong>By email:</strong> write to <a href="mailto:{{ office.email }}">{{ office.email }}</a>; we delete within 30 days and confirm by email.</li>
+</ol>
+<p class="muted"><small>Posts you already published stay on Facebook, Instagram or Threads; delete them there if you wish.</small></p>
+</article>
+{% endblock %}

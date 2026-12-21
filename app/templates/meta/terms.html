@@ -1,0 +1,17 @@
+{% extends "meta/base.html" %}
+{% block title %}Terms of Service · {{ app_name }}{% endblock %}
+{% block content %}
+<article class="card meta-legal">
+<h1>Terms of Service</h1>
+<p class="muted">{{ app_name }} (meta.soloflorentin.de) · last updated 21 December 2026</p>
+<ol>
+  <li><strong>Purpose.</strong> {{ app_name }} is an internal tool of {{ office.name }} for publishing our own content to Facebook Pages, Instagram professional accounts and Threads profiles. It is offered free of charge and without any guarantee of availability.</li>
+  <li><strong>Who may use it.</strong> Our staff and people we invite (including Meta reviewers) may connect accounts they are allowed to manage. You are responsible for the content you publish and must follow the Meta Platform Terms, Community Standards and the rules of Facebook, Instagram and Threads.</li>
+  <li><strong>What the app does on your behalf.</strong> It publishes a post only when you press “Publish”. It does not read messages, does not like, follow or comment, and does not post automatically from this site.</li>
+  <li><strong>Ending use.</strong> You can disconnect at any time; we then delete your tokens and Page list. We may suspend access in case of misuse.</li>
+  <li><strong>Liability.</strong> We are liable without limitation for intent and gross negligence and as required by law; otherwise only for breach of essential obligations, limited to foreseeable damage.</li>
+  <li><strong>Privacy.</strong> See the <a href="/privacy">Privacy Policy</a>.</li>
+  <li><strong>Law.</strong> German law applies. Contact: <a href="mailto:{{ office.email }}">{{ office.email }}</a>, {{ office.address }}.</li>
+</ol>
+</article>
+{% endblock %}

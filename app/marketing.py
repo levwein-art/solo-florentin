@@ -381,13 +381,15 @@ def channel_ready(channel: str) -> bool:
     return False
 
 
-def _publish_facebook(post: SocialPost, urls: list[str]) -> str:
-    base, token = f"{_graph_base()}/{config.META_PAGE_ID}", config.META_PAGE_TOKEN
-    message = text_for(post, "facebook")
+def fb_publish(page_id: str, token: str, message: str, urls: list[str]) -> str:
+    """Пост на странице Facebook: одно фото или несколько (фото без публикации → пост с attached_media)."""
+    base = f"{_graph_base()}/{page_id}"
+    if not urls:
+        return _call("POST", f"{base}/feed", {"message": message, "access_token": token})["id"]
     if len(urls) == 1:
         return _call("POST", f"{base}/photos", {"url": urls[0], "caption": message, "access_token": token})["id"]
     media = {}
-    for i, u in enumerate(urls):  # фото без публикации, затем один пост со всеми фото
+    for i, u in enumerate(urls):
         pid = _call("POST", f"{base}/photos", {"url": u, "published": "false", "access_token": token})["id"]
         media[f"attached_media[{i}]"] = json.dumps({"media_fbid": pid})
     return _call("POST", f"{base}/feed", {"message": message, "access_token": token, **media})["id"]
@@ -404,33 +406,49 @@ def _wait_ready(url: str, token: str, field: str, tries: int = 10) -> None:
     raise MetaError("контейнер не готов, повторите позже")
 
 
-def _publish_instagram(post: SocialPost, urls: list[str]) -> str:
-    base, token = f"{_graph_base()}/{config.META_IG_USER_ID}", config.META_PAGE_TOKEN
-    caption = text_for(post, "instagram")
+def ig_publish(ig_user_id: str, token: str, caption: str, urls: list[str]) -> str:
+    """Instagram: одна картинка или карусель (2–10). Без картинки Instagram пост не принимает."""
+    if not urls:
+        raise MetaError("Instagram: нужна хотя бы одна картинка")
+    base = f"{_graph_base()}/{ig_user_id}"
     if len(urls) == 1:
         cid = _call("POST", f"{base}/media", {"image_url": urls[0], "caption": caption, "access_token": token})["id"]
     else:
         children = [_call("POST", f"{base}/media", {"image_url": u, "is_carousel_item": "true", "access_token": token})["id"]
-                    for u in urls]
+                    for u in urls[:MAX_SLIDES]]
         cid = _call("POST", f"{base}/media", {"media_type": "CAROUSEL", "children": ",".join(children),
                                                "caption": caption, "access_token": token})["id"]
     _wait_ready(f"{_graph_base()}/{cid}", token, "status_code")
     return _call("POST", f"{base}/media_publish", {"creation_id": cid, "access_token": token})["id"]
 
 
-def _publish_threads(post: SocialPost, urls: list[str]) -> str:
-    base, token = f"{THREADS_BASE}/{config.THREADS_USER_ID}", config.THREADS_TOKEN
-    text = text_for(post, "threads")
-    if len(urls) == 1:
+def threads_publish(user_id: str, token: str, text: str, urls: list[str]) -> str:
+    """Threads: текст, одна картинка или карусель."""
+    base = f"{THREADS_BASE}/{user_id}"
+    if not urls:
+        cid = _call("POST", f"{base}/threads", {"media_type": "TEXT", "text": text, "access_token": token})["id"]
+    elif len(urls) == 1:
         cid = _call("POST", f"{base}/threads", {"media_type": "IMAGE", "image_url": urls[0], "text": text,
                                                 "access_token": token})["id"]
     else:
         children = [_call("POST", f"{base}/threads", {"media_type": "IMAGE", "image_url": u, "is_carousel_item": "true",
-                                                      "access_token": token})["id"] for u in urls]
+                                                      "access_token": token})["id"] for u in urls[:20]]
         cid = _call("POST", f"{base}/threads", {"media_type": "CAROUSEL", "children": ",".join(children), "text": text,
                                                 "access_token": token})["id"]
     _wait_ready(f"{THREADS_BASE}/{cid}", token, "status")
     return _call("POST", f"{base}/threads_publish", {"creation_id": cid, "access_token": token})["id"]
+
+
+def _publish_facebook(post: SocialPost, urls: list[str]) -> str:
+    return fb_publish(config.META_PAGE_ID, config.META_PAGE_TOKEN, text_for(post, "facebook"), urls)
+
+
+def _publish_instagram(post: SocialPost, urls: list[str]) -> str:
+    return ig_publish(config.META_IG_USER_ID, config.META_PAGE_TOKEN, text_for(post, "instagram"), urls)
+
+
+def _publish_threads(post: SocialPost, urls: list[str]) -> str:
+    return threads_publish(config.THREADS_USER_ID, config.THREADS_TOKEN, text_for(post, "threads"), urls)
 
 
 PUBLISHERS = {"facebook": _publish_facebook, "instagram": _publish_instagram, "threads": _publish_threads}

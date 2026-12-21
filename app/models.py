@@ -470,3 +470,26 @@ class SocialPost(Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class MetaConnection(Base):
+    """Вход через Facebook или Threads в демо-приложении meta.soloflorentin.de (для проверки Meta и для владельца).
+    Токены и список страниц лежат в data зашифрованными. Удаляется по кнопке, по запросу Meta (data deletion callback)
+    и при отзыве доступа (deauthorize)."""
+    __tablename__ = "meta_connections"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    kind: Mapped[str] = mapped_column(String(12), index=True)  # facebook | threads
+    external_id: Mapped[str] = mapped_column(String(64), index=True)  # app-scoped user id
+    name: Mapped[str] = mapped_column(String(200), default="")
+    data: Mapped[dict] = mapped_column(EncryptedJSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class MetaDeletion(Base):
+    """Запрос на удаление данных от Meta: код подтверждения и статус для страницы проверки."""
+    __tablename__ = "meta_deletions"
+    code: Mapped[str] = mapped_column(String(40), primary_key=True)
+    external_id: Mapped[str] = mapped_column(String(64), default="")
+    removed: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

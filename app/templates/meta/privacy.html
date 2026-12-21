@@ -1,0 +1,34 @@
+{% extends "meta/base.html" %}
+{% block title %}Privacy Policy · {{ app_name }}{% endblock %}
+{% block content %}
+<article class="card meta-legal">
+<h1>Privacy Policy</h1>
+<p class="muted">{{ app_name }} (meta.soloflorentin.de) · last updated 21 December 2026</p>
+
+<h2>Who we are</h2>
+<p>{{ app_name }} is operated by {{ office.name }}, {{ office.address }}, Germany (“we”). Contact: <a href="mailto:{{ office.email }}">{{ office.email }}</a>, phone {{ office.phone }}. Company details: <a href="https://soloflorentin.de/impressum">Impressum</a>. This policy covers the app on meta.soloflorentin.de only; our main website has its own <a href="https://soloflorentin.de/datenschutz">Datenschutzerklärung</a>.</p>
+
+<h2>What the app does</h2>
+<p>The app lets our staff publish our own informational posts (visa and travel news, image cards and carousels) to Facebook Pages, Instagram professional accounts and Threads profiles that the logged-in person manages and chooses to connect.</p>
+
+<h2>Data we receive from Meta and store</h2>
+<ul>
+  <li>Facebook Login: your app-scoped user ID and name; the ID, name and Page access token of each Page you choose to share; the ID and username of the Instagram professional account linked to those Pages.</li>
+  <li>Threads Login: your app-scoped Threads user ID, username and access token.</li>
+  <li>Content you create in the app: caption text and generated image cards.</li>
+</ul>
+<p>We do not request or store your password, private messages, friends, followers, contacts or any data about other people. We do not use the data for advertising, profiling or analytics, we do not sell it and we do not share it with third parties. Access tokens are stored encrypted (AES via Fernet) on our server in Germany (Hostinger VPS, EU) and are used only to publish posts when you press “Publish”.</p>
+
+<h2>Legal basis</h2>
+<p>Art. 6(1)(b) GDPR (providing the service you asked for by connecting your account) and Art. 6(1)(f) GDPR (our legitimate interest in publishing our own marketing content).</p>
+
+<h2>How long we keep data</h2>
+<p>Until you disconnect, until Meta notifies us that you removed the app or requested deletion, or at the latest 90 days after your last use. Generated image cards are public by design (Meta downloads them by URL to publish) and are deleted after 90 days.</p>
+
+<h2>Your choices and rights</h2>
+<p>Press “Disconnect and delete my data” in the app, remove the app in your Facebook or Threads settings, or follow the <a href="/data-deletion">data deletion instructions</a>. Under the GDPR you have the right to access, rectification, erasure, restriction, objection and data portability, and the right to complain to a supervisory authority (for Hesse: Der Hessische Beauftragte für Datenschutz und Informationsfreiheit).</p>
+
+<h2>Changes</h2>
+<p>We will update this page if the app changes the data it uses.</p>
+</article>
+{% endblock %}

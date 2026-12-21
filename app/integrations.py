@@ -109,6 +109,8 @@ INTEGRATIONS: tuple[Integration, ...] = (
                  Field("META_PAGE_ID", "Facebook Page ID"),
                  Field("META_PAGE_TOKEN", "Page access token (долгоживущий)", secret=True),
                  Field("META_IG_USER_ID", "Instagram Business Account ID", hint="Graph API Explorer: <page-id>?fields=instagram_business_account"),
+                 Field("THREADS_APP_ID", "Threads App ID", hint="Use case Threads → Settings: у Threads свой ID"),
+                 Field("THREADS_APP_SECRET", "Threads App secret", secret=True),
                  Field("THREADS_USER_ID", "Threads user ID"),
                  Field("THREADS_TOKEN", "Threads access token (долгоживущий)", secret=True),
                  Field("THREADS_TOKEN_EXPIRES", "Threads token действует до", hint="Заполняется само при продлении"),
