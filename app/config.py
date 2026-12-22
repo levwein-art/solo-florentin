@@ -84,6 +84,7 @@ MARKETING_LANGS = [x.strip() for x in os.getenv("MARKETING_LANGS", "ru,de").spli
 META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v23.0").strip()
 META_APP_ID = os.getenv("META_APP_ID", "").strip()
 META_APP_SECRET = os.getenv("META_APP_SECRET", "").strip()
+META_LOGIN_CONFIG_ID = os.getenv("META_LOGIN_CONFIG_ID", "").strip()  # Facebook Login for Business → Configurations
 META_PAGE_ID = os.getenv("META_PAGE_ID", "").strip()
 META_PAGE_TOKEN = os.getenv("META_PAGE_TOKEN", "").strip()
 META_IG_USER_ID = os.getenv("META_IG_USER_ID", "").strip()
