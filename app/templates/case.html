@@ -147,7 +147,7 @@
     </section>
 
     {% if svc.kind not in ('consular', 'document') %}
-    {% with aud='outbound', src='case', ins_case=case.id %}{% include "_insurance.html" %}{% endwith %}
+    {% with aud=('group' if travelers|length > 1 else 'outbound'), src='case', ins_case=case.id %}{% include "_insurance.html" %}{% endwith %}
     {% with src='case', tk_case=case.id %}{% include "_tickets.html" %}{% endwith %}
     {% endif %}
 

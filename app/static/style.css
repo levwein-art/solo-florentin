@@ -828,3 +828,6 @@ body.staff .nav a { padding: 6px 7px; font-size: .9rem; }
 .country-card .cc, .cc-lg { height: auto; aspect-ratio: 5 / 6; padding-top: 5px; background: var(--surface-selected); color: var(--action); }
 @media (max-width: 640px) { .footer-cols { padding-top: 40px; padding-bottom: 28px; } .footer-bottom { padding-top: 18px; padding-bottom: 90px; } }
 .legal h2 { font-size: 1.35rem; margin: 28px 0 6px; }
+.hm-catalog { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.hm-catalog li { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 10px; align-items: center; }
+.hm-catalog input { width: 100%; font-size: .8rem; }
