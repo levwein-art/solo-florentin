@@ -58,9 +58,15 @@ def _sentences(text: str) -> list[str]:
     return [p.strip() for p in parts if len(p.strip()) > 25]
 
 
+def _topic_hit(topic: dict, text: str, low: str) -> bool:
+    if any(w in low for w in topic.get("words", [])):
+        return True
+    return any(re.search(rf"(?<![\w-]){re.escape(a)}(?![\w-])", text) for a in topic.get("acronyms", []))
+
+
 def score(text: str) -> int:
     low = text.lower()
-    return sum(t["weight"] for t in CFG["topics"] if any(w in low for w in t["words"]))
+    return sum(t["weight"] for t in CFG["topics"] if _topic_hit(t, text, low))
 
 
 def summarize(text: str, max_sentences: int = 3, max_chars: int = 600) -> str:

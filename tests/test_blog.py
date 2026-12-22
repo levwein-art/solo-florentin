@@ -74,6 +74,9 @@ def test_text_helpers():
     text = blog.clean_text("<p>Das Visum f&uuml;r Russland.</p><p>Es regnet heute sehr stark in Berlin.</p>")
     assert text == "Das Visum für Russland. Es regnet heute sehr stark in Berlin."
     assert blog.score("Neue Visum-Regeln") >= 3 and blog.score("Fußballergebnisse") == 0
+    assert blog.score("ESTA für die USA") >= 3 and blog.score("Start von ETIAS verschoben") >= 3
+    # испанское «esta», «Beta», «Kaffees» — не наши темы
+    assert blog.score('Mourinho: "Esta victoria es importante"') == 0 and blog.score("Beta-Version des Kaffees") == 0
     s = blog.summarize("Erster Satz ohne Thema hier drin. Das Visum wird teurer ab Januar 2027. " * 10, max_chars=200)
     assert len(s) <= 200 and "Visum" in s
     assert blog.detect_country("Neue Regeln für Russland und russische Visa") == "russia"
