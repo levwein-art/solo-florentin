@@ -106,6 +106,7 @@ INTEGRATIONS: tuple[Integration, ...] = (
                 "он продлевается сам. Пока рабочий режим выключен, посты никуда не уходят.",
                 (Field("META_APP_ID", "App ID"),
                  Field("META_APP_SECRET", "App secret", secret=True),
+                 Field("META_LOGIN_CONFIG_ID", "Login configuration ID", hint="Facebook Login for Business → Configurations (для входа на meta.soloflorentin.de)"),
                  Field("META_PAGE_ID", "Facebook Page ID"),
                  Field("META_PAGE_TOKEN", "Page access token (долгоживущий)", secret=True),
                  Field("META_IG_USER_ID", "Instagram Business Account ID", hint="Graph API Explorer: <page-id>?fields=instagram_business_account"),

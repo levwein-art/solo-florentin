@@ -40,7 +40,12 @@ def threads_ready() -> bool:
 
 def facebook_login_url(redirect_uri: str, state: str) -> str:
     q = {"client_id": config.META_APP_ID, "redirect_uri": redirect_uri, "state": state,
-         "scope": ",".join(FB_SCOPES), "response_type": "code"}
+         "response_type": "code"}
+    # Facebook Login for Business: права задаёт конфигурация (config_id); без неё — обычный scope.
+    if config.META_LOGIN_CONFIG_ID:
+        q["config_id"] = config.META_LOGIN_CONFIG_ID
+    else:
+        q["scope"] = ",".join(FB_SCOPES)
     return f"https://www.facebook.com/{config.META_GRAPH_VERSION}/dialog/oauth?{urlencode(q)}"
 
 
