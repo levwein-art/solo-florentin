@@ -37,7 +37,8 @@ sources:
 topics:
   - {words: [visum, visa, viza, виза, визы], weight: 3}
   - {words: [einreise, entry requirements, въезд, border, grenze], weight: 2}
-  - {words: [e-visum, e-visa, evisa, электронная виза, eta, esta, etias, ees], weight: 3}
+  # acronyms: только целым словом и ЗАГЛАВНЫМИ (иначе «esta» по-испански и «Beta» дают ложные совпадения)
+  - {words: [e-visum, e-visa, evisa, электронная виза], acronyms: [ETA, ESTA, ETIAS, EES, eTA], weight: 3}
   - {words: [reisepass, passport, паспорт, konsulat, consulate, консульств, botschaft, embassy, посольств], weight: 2}
   - {words: [reisewarnung, sicherheitshinweise, travel advice, travel warning], weight: 2}
   - {words: [flug, flight, airline, reise, travel, urlaub], weight: 1}
