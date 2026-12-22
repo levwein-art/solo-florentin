@@ -77,10 +77,10 @@ export function startGlobe(root, paused) {
   plane.scale.setScalar(.03); globe.add(plane);
 
   // размер и место планеты в кадре
-  let W = 0, H = 0;
+  let W = 0, H = 0, cap = 9;
   function layout() {
     W = root.clientWidth; H = root.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, small.matches ? 1.6 : 1.75);
+    const ratio = Math.min(window.devicePixelRatio || 1, small.matches ? 1.6 : 1.75, cap);
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
     starU.uPx.value = ratio; camera.aspect = W / H;
     const radius = small.matches ? Math.min(W * .56, H * .36) : Math.min(H * .46, W * .3);
@@ -140,14 +140,16 @@ export function startGlobe(root, paused) {
   canvas.addEventListener("pointerdown", (ev) => { held = true; lastX = ev.clientX; spin = 0; root.classList.add("is-held"); });
   ["pointerup", "pointercancel", "blur"].forEach((k) => window.addEventListener(k, () => { held = false; root.classList.remove("is-held"); }));
 
-  let raf = 0, last = 0, seen = true, born = 0;
+  let raf = 0, last = 0, seen = true, born = 0, slow = 0, count = 0, off = false;
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    const raw = now - last, dt = Math.min(.05, raw / 1000 || 0); last = now;
+    // слабый компьютер: сначала меньше точек, потом неподвижный кадр
+    if (raw < 400) { slow += raw; if (++count === 45) { if (slow / count > 55) { if (cap === 1) { off = true; run(); root.classList.remove("is-live"); setPin(places[index], false); return; } cap = 1; layout(); } slow = count = 0; } }
     born = Math.min(1, born + dt / 1.6); u.uFade.value = ease(born);
     if (!paused() || born < 1) { step(dt); renderer.render(scene, camera); }
   }
-  const run = () => { const on = seen && !document.hidden; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } };
+  const run = () => { const on = seen && !off && !document.hidden; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } };
   manager.onLoad = () => {
     if (root.dataset.still) {  // кадр для poster и проверок: data-still="номер страны"
       frozen = true; index = +root.dataset.still; from = target(places[index]); clock = FLY * .72; u.uFade.value = 1; places[index].u.uGlow.value = 1; layout(); step(0); places[index].u.uGlow.value = 1; renderer.render(scene, camera); root.classList.add("is-live"); root.dataset.ready = "1"; return;

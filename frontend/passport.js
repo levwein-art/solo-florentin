@@ -1,6 +1,6 @@
 // «Как это работает»: паспорт парит в луче света, раскрывается, получает визу и штамп — по шагу на каждый пункт списка.
 // Всё нарисовано кодом: обложка, страницы и штамп — canvas, свет — своя маленькая студия для отражений.
-import { ACESFilmicToneMapping, CanvasTexture, Color, DirectionalLight, DoubleSide, ExtrudeGeometry, FrontSide, BackSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+import { ACESFilmicToneMapping, CanvasTexture, Color, DirectionalLight, DoubleSide, ExtrudeGeometry, FrontSide, BackSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, Shape, SRGBColorSpace, WebGLRenderer, BoxGeometry, RepeatWrapping } from "three";
 
 const PW = .88, PH = 1.25, TAU = Math.PI * 2;
@@ -97,10 +97,10 @@ export function startPassport(root, paused) {
 
   const grain = texture(canvas(512, 512, (g) => { g.fillStyle = "#808080"; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 15000; i++) { const v = rnd() * 255 | 0; g.fillStyle = `rgba(${v},${v},${v},.3)`; g.beginPath(); g.ellipse(rnd() * 512, rnd() * 512, 1 + rnd() * 3, 1 + rnd() * 2, rnd() * 3, 0, TAU); g.fill(); } }), false);
   grain.wrapS = grain.wrapT = RepeatWrapping; grain.repeat.set(2, 3);
-  const leather = { color: "#10503f", roughness: .62, bumpMap: grain, bumpScale: .7, envMapIntensity: 2.6 };
-  const front = new MeshStandardMaterial({ map: texture(canvas(W, H, (g) => { coverArt(g, "#10503f", "#f0c077"); rounded(g, "right"); })), alphaTest: .5, metalnessMap: texture(canvas(W, H, (g) => coverArt(g, "#000000", "#ffffff")), false), metalness: .62,
-    roughnessMap: texture(canvas(W, H, (g) => coverArt(g, "#ffffff", "#606060")), false), roughness: .62, bumpMap: grain, bumpScale: .7, envMapIntensity: 2.6 });
-  const hide = new MeshStandardMaterial(leather), edge = new MeshStandardMaterial({ color: "#e7e4d4", roughness: .9 });
+  const leather = { color: "#0c4a3b", roughness: .62, bumpMap: grain, bumpScale: .7, envMapIntensity: 1.1 };
+  const front = new MeshPhysicalMaterial({ specularIntensity: .22, map: texture(canvas(W, H, (g) => { coverArt(g, "#0c4a3b", "#eebb6c"); rounded(g, "right"); })), alphaTest: .5, metalnessMap: texture(canvas(W, H, (g) => coverArt(g, "#000000", "#ffffff")), false), metalness: .62,
+    roughnessMap: texture(canvas(W, H, (g) => coverArt(g, "#ffffff", "#606060")), false), roughness: .62, bumpMap: grain, bumpScale: .7, envMapIntensity: 1.1 });
+  const hide = new MeshPhysicalMaterial({ ...leather, specularIntensity: .22 }), edge = new MeshStandardMaterial({ color: "#e7e4d4", roughness: .9 });
 
   const book = new Group(), left = new Group(), leaf = new Group(); scene.add(book);
   const back = new Mesh(slab(PW + .02, PH + .03, .012, .06), hide); back.position.z = -.052;
@@ -115,9 +115,10 @@ export function startPassport(root, paused) {
   const data = page((g) => { g.translate(W, 0); g.scale(-1, 1); dataPage(g); }, BackSide);
   leaf.add(new Mesh(leafGeo, blankPage), new Mesh(leafGeo, data)); leaf.position.z = .002;
   const ink = new Mesh(new PlaneGeometry(.5, .4), new MeshStandardMaterial({ map: texture(canvas(640, 512, stampArt)), transparent: true, roughness: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); ink.position.set(.52, -.27, .004);
-  book.add(back, block, right, leaf, left, ink);
+  const spine = new Mesh(new BoxGeometry(.016, PH + .036, .07), hide); spine.position.set(-.006, 0, -.022);
+  book.add(spine, back, block, right, leaf, left, ink);
 
-  let w = 0, h = 0; const layout = () => { w = stage.clientWidth; h = stage.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.position.set(0, 0, w / h > 1.05 ? 3.35 : 3.35 * 1.05 / (w / h)); camera.updateProjectionMatrix(); };
+  let w = 0, h = 0; const layout = () => { w = stage.clientWidth; h = stage.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.position.set(0, 0, w / h > 1.05 ? 3.75 : 3.75 * 1.05 / (w / h)); camera.updateProjectionMatrix(); };
   layout(); new ResizeObserver(layout).observe(stage);
 
   const MARK = [2.6, 6.2, 10.6];     // секунды: закрыт → раскрыт → штамп → сначала
