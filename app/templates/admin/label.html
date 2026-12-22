@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Наклейка {{ case.id[:8] }}</title>
+  <link rel="stylesheet" href="/static/label.css?v={{ asset_v }}">
+  <script src="/static/label.js?v={{ asset_v }}" defer></script>
+</head>
+<body>
+<p class="hint">Принтер Brother QL-500, бумага 29 × 90 мм, поля «Нет», масштаб 100 %. <button type="button" id="print">Печать</button></p>
+{% for l in items %}
+<div class="label">
+  <div class="top"><b>{{ l.name }}</b><span>{{ l.country }}</span></div>
+  <div class="visa">{{ l.visa }}</div>
+  <div class="dates">
+    <span>Ein: {{ l.arrival or '–' }}</span><span>Aus: {{ l.departure or '–' }}</span>
+    {% if l.at_consulate %}<span>Kons.: {{ l.at_consulate }}</span>{% endif %}
+    {% if l.expected %}<span>Erw.: {{ l.expected }}</span>{% endif %}
+  </div>
+  <svg viewBox="0 0 {{ l.width }} 100" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="{{ l.code }}">{% for x, w in l.bars %}<rect x="{{ x }}" y="0" width="{{ w }}" height="100"/>{% endfor %}</svg>
+  <div class="foot"><span>{{ brand }}</span><span>{{ l.ref }}</span></div>
+</div>
+{% endfor %}
+</body>
+</html>

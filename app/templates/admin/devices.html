@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Устройства · {{ brand }}{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block content %}
+<h1>Устройства</h1>
+
+<section class="card" id="passport" data-passport="/admin/passport">
+  <h2>Сканер паспортов</h2>
+  <p>Rochford Thompson RTE6701 подключается кабелем к COM-порту компьютера (или через переходник USB–COM). Работает в Chrome и Edge.
+     Порт выбирают один раз, дальше сканер подключается сам на страницах дел и здесь.</p>
+  {% include "admin/_passport.html" %}
+  <p><label class="dev-mode">Режим порта
+    <select data-pp-mode>
+      <option value="9600-7-even">9600, 7E1 (так стоял порт на старом компьютере)</option>
+      <option value="9600-8-none">9600, 8N1</option>
+      <option value="19200-7-even">19200, 7E1</option>
+      <option value="19200-8-none">19200, 8N1</option>
+    </select></label>
+    <button class="btn btn-sm btn-ghost" type="button" data-pp-forget hidden>Забыть порт</button></p>
+  <details><summary>Что пришло от сканера</summary><pre class="mono" data-pp-raw>Пока ничего.</pre></details>
+</section>
+
+<section class="card">
+  <h2>Наклейки и сканер штрихкодов</h2>
+  <p>Наклейка 29 × 90 мм для Brother QL-500 печатается из дела, раздел «Паспорт и консульство». В окне печати выберите Brother QL-500,
+     бумагу 29 × 90 мм, поля «Нет», масштаб 100 %.</p>
+  <p>Ручной сканер на любой странице панели открывает дело по наклейке. Проверка: считайте этот код.</p>
+  <svg class="barcode-test" viewBox="-40 0 {{ width + 80 }} 120" role="img" aria-label="Проверочный штрихкод {{ code }}">{% for x, w in bars %}<rect x="{{ x }}" y="0" width="{{ w }}" height="120"/>{% endfor %}</svg>
+  <p data-scan-test="{{ code }}" role="status" class="muted">Жду проверочный код.</p>
+</section>
+{% endblock %}
