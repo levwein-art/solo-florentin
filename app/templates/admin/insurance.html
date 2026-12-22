@@ -23,6 +23,13 @@
 </table>
 </div>
 {% endfor %}
+<h2>{{ t('adm_hm_catalog') }}</h2>
+<p class="muted"><small>{{ t('adm_hm_catalog_hint') }}</small></p>
+{% if not hm_adnr %}<div class="flash flash-err" role="status">{{ t('adm_hm_no_adnr') }}{% if user.is_admin %} <a href="/admin/integrations#insurance">→ Подключения</a>{% endif %}</div>{% endif %}
+<details class="card"><summary>{{ hm_links|length }} {{ t('adm_hm_products') }}</summary>
+<ul class="hm-catalog">{% for it in hm_links %}<li>{% if it.url %}<a href="{{ it.url }}" rel="noopener" target="_blank">{{ it.name }}</a>
+  <input type="text" readonly value="{{ it.url }}" aria-label="{{ it.name }}" onfocus="this.select()">{% else %}{{ it.name }}{% endif %}</li>{% endfor %}</ul>
+</details>
 {% if by_source %}
 <h2>{{ t('adm_ins_sources') }}</h2>
 <ul>{% for s, n in by_source %}<li>{{ t('adm_ins_src_' ~ (s or 'none')) }}: <b>{{ n }}</b></li>{% endfor %}</ul>

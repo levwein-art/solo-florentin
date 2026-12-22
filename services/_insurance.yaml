@@ -1,30 +1,123 @@
 # Страховки: только партнёрские ссылки (Tippgeber). Мы не консультируем, не сравниваем и не оформляем полисы,
 # поэтому разрешение § 34d GewO не нужно. Нельзя обещать клиентам скидки/кэшбэк из комиссии (§ 34d Abs. 1 S. 7 GewO).
-# Партнёрская ссылка (первое, что задано в «Подключения → Страховки» или .env):
-#   HANSEMERKUR_ADNR — номер агентуры владельца у HanseMerkur; ссылка на онлайн-заключение secure.hmrv.de
-#                      (как на старом сайте visumcenter.de/reiseversicherung, hm_ba_id = baid из той ссылки);
-#   AWIN_AFFILIATE_ID — ID издателя Awin, если программа HanseMerkur подключена через Awin (awin_mid).
+#
+# Ссылка ведёт на онлайн-заключение HanseMerkur под номером агентуры владельца (HANSEMERKUR_ADNR, вводится в
+# «Подключения → Страховки», в репозиторий не пишем). У каждого предложения свой продукт: hm.baid / hm.sub —
+# параметры baid / subBaId из файла «Buchungslinks Solo Florentin GmbH.xlsx» (HanseMerkur, 22.12.2026).
+# Без номера агентуры — Awin (если задан AWIN_AFFILIATE_ID), иначе обычная страница url.
+#
+# audience: outbound — поездка из Германии; incoming — гости в Германию; group — группы (заказ на 2+ человек).
 partners:
   hansemerkur:
     name: HanseMerkur
     awin_mid: 11705
-    hm_ba_id: 1
 offers:
   - key: hm-travel-health
     audience: outbound
     partner: hansemerkur
+    hm: {baid: 16}
     url: https://www.hansemerkur.de/reisekrankenversicherung
     title: {ru: "Медицинская страховка для поездки за границу", de: "Auslandsreisekrankenversicherung", en: "Travel health insurance abroad"}
     text: {ru: "Для поездок из Германии: лечение и перевозка на родину. Многие страны требуют её для визы.", de: "Für Reisen ab Deutschland: Behandlung und Rücktransport. Viele Länder verlangen sie für das Visum.", en: "For trips from Germany: treatment and repatriation. Many countries require it for the visa."}
   - key: hm-trip-cancellation
     audience: outbound
     partner: hansemerkur
+    hm: {baid: 2}
     url: https://www.hansemerkur.de/reiseruecktrittsversicherung
-    title: {ru: "Страховка от отмены поездки", de: "Reiserücktrittsversicherung", en: "Trip cancellation insurance"}
-    text: {ru: "Если поездка сорвётся, например из-за болезни или отказа в визе (проверьте условия тарифа).", de: "Falls die Reise ausfällt, etwa wegen Krankheit oder Visumablehnung (Tarifbedingungen prüfen).", en: "If the trip falls through, e.g. due to illness or a visa refusal (check the policy terms)."}
+    title: {ru: "Страховка от отмены и прерывания поездки", de: "Reise-Rücktritts- und Reiseabbruch-Versicherung", en: "Trip cancellation and interruption insurance"}
+    text: {ru: "Если поездка сорвётся или прервётся, например из-за болезни или отказа в визе (проверьте условия тарифа).", de: "Falls die Reise ausfällt oder abgebrochen wird, etwa wegen Krankheit oder Visumablehnung (Tarifbedingungen prüfen).", en: "If the trip falls through or is cut short, e.g. due to illness or a visa refusal (check the policy terms)."}
+  - key: hm-packages
+    audience: outbound
+    partner: hansemerkur
+    hm: {baid: 31}
+    url: https://www.hansemerkur.de/reiseversicherung
+    title: {ru: "Пакет страховок на поездку", de: "Reiseversicherungspakete", en: "Travel insurance packages"}
+    text: {ru: "Медицина, отмена поездки и багаж в одном полисе.", de: "Krankenschutz, Rücktritt und Gepäck in einem Paket.", en: "Health, cancellation and luggage cover in one package."}
+  - key: hm-annual
+    audience: outbound
+    partner: hansemerkur
+    hm: {baid: 62, sub: 6}
+    url: https://www.hansemerkur.de/reiseversicherung
+    title: {ru: "Годовая страховка для частых поездок", de: "Jahresversicherungen für beliebig viele Reisen", en: "Annual cover for any number of trips"}
+    text: {ru: "Один полис на год, если вы ездите несколько раз, например по многократной визе.", de: "Eine Police fürs ganze Jahr, wenn Sie öfter reisen, etwa mit einem Mehrfachvisum.", en: "One policy for the whole year if you travel often, e.g. on a multiple-entry visa."}
   - key: hm-visitor-visa
     audience: incoming
     partner: hansemerkur
     url: https://www.hansemerkur.de/angebote/visum-plus-versicherung
     title: {ru: "Страховка для гостей в Германии (для шенгенской визы)", de: "Versicherung für Gäste in Deutschland (Schengen-Visum)", en: "Insurance for guests visiting Germany (Schengen visa)"}
     text: {ru: "Для родственников и друзей, которых вы приглашаете: медицинская страховка, которую требует посольство.", de: "Für eingeladene Verwandte und Freunde: die Reisekrankenversicherung, die die Botschaft verlangt.", en: "For relatives and friends you invite: the travel health insurance the embassy asks for."}
+  - key: hm-group-health
+    audience: group
+    partner: hansemerkur
+    hm: {baid: 22}
+    url: https://www.hansemerkur.de/reiseversicherung
+    title: {ru: "Медицинская страховка для группы", de: "Reise-Krankenversicherung für Reisegruppen", en: "Travel health insurance for groups"}
+    text: {ru: "Один договор на всю группу: семья, коллеги, туристическая группа.", de: "Ein Vertrag für die ganze Gruppe: Familie, Kollegen, Reisegruppe.", en: "One contract for the whole group: family, colleagues, tour group."}
+  - key: hm-group-cancellation
+    audience: group
+    partner: hansemerkur
+    hm: {baid: 5, sub: 2}
+    url: https://www.hansemerkur.de/reiseruecktrittsversicherung
+    title: {ru: "Отмена и прерывание поездки для группы", de: "Reise-Rücktritt mit Reiseabbruch für Reisegruppen", en: "Group trip cancellation and interruption"}
+    text: {ru: "Если поездка группы сорвётся или прервётся (проверьте условия тарифа).", de: "Falls die Gruppenreise ausfällt oder abgebrochen wird (Tarifbedingungen prüfen).", en: "If the group trip falls through or is cut short (check the policy terms)."}
+  - key: hm-group-packages
+    audience: group
+    partner: hansemerkur
+    hm: {baid: 111}
+    url: https://www.hansemerkur.de/reiseversicherung
+    title: {ru: "Все страховки для групп", de: "Reiseversicherungen für Reisegruppen", en: "All travel insurance for groups"}
+    text: {ru: "Медицина, отмена поездки и пакеты для групп, в том числе школьников и молодёжи.", de: "Kranken-, Rücktritts- und Paketschutz für Gruppen, auch Schüler und junge Leute.", en: "Health, cancellation and package cover for groups, including school and youth groups."}
+
+# Полный список ссылок HanseMerkur для сотрудников (страница «Партнёры»): можно отправить клиенту нужный продукт.
+hm_catalog:
+  - {name: "Reiseversicherungen", baid: 1}
+  - {name: "Reise-Rücktrittsversicherung mit oder ohne Reiseabbruch-Versicherung", baid: 2}
+  - {name: "Reise-Rücktrittsversicherung", baid: 2, sub: 1}
+  - {name: "Reise-Rücktrittsversicherung mit Reiseabbruch-Versicherung", baid: 2, sub: 2}
+  - {name: "Reise-Rücktrittsversicherung für Reisegruppen", baid: 5, sub: 1}
+  - {name: "Reise-Rücktrittsversicherung mit Reiseabbruch-Versicherung für Reisegruppen", baid: 5, sub: 2}
+  - {name: "Reise-Rücktrittsversicherung mit oder ohne Reiseabbruch-Versicherung für Reiseleiter", baid: 7}
+  - {name: "Reise-Rücktrittsversicherung mit oder ohne Reiseabbruch-Versicherung für Reiseleiter (Schüler & junge Leute)", baid: 7, sub: 3}
+  - {name: "Reise-Rücktrittsversicherung mit Reiseabbruch-Versicherung für Reiseleiter (Schüler & junge Leute)", baid: 7, sub: 5}
+  - {name: "Reiseversicherungen für Schiffsreisen", baid: 10}
+  - {name: "Reiseversicherungen für Auto-, Bahn- und Busreisen (Europa)", baid: 11}
+  - {name: "Без названия в файле (baid 15)", baid: 15}
+  - {name: "Reise-Krankenversicherung", baid: 16}
+  - {name: "Reise-Krankenversicherung für Reisegruppen", baid: 22}
+  - {name: "Reiseschutz Platin und Reiseschutz Gold für Reisegruppen", baid: 25}
+  - {name: "Reiseversicherungen für Reisegruppen (Schüler & junge Leute)", baid: 27}
+  - {name: "Reise-Rücktrittsversicherung mit oder ohne Reiseabbruch-Versicherung für Reisegruppen (Schüler & junge Leute)", baid: 27, sub: 3}
+  - {name: "Reise-Krankenversicherung für Reisegruppen (Schüler & junge Leute)", baid: 28, sub: 1}
+  - {name: "Kartenrücknahmeschutz", baid: 29}
+  - {name: "Reiseversicherungen für Flugreisen", baid: 30}
+  - {name: "Reiseversicherungspakete", baid: 31}
+  - {name: "Last-Minute Reiseschutz", baid: 33}
+  - {name: "Urlaubs-Reiseversicherungen mit weltweitem Reiseschutz", baid: 34}
+  - {name: "Flugticket-Schutz", baid: 38}
+  - {name: "Reisegepäck-Versicherung", baid: 52}
+  - {name: "Event- und Hochzeitsfeierversicherung", baid: 58}
+  - {name: "Reise-Krankenversicherung", baid: 61, sub: 1}
+  - {name: "Jahresschutz Platin und Jahresschutz Gold - für beliebig viele Reisen", baid: 62, sub: 1}
+  - {name: "Jahres-Reise-Krankenversicherung - für beliebig viele Reisen", baid: 62, sub: 2}
+  - {name: "Jahresversicherungen - für beliebig viele Reisen", baid: 62, sub: 6}
+  - {name: "Mietwagen-Schutz", baid: 67}
+  - {name: "Seminar-Rücktrittsversicherung", baid: 68}
+  - {name: "Last-Minute Reise-Rücktrittsversicherung mit oder ohne Reiseabbruch-Versicherung", baid: 82}
+  - {name: "Last-Minute Reise-Rücktrittsversicherung", baid: 82, sub: 1}
+  - {name: "Last-Minute Reise-Rücktrittsversicherung mit Reiseabbruch-Versicherung", baid: 82, sub: 2}
+  - {name: "Jahresschutz Platin", baid: 86}
+  - {name: "Jahresschutz Gold", baid: 86, sub: 1}
+  - {name: "Jahresschutz", baid: 86, sub: 2}
+  - {name: "Jahres-Reise-Rücktrittsversicherung", baid: 86, sub: 3}
+  - {name: "Jahres-Reise-Rücktrittsversicherung mit oder ohne Jahres-Reiseabbruch-Versicherung", baid: 86, sub: 4}
+  - {name: "Autoreisezug- und Fährversicherung", baid: 92}
+  - {name: "Reiseversicherungen", baid: 110, path: "/web/ba/initBa.jsp", popup: false}
+  - {name: "Reiseversicherungen für Reisegruppen", baid: 111}
+  - {name: "Reiseversicherungen mit Pandemie-Schutz Plus", baid: 116}
+  - {name: "Selbstbehaltübernahme-Versicherung für Fremdversicherungen und Kreditkarten", baid: 430}
+  - {name: "Reise-Rücktrittsversicherung mit oder ohne Reiseabbruch-Versicherung", baid: 912}
+  - {name: "Reiseversicherungen für Reisegruppen", baid: 913}
+  - {name: "Pandemie-Schutz Plus", baid: 2002}
+  - {name: "Höherversicherungen für Reisepreise über 20.000,– €", baid: 3021}
+  - {name: "Jahresschutzpakete", baid: 3089}
+
