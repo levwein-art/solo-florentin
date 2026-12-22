@@ -145,7 +145,7 @@ def test_create_posts_needs_ai(monkeypatch):
         assert [p.lang for p in posts] == list(blog.LANGS) and item.status == "used"
         assert len({p.group_id for p in posts}) == 1 and len({p.slug for p in posts}) == 3
         assert all(p.status == "draft" for p in posts)  # без проверки сотрудником на сайт не попадает
-        assert "/visa/russia" in prompts[0] and "Beispiel-Zeitung" in prompts[0] and "Visum Russland" in prompts[0]
+        assert "URL der Quelle" not in prompts[0] and "/visa/russia" in prompts[0] and "Beispiel-Zeitung" in prompts[0] and "Visum Russland" in prompts[0]
         assert blog.seo_score(posts[0]) >= 90
 
 
@@ -218,3 +218,19 @@ def test_robots_and_sitemap(make_session):
     for lang in ("de", "ru", "en"):
         page = c.get(f"/blog?lang={lang}")
         assert page.status_code == 200 and "[[" not in page.text
+
+
+def test_related_headlines_feed_the_prompt(monkeypatch):
+    tag = _tag()
+    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "test")
+    prompts = []
+    monkeypatch.setattr(llm, "complete", lambda s, m, **k: prompts.append(m[0]["content"]) or ARTICLE)
+    with SessionLocal() as db:
+        other = BlogItem(source="gnews-einreise", source_name="Thailandsun", url=f"https://n.example/{tag}/th1",
+                         title=f"Thailand beschließt Einreisegebühr - 450 Baht {tag}", country="thailand", score=6)
+        item = BlogItem(source="gnews-einreise", source_name="Reisereporter", url=f"https://n.example/{tag}/th2",
+                        title="Thailand führt Einreisegebühr ein", country="thailand", score=6)
+        db.add_all([other, item])
+        db.commit()
+        blog.create_posts(db, item)
+    assert f"450 Baht {tag}" in prompts[0] and "/visa/thailand" in prompts[0]
