@@ -1,7 +1,7 @@
 """Логотип Solo Florentin: собирает все варианты из одного знака и названия.
 
-Знак: флорентийская арка-проход, в ней купол и солнце; вместе они же — силуэт путешественника, как на фото в паспорте.
-Название — шрифт Marcellus (OFL) кривыми, поэтому логотип выглядит одинаково на любом устройстве.
+Формат логотипа Visumcenter (просьба Льва, 22.12.2026): крыло-стрелка слева, два слова прописными, первое тёмное, второе
+светлое. Название — Montserrat Bold (OFL) кривыми, поэтому логотип выглядит одинаково на любом устройстве.
 
     pip install fonttools brotli && python tools/brand/make_logo.py
 
@@ -23,48 +23,63 @@ sys.path.insert(0, str(ROOT))
 from app.brand import BRAND  # noqa: E402
 
 STATIC = ROOT / "app" / "static"
-GREEN, RED, WHITE = "#0f3d33", "#f0593f", "#ffffff"
+GREEN = "#0f3d33"
+# Градиенты «от — до»: тёмная часть знака и первого слова, светлая часть знака и второго слова.
+GREENS = {"dark": ("#0b332a", "#1f7f67"), "light": ("#2f9478", "#62c0a0")}
+ON_DARK = {"dark": ("#ffffff", "#ffffff"), "light": ("#7fd3b4", "#b5ead5")}
+BLUES = {"dark": ("#113a8b", "#2070e0"), "light": ("#3f9ff5", "#74dcff")}  # цвета старого знака Visumcenter
+PALETTE = GREENS
 
-ARCH = "M6 60V30a26 26 0 0 1 52 0V60Z"
-DOME = "M17 60C17 48 24 40.5 32 36C40 40.5 47 48 47 60Z"
-RIBS = "M26 60C26 52.500 28.500 46.500 32 42C35.500 46.500 38 52.500 38 60"
+# Знак того же вида, что у Visumcenter: крыло-стрелка из двух лент и нижнее перо. Поле 0 0 254 254.
+WING = "M3 1C90 8 250 36 250 84C250 94 245 99 236 104C170 137 115 168 55 209C105 165 137 140 137 104C137 65 70 25 3 1Z"
+FOLD = "M3 1C70 22 184 55 184 95C184 125 140 150 55 209C105 165 137 140 137 104C137 65 70 25 3 1Z"
+TAIL = "M242 108C170 145 110 195 37 252L112 249C135 247 147 238 160 222C190 185 215 150 242 108Z"
 
 
-def mark(arch: str, dome: str) -> str:
-    return (f'<path fill="{arch}" d="{ARCH}"/><circle cx="32" cy="24.500" r="7" fill="{RED}"/>'
-            f'<path fill="{dome}" d="{DOME}"/>'
-            f'<path fill="none" stroke="{arch}" stroke-width="1.900" stroke-linejoin="round" d="{RIBS}"/>')
+def grad(id_: str, stops: tuple[str, str], x1: float, y1: float, x2: float, y2: float) -> str:
+    return (f'<linearGradient id="{id_}" gradientUnits="userSpaceOnUse" x1="{x1:g}" y1="{y1:g}" x2="{x2:g}" y2="{y2:g}">'
+            f'<stop stop-color="{stops[0]}"/><stop offset="1" stop-color="{stops[1]}"/></linearGradient>')
 
 
-def word(text: str, size: float, x: float, baseline: float, tracking: float) -> tuple[str, float]:
-    font = TTFont(Path(__file__).with_name("marcellus-latin-400-normal.woff2"))
+def mark(pal: dict) -> str:
+    dark, light = pal["dark"], pal["light"]
+    tail = (dark[0], light[0]) if dark[0] != dark[1] else (dark[0], light[1])
+    return (f'<defs>{grad("w", light, 60, 160, 215, 60)}{grad("f", dark, 20, 200, 175, 95)}{grad("t", tail, 60, 250, 225, 120)}</defs>'
+            f'<path fill="url(#w)" d="{WING}"/><path fill="url(#f)" d="{FOLD}"/><path fill="url(#t)" d="{TAIL}"/>')
+
+
+def word(text: str, size: float, x: float, baseline: float, stretch: float) -> tuple[str, float]:
+    """Montserrat Bold, растянутый по ширине, как в исходном логотипе."""
+    font = TTFont(Path(__file__).with_name("montserrat-latin-700-normal.woff2"))
     glyphs, cmap, k = font.getGlyphSet(), font.getBestCmap(), size / font["head"].unitsPerEm
     parts = []
     for ch in text:
         name = cmap[ord(ch)]
-        pen = SVGPathPen(glyphs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
-        glyphs[name].draw(TransformPen(pen, Transform(k, 0, 0, -k, x, baseline)))
+        pen = SVGPathPen(glyphs, ntos=lambda v: f"{v:.1f}".rstrip("0").rstrip("."))
+        glyphs[name].draw(TransformPen(pen, Transform(k * stretch, 0, 0, -k, x, baseline)))
         parts.append(pen.getCommands())
-        x += glyphs[name].width * k + tracking * size
-    return "".join(parts), x - tracking * size
+        x += glyphs[name].width * k * stretch
+    return "".join(parts), x
 
 
-def logo(ink: str, arch: str, dome: str) -> str:
-    # знак 52×56 (без полей) слева, прописные по высоте от плеча арки до основания
-    d, right = word(BRAND.upper(), 35, 70, 45.5, .045)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 4 {right - 6:.0f} 56" role="img" aria-label="{BRAND}">'
-            f'{mark(arch, dome)}<path fill="{ink}" stroke="{ink}" stroke-width=".5" d="{d}"/></svg>\n')
+def logo(pal: dict) -> str:
+    first, second = BRAND.upper().split(" ", 1)
+    d1, mid = word(first, 112, 300, 170, 1.22)
+    d2, right = word(second, 112, mid + 12, 170, 1.22)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {right:.0f} 254" role="img" aria-label="{BRAND}">'
+            f'{mark(pal)}<defs>{grad("a", pal["dark"], 300, 0, mid, 0)}{grad("b", pal["light"], mid, 0, right, 0)}</defs>'
+            f'<path fill="url(#a)" d="{d1}"/><path fill="url(#b)" d="{d2}"/></svg>\n')
 
 
 def main() -> None:
-    (STATIC / "logo.svg").write_text(logo(GREEN, GREEN, WHITE), encoding="utf-8")
-    (STATIC / "logo-light.svg").write_text(logo(WHITE, WHITE, GREEN), encoding="utf-8")
-    icon = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 3 56 58">{mark(GREEN, WHITE)}</svg>\n'
+    (STATIC / "logo.svg").write_text(logo(PALETTE), encoding="utf-8")
+    (STATIC / "logo-light.svg").write_text(logo(ON_DARK), encoding="utf-8")
+    icon = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 262 254">{mark(PALETTE)}</svg>\n'
     (STATIC / "favicon.svg").write_text(icon, encoding="utf-8")
-    light = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 4 52 56">{mark(WHITE, GREEN)}</svg>'
-    # iOS сам скругляет углы и не любит прозрачность: белый знак на зелёном поле
-    touch = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 92 92"><rect x="-14" y="-14" width="92" height="92" '
-             f'fill="{GREEN}"/>{mark(WHITE, GREEN)}</svg>')
+    light = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 262 254">{mark(ON_DARK)}</svg>'
+    # iOS сам скругляет углы и не любит прозрачность: светлый знак на зелёном поле
+    touch = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-78 -73 400 400"><rect x="-78" y="-73" width="400" height="400" '
+             f'fill="{GREEN}"/>{mark(ON_DARK)}</svg>')
     jobs = [(icon, s, ROOT / "extension" / f"icon{s}.png") for s in (16, 48, 128)]
     jobs += [(icon, 128, ROOT / "extension-store" / "store-icon-128.png"),
              (touch, 180, STATIC / "apple-touch-icon.png"), (light, 224, ROOT / "app" / "assets" / "mark.png")]

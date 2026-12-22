@@ -14,7 +14,7 @@
 <body class="{% block body_class %}{% endblock %}">
 <header class="site-header">
   <div class="wrap header-in">
-    <a class="logo" href="{{ '/admin' if user and user.is_staff else '/' }}"><img src="/static/logo.svg?v={{ asset_v }}" alt="{{ brand }}" width="236" height="36"></a>
+    <a class="logo" href="{{ '/admin' if user and user.is_staff else '/' }}"><img src="/static/logo.svg?v={{ asset_v }}" alt="{{ brand }}" width="218" height="36"></a>
     <button class="burger" type="button" aria-label="{{ t('nav_menu') }}" aria-expanded="false" aria-controls="site-nav"><span></span></button>
     <nav class="nav" id="site-nav" aria-label="main">
       {% if user and user.is_staff %}
@@ -104,7 +104,7 @@
 <footer class="footer">
   <div class="wrap footer-cols">
     <div>
-      <img src="/static/logo-light.svg?v={{ asset_v }}" alt="{{ brand }}" width="236" height="36">
+      <img src="/static/logo-light.svg?v={{ asset_v }}" alt="{{ brand }}" width="218" height="36">
       <p>{{ office.address }}<br>Tel. {{ office.phone }}<br>{{ office.email }}<br>{{ loc(office.hours) }}</p>
     </div>
     <div>
