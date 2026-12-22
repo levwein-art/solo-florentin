@@ -41,40 +41,72 @@
   });
 })();
 
-// Главная: пример заказа проходит этапы один раз — анкета, документы, проверка «сейчас».
-// Без JS и при «меньше движения» сразу виден конечный кадр.
+// Главная: кнопка «остановить движение» для Земли, кольца и паспорта
 (function () {
   "use strict";
-  var demo = document.querySelector("[data-demo]");
-  if (!demo || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var steps = demo.querySelectorAll(".demo-steps li");
-  var bar = demo.querySelector(".meter i");
-  var pct = demo.querySelector("[data-demo-pct]");
-  var badge = demo.querySelector(".demo-head .badge");
-  var finals = Array.prototype.map.call(steps, function (li) { return li.className; });
-  var target = +bar.dataset.percent || 0;
-  steps.forEach(function (li) { li.className = ""; });
-  if (badge) badge.style.visibility = "hidden";
-  bar.removeAttribute("data-percent");
-  bar.style.width = "0%";
-  pct.textContent = "0%";
-  var done = 0, total = finals.filter(function (c) { return c; }).length;
-  function show(v) { bar.style.width = v + "%"; pct.textContent = v + "%"; }
-  var i = 0;
-  function next() {
-    if (i >= finals.length || !finals[i]) { if (badge) badge.style.visibility = ""; return; }
-    steps[i].className = finals[i];
-    done++;
-    show(Math.round(target * done / total));
-    i++;
-    setTimeout(next, 520);
+  var btn = document.querySelector("[data-motion]");
+  if (!btn || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  btn.hidden = false;
+  btn.addEventListener("click", function () {
+    var off = document.documentElement.classList.toggle("is-paused");
+    btn.setAttribute("aria-pressed", off ? "true" : "false");
+    btn.title = off ? btn.dataset.play : btn.dataset.pause;
+    btn.setAttribute("aria-label", btn.title);
+  });
+})();
+
+// Главная: кольцо стран. Карточки стоят по окружности и медленно вращаются; можно тянуть, листать стрелками и с клавиатуры.
+(function () {
+  "use strict";
+  var ring = document.querySelector("[data-ring]");
+  if (!ring || !window.requestAnimationFrame || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var track = ring.querySelector(".ring-track"), cards = Array.prototype.slice.call(track.children), ctl = document.querySelector(".ring-ctl");
+  var n = cards.length, unit = 360 / n, radius = 0, angle = 0, goal = null, speed = 0, held = false, moved = 0, lastX = 0, over = false, seen = false, raf = 0, last = 0;
+  ring.classList.add("is-3d"); if (ctl) ctl.hidden = false;
+  function layout() {
+    var w = cards[0].offsetWidth;
+    radius = Math.round((w + w * .09) / 2 / Math.tan(Math.PI / n));
+    cards.forEach(function (c, i) { c.style.transform = "rotateY(" + i * unit + "deg) translateZ(" + radius + "px)"; });
+    paint();
   }
-  // пример ниже первого экрана: начинаем, когда его видно
-  if (!("IntersectionObserver" in window)) { next(); return; }
-  var io = new IntersectionObserver(function (entries) {
-    if (!entries[0].isIntersecting) return;
-    io.disconnect();
-    setTimeout(next, 350);
-  }, { threshold: .4 });
-  io.observe(demo);
+  function paint() {
+    track.style.transform = "translateZ(" + -radius + "px) rotateY(" + angle.toFixed(3) + "deg)";
+    cards.forEach(function (c, i) {
+      var a = ((i * unit + angle) % 360 + 540) % 360 - 180, k = Math.cos(a * Math.PI / 180);
+      c.style.opacity = Math.abs(a) > 84 ? 0 : Math.min(1, .15 + k * 1.05).toFixed(3);
+      c.style.pointerEvents = Math.abs(a) > 70 ? "none" : "";
+    });
+  }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    var dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    if (held) return;
+    if (goal !== null) { angle += (goal - angle) * Math.min(1, dt * 6); if (Math.abs(goal - angle) < .05) { angle = goal; goal = null; } }
+    else {
+      speed *= Math.pow(.08, dt); angle += speed * dt;
+      if (!over && !document.documentElement.classList.contains("is-paused")) angle -= 5 * dt;
+      else if (Math.abs(speed) < .1) return;
+    }
+    paint();
+  }
+  function run() { var on = seen && !document.hidden; if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } if (!on && raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function turn(d) { speed = 0; goal = Math.round((goal === null ? angle : goal) / unit + d) * unit; }
+  ring.addEventListener("pointerenter", function (e) { over = e.pointerType === "mouse"; });
+  ring.addEventListener("pointerleave", function () { over = false; });
+  ring.addEventListener("pointerdown", function (e) { if (e.button) return; held = true; moved = 0; lastX = e.clientX; speed = 0; goal = null; });
+  window.addEventListener("pointermove", function (e) {
+    if (!held) return;
+    var d = (e.clientX - lastX) / radius * 57.3; lastX = e.clientX; moved += Math.abs(d); angle += d; speed = d * 45; paint();
+  }, { passive: true });
+  ["pointerup", "pointercancel"].forEach(function (k) { window.addEventListener(k, function () { held = false; }); });
+  track.addEventListener("click", function (e) { if (moved > 1.2) e.preventDefault(); });
+  track.addEventListener("focusin", function (e) {
+    if (!e.target.matches(":focus-visible")) return;
+    var i = cards.indexOf(e.target.closest("a")); speed = 0; goal = angle + ((-i * unit - angle) % 360 + 540) % 360 - 180; over = true;
+  });
+  track.addEventListener("focusout", function () { over = false; });
+  if (ctl) { ctl.querySelector("[data-ring-prev]").addEventListener("click", function () { turn(1); }); ctl.querySelector("[data-ring-next]").addEventListener("click", function () { turn(-1); }); }
+  document.addEventListener("visibilitychange", run);
+  window.addEventListener("resize", layout); layout();
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; run(); }).observe(ring); else { seen = true; run(); }
 })();
