@@ -27,6 +27,7 @@ CFG = yaml.safe_load((Path(__file__).resolve().parent.parent / "services" / "_bl
 SOURCES = {s["key"]: s for s in CFG["sources"]}
 LANGS = i18n.SUPPORTED
 MAX_FEED_BYTES = 3 * 1024 * 1024
+MAX_NEWS_AGE_DAYS = 14  # Google News отдаёт и старые статьи: о них не пишем, это уже не новости
 USER_AGENT = "VisumcenterBlogBot/1.0 (+news digest; respects robots)"
 
 
@@ -57,9 +58,15 @@ def _sentences(text: str) -> list[str]:
     return [p.strip() for p in parts if len(p.strip()) > 25]
 
 
+def _topic_hit(topic: dict, text: str, low: str) -> bool:
+    if any(w in low for w in topic.get("words", [])):
+        return True
+    return any(re.search(rf"(?<![\w-]){re.escape(a)}(?![\w-])", text) for a in topic.get("acronyms", []))
+
+
 def score(text: str) -> int:
     low = text.lower()
-    return sum(t["weight"] for t in CFG["topics"] if any(w in low for w in t["words"]))
+    return sum(t["weight"] for t in CFG["topics"] if _topic_hit(t, text, low))
 
 
 def summarize(text: str, max_sentences: int = 3, max_chars: int = 600) -> str:
@@ -216,12 +223,13 @@ def fetch(db: Session, http_get=_http_get) -> dict[str, int]:
                 continue
             full = f"{e['title']}. {e['text']}"
             pts = score(full) + (3 if src["kind"] == "aa" else 0)
+            stale = e["published"] is not None and e["published"] < _now() - timedelta(days=MAX_NEWS_AGE_DAYS)
             seen.add(e["url"])
             db.add(BlogItem(
                 source=src["key"], source_name=e.get("source_name") or src["name"], url=e["url"], title=e["title"], lang=src.get("lang", "de"),
                 summary=summarize(e["text"]) if e["text"] else "",
                 country=e.get("country") or detect_country(full), score=pts,
-                status="new" if pts >= min_score else "skipped",
+                status="new" if pts >= min_score and not stale else "skipped",
                 published_at=e["published"],
             ))
             new += 1
@@ -274,8 +282,10 @@ Regeln:
 - Nutzen für Reisende: Was ändert sich, für wen, was ist jetzt zu tun.
 - SEO: ein Hauptsuchbegriff im Titel, in der Beschreibung, im ersten Absatz und in einer Zwischenüberschrift; natürlich, ohne Keyword-Stuffing.
 - Länge 450–700 Wörter. Format: einfaches Markdown — Absätze, Zwischenüberschriften mit ##, Listen mit "- ", **fett**. Keine Tabellen, kein HTML.
-- Am Ende ein Abschnitt (## …) mit Hinweis auf unseren Service und dem Link aus dem Angebot als Markdown-Link [Text](URL). Keine anderen Links außer diesem und der Quelle.
-- Erwähne die Quelle im Text mit Namen.
+- PFLICHT: Am Ende ein Abschnitt (## …) mit Hinweis auf unseren Service und dem Link aus dem Angebot als Markdown-Link [Text](URL). Das ist der einzige Link im Artikel.
+- Nenne die Quelle(n) im Text mit Namen, aber ohne Link (der Link steht automatisch unter dem Artikel).
+- Weitere Schlagzeilen anderer Medien zum selben Thema dürfen als Fakten genutzt werden (mit Namen des Mediums).
+- Der Hauptsuchbegriff (KEYWORD) steht wörtlich im Titel, in DESCRIPTION, im ersten Absatz und in einer ##-Zwischenüberschrift.
 Antworte genau in diesem Format:
 TITLE: <Titel, max. 65 Zeichen>
 DESCRIPTION: <Meta-Beschreibung, 120–155 Zeichen>
@@ -300,7 +310,24 @@ def _parse_answer(text: str) -> dict | None:
             "keyword": fields.get("keyword", "")[:120], "body": body}
 
 
-def write_article(item: BlogItem, lang: str, issues: list[str] | None = None) -> dict | None:
+def related_headlines(db: Session, item: BlogItem, limit: int = 8) -> list[str]:
+    """Заголовки других изданий о той же стране за 14 дней. У Google News в ленте нет текста, только
+    заголовок, поэтому факты (сумма сбора, дата) часто есть лишь в заголовках разных СМИ."""
+    if not item.country:
+        return []
+    since = _now() - timedelta(days=MAX_NEWS_AGE_DAYS)
+    rows = db.scalars(select(BlogItem).where(BlogItem.country == item.country, BlogItem.id != item.id,
+                                             BlogItem.fetched_at >= since, BlogItem.score >= CFG.get("min_score", 1))
+                      .order_by(BlogItem.published_at.desc()).limit(limit)).all()
+    return [f"{r.title} ({fmt_date(r.published_at)})" for r in rows]
+
+
+def fmt_date(d: datetime | None) -> str:
+    return d.strftime("%d.%m.%Y") if d else "?"
+
+
+def write_article(item: BlogItem, lang: str, issues: list[str] | None = None,
+                  related: list[str] | None = None) -> dict | None:
     """Одна статья на одном языке через Claude. None — ИИ не настроен или ответ не годится."""
     if not llm.configured():
         return None
@@ -308,8 +335,11 @@ def write_article(item: BlogItem, lang: str, issues: list[str] | None = None) ->
     prompt = (
         f"Sprache des Artikels: {LANG_NAMES.get(lang, lang)}.\n"
         f"Suchbegriffe, unter denen wir gefunden werden wollen (passende auswählen): {', '.join(CFG['seo_keywords'].get(lang, []))}\n\n"
-        f"Quelle: {source}\nURL der Quelle: {item.url}\nTitel der Meldung: {item.title}\n"
-        f"Zusammenfassung der Meldung: {item.summary or '(keine)'}\n\n"
+        f"Quelle: {source}\nTitel der Meldung: {item.title}\n"
+        f"Datum der Meldung: {fmt_date(item.published_at)}\n"
+        f"Zusammenfassung der Meldung: {item.summary or '(keine, nur die Schlagzeile)'}\n"
+        + (f"Weitere Schlagzeilen zum selben Land:\n- " + "\n- ".join(related) + "\n" if related else "")
+        + "\n"
         f"Unser Angebot:\n{_offer_digest(item.country, lang)}\n"
     )
     if issues:
@@ -321,8 +351,9 @@ def write_article(item: BlogItem, lang: str, issues: list[str] | None = None) ->
 def create_posts(db: Session, item: BlogItem) -> list[BlogPost]:
     """Статья по новости на всех языках сайта (одна группа). Пустой список — ИИ не смог."""
     group, posts = None, []
+    related = related_headlines(db, item)
     for lang in LANGS:
-        art = write_article(item, lang)
+        art = write_article(item, lang, related=related)
         if not art:
             continue
         post = BlogPost(lang=lang, slug=unique_slug(db, slugify(art["title"])), title=art["title"],
@@ -351,7 +382,7 @@ def rewrite(db: Session, post: BlogPost) -> bool:
     if item is None:
         return False
     issues = [msg for ok, msg in seo_checks(post) if not ok]
-    art = write_article(item, post.lang, issues or None)
+    art = write_article(item, post.lang, issues or None, related=related_headlines(db, item))
     if not art:
         return False
     post.title, post.description, post.keyword, post.body = art["title"], art["description"], art["keyword"], art["body"]
