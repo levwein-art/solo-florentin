@@ -16,7 +16,7 @@ from .models import AuditLog, Case, User
 ASSET_V = str(int(time.time()))
 
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
-templates.env.globals.update(brand=brand.BRAND, legal_name=brand.LEGAL_NAME, arcade_keys=catalog.ARCADE)
+templates.env.globals.update(brand=brand.BRAND, legal_name=brand.LEGAL_NAME, country_picture=catalog.picture)
 
 
 def current_lang(request: Request) -> str:

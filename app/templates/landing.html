@@ -1,83 +1,77 @@
 {% extends "base.html" %}
-{% from "_arcade.html" import scene %}
+{% block body_class %}cine{% endblock %}
+{% block logo_file %}logo-light.svg{% endblock %}
 {% block main_class %}{% endblock %}
 {% block content %}
-<section class="hero">
+{% macro price(c) %}{% set mp = min_price(c) %}{% if mp %}{{ t('visa_from') }} {{ mp }} €{% else %}{{ t('visa_on_request') }}{% endif %}{% endmacro %}
+{% set stops = [] %}
+{% for c in countries if c.key in places %}{% set _ = stops.append({'key': c.key, 'name': loc(c.name), 'price': price(c)|string, 'href': '/visa/' ~ c.key, 'at': places[c.key]}) %}{% endfor %}
+{# Земля и рейсы: frontend/globe.js. Без WebGL и при «меньше движения» виден неподвижный кадр #}
+<section class="hero" data-globe data-base="/static/globe/" data-places='{{ stops|tojson }}'>
+  <img class="hero-still" src="/static/globe/still.webp?v={{ asset_v }}" alt="" width="1600" height="900" fetchpriority="high">
+  <canvas aria-hidden="true"></canvas>
+  <a class="pin" data-pin href="/visa" tabindex="-1" aria-hidden="true"><span class="pin-in"><b></b><span></span></span></a>
   <div class="wrap hero-in">
     <h1 class="hero-title">{{ t('hero_title_1') }}<span>{{ t('hero_title_2') }}</span></h1>
-    <div class="hero-side">
-      <p class="lead">{{ t('hero_text') }}</p>
-      <div class="hero-ctas">
-        <a class="btn btn-lg" href="{{ '/cabinet' if user else '/register' }}">{{ t('hero_cta') }} <span class="arr" aria-hidden="true">→</span></a>
-        <button class="btn btn-lg btn-secondary" type="button" data-open-chat>{{ t('landing_ask_chat') }}</button>
-        {% if wa_number %}<a class="hero-wa" href="https://wa.me/{{ wa_number }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
-      </div>
+    <p class="lead">{{ t('hero_text') }}</p>
+    <div class="hero-ctas">
+      <a class="btn btn-lg btn-light" href="{{ '/cabinet' if user else '/register' }}">{{ t('hero_cta') }} <span class="arr" aria-hidden="true">→</span></a>
+      <button class="btn btn-lg btn-outline-light" type="button" data-open-chat>{{ t('landing_ask_chat') }}</button>
+      {% if wa_number %}<a class="hero-wa" href="https://wa.me/{{ wa_number }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
     </div>
+    <ul class="stats">
+      <li><b>{{ office.since }}</b><small>{{ t('stat_since_label') }}</small></li>
+      <li><b>60.000+</b><small>{{ t('stat_orders') }}</small></li>
+      <li><b>Frankfurt</b><small>{{ t('stat_office_label') }}</small></li>
+    </ul>
   </div>
-  {# Аркада: шесть главных направлений, каждая арка ведёт на страницу страны #}
-  <nav class="wrap arcade" id="leistungen" aria-label="{{ t('landing_countries') }}">
-    {% for c in arcade %}{% set mp = min_price(c) %}
-    <a class="arch" href="/visa/{{ c.key }}">
-      <span class="arch-frame">{{ scene(c.key) }}</span>
-      <span class="arch-name">{{ loc(c.name) }}</span>
-      <span class="arch-price">{% if mp %}{{ t('visa_from') }} {{ mp }} €{% else %}{{ t('visa_on_request') }}{% endif %}</span>
-    </a>
-    {% endfor %}
-  </nav>
+  <button class="motion" type="button" data-motion hidden aria-pressed="false" aria-label="{{ t('motion_pause') }}" title="{{ t('motion_pause') }}" data-play="{{ t('motion_play') }}" data-pause="{{ t('motion_pause') }}"><i></i></button>
+</section>
+
+{# Кольцо стран: без JS и при «меньше движения» это обычная лента с прокруткой #}
+<section class="orbit" id="leistungen">
+  <div class="wrap orbit-head">
+    <h2>{{ t('landing_where') }}</h2>
+    <a href="/visa">{{ t('landing_all_countries') }}</a>
+  </div>
+  <div class="ring" data-ring>
+    <nav class="ring-track" aria-label="{{ t('landing_where') }}">
+      {% for c in countries %}
+      <a class="shot" href="/visa/{{ c.key }}" draggable="false">
+        {% if country_picture(c.key) %}<img src="{{ country_picture(c.key) }}" alt="" width="720" height="900" loading="lazy" draggable="false">{% endif %}
+        <span class="shot-name">{{ loc(c.name) }}</span>
+        <span class="shot-price">{{ price(c) }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+  </div>
+  <div class="ring-ctl" hidden>
+    <button type="button" data-ring-prev aria-label="{{ t('ring_prev') }}">←</button>
+    <button type="button" data-ring-next aria-label="{{ t('ring_next') }}">→</button>
+  </div>
+</section>
+
+{# Паспорт раскрывается по шагам: frontend/passport.js #}
+<section class="how" data-passport>
+  <div class="wrap how-in">
+    <div>
+      <h2>{{ t('steps_title') }}</h2>
+      <ol class="how-steps">
+        <li class="is-on"><h3>{{ t('step1') }}</h3></li>
+        <li><h3>{{ t('step2') }}</h3></li>
+        <li><h3>{{ t('step3') }}</h3></li>
+      </ol>
+    </div>
+    <div class="how-stage"><img src="/static/globe/passport.webp?v={{ asset_v }}" alt="" width="1200" height="1000" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+  </div>
 </section>
 
 <section class="section wrap">
-  <div class="section-head">
-    <h2>{{ t('landing_more_countries') }}</h2>
-    <a class="link-arrow" href="/visa">{{ t('landing_all_countries') }}</a>
-  </div>
-  <div class="country-list">
-    {% for c in countries %}{% set mp = min_price(c) %}
-    <a href="/visa/{{ c.key }}"><span class="country-name">{{ loc(c.name) }}</span><span class="country-price">{% if mp %}{{ t('visa_from') }} {{ mp }} €{% else %}{{ t('visa_on_request') }}{% endif %}</span></a>
-    {% endfor %}
-  </div>
   <article class="consular-teaser">
     <h3>{{ t('consular_title') }}</h3>
     <p>{{ t('landing_consular_text') }}</p>
     <a class="btn btn-secondary" href="/consular">{{ t('services_more') }} <span class="arr" aria-hidden="true">→</span></a>
   </article>
-</section>
-
-<section class="section how">
-  <div class="wrap how-in">
-    <div>
-      <h2>{{ t('steps_title') }}</h2>
-      <ol class="how-steps">
-        <li><span>1</span><h3>{{ t('step1') }}</h3></li>
-        <li><span>2</span><h3>{{ t('step2') }}</h3></li>
-        <li><span>3</span><h3>{{ t('step3') }}</h3></li>
-      </ol>
-      <ul class="stats">
-        <li><b>{{ office.since }}</b><small>{{ t('stat_since_label') }}</small></li>
-        <li><b>60.000+</b><small>{{ t('stat_orders') }}</small></li>
-        <li><b>Frankfurt</b><small>{{ t('stat_office_label') }}</small></li>
-      </ul>
-    </div>
-    {# Пример настоящего предмета сервиса: заказ клиента проходит этапы. Без JS виден конечный кадр. #}
-    <figure class="demo" data-demo aria-label="{{ t('hero_demo_alt') }}">
-      <div class="demo-head">
-        <div><b>{{ t('hero_demo_title') }}</b><small>{{ t('case_order') }} 7F3A29C1</small></div>
-        <span class="badge badge-review">{{ t('status_review') }}</span>
-      </div>
-      <ol class="demo-steps">
-        {% set tick %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>{% endset %}
-        <li class="is-done"><i class="demo-mark">{{ tick }}</i><span>{{ t('case_form') }}</span></li>
-        <li class="is-done"><i class="demo-mark">{{ tick }}</i><span>{{ t('case_docs') }}</span></li>
-        <li class="is-live"><i class="demo-mark">{{ tick }}</i><span>{{ t('status_review') }}</span><em>{{ t('hero_demo_now') }}</em></li>
-        <li><i class="demo-mark">{{ tick }}</i><span>{{ t('status_submitted') }}</span></li>
-        <li><i class="demo-mark">{{ tick }}</i><span>{{ t('status_done') }}</span></li>
-      </ol>
-      <div class="demo-foot">
-        <div class="meter-label"><span>{{ t('case_progress') }}</span><b data-demo-pct>60%</b></div>
-        <div class="meter"><i data-percent="60"></i></div>
-      </div>
-    </figure>
-  </div>
 </section>
 
 <section class="section wrap prices-band" id="preise">
@@ -112,3 +106,4 @@
   </div>
 </section>
 {% endblock %}
+{% block scripts %}<script src="/static/scene.js?v={{ asset_v }}" defer></script>{% endblock %}

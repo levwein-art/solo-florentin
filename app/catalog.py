@@ -1,6 +1,7 @@
 """Каталог услуг: каждая услуга — YAML-шаблон дела (поля, документы, шаги).
 Новая услуга добавляется файлом в services/, без изменения кода."""
 from datetime import date
+from pathlib import Path
 
 import yaml
 
@@ -10,8 +11,17 @@ LANGS = ("ru", "de", "en")
 FIELD_TYPES = {"text", "textarea", "date", "select", "number"}
 
 
-# Направления с рисунком в арке (templates/_arcade.html); на главной — слева направо
-ARCADE = ("usa", "uk", "india", "russia", "china", "egypt")
+# Куда летит самолёт на главной (frontend/globe.js) и в каком порядке: [широта, долгота] столицы или главного аэропорта
+PLACES = {"india": (28.6, 77.2), "china": (39.9, 116.4), "russia": (55.75, 37.6), "uk": (51.5, -.12), "usa": (40.7, -74.0),
+          "egypt": (30.05, 31.25), "thailand": (13.75, 100.5), "kenya": (-1.3, 36.8), "kazakhstan": (51.15, 71.4),
+          "saudi-arabia": (24.7, 46.7), "vietnam": (21.0, 105.85), "belarus": (53.9, 27.55), "uzbekistan": (41.3, 69.25),
+          "cambodia": (11.55, 104.9), "australia": (-33.85, 151.2), "new-zealand": (-36.85, 174.75)}
+STATIC = Path(__file__).parent / "static"
+
+
+def picture(key: str) -> str:
+    """Кадр страны «с орбиты» (tools/brand/make_orbit.js); пусто, если для новой страны его ещё не собрали."""
+    return f"/static/orbit/{key}.webp" if (STATIC / "orbit" / f"{key}.webp").is_file() else ""
 
 
 def loc(value, lang: str):
