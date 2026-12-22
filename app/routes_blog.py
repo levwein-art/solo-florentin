@@ -49,7 +49,7 @@ def blog_post(slug: str, request: Request, user: User | None = Depends(optional_
         "description": post.description, "inLanguage": post.lang, "mainEntityOfPage": url,
         "datePublished": (post.published_at or post.created_at).isoformat(),
         "dateModified": post.updated_at.isoformat(),
-        "publisher": {"@type": "Organization", "name": config.OFFICE.get("name", "Visumcenter")},
+        "publisher": {"@type": "Organization", "name": config.OFFICE["name"]},
     }
     if post.keyword:
         ld["keywords"] = post.keyword

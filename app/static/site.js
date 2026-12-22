@@ -69,5 +69,12 @@
     i++;
     setTimeout(next, 520);
   }
-  setTimeout(next, 650);
+  // пример ниже первого экрана: начинаем, когда его видно
+  if (!("IntersectionObserver" in window)) { next(); return; }
+  var io = new IntersectionObserver(function (entries) {
+    if (!entries[0].isIntersecting) return;
+    io.disconnect();
+    setTimeout(next, 350);
+  }, { threshold: .4 });
+  io.observe(demo);
 })();

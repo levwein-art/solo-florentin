@@ -1,6 +1,6 @@
 """WhatsApp Business Platform (Cloud API), официальный канал Meta.
 
-Один номер Visumcenter. Meta шлёт все события на /webhooks/whatsapp и подписывает тело
+Один номер Solo Florentin. Meta шлёт все события на /webhooks/whatsapp и подписывает тело
 (X-Hub-Signature-256 = sha256=HMAC(app secret, body)). Без секрета ничего не принимаем.
 Логика взята из pilipandr770/WhatsAppBot (app/services/whatsapp_cloud.py) и упрощена под один номер.
 """

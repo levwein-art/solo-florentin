@@ -10,6 +10,10 @@ LANGS = ("ru", "de", "en")
 FIELD_TYPES = {"text", "textarea", "date", "select", "number"}
 
 
+# Направления с рисунком в арке (templates/_arcade.html); на главной — слева направо
+ARCADE = ("usa", "uk", "india", "russia", "china", "egypt")
+
+
 def loc(value, lang: str):
     """Достать строку нужного языка из {ru:..., de:..., en:...}. Для английского, если перевода нет, — немецкий."""
     if isinstance(value, dict):

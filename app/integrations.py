@@ -98,7 +98,7 @@ INTEGRATIONS: tuple[Integration, ...] = (
                  Field("SMTP_PORT", "Порт", hint="587 (STARTTLS) или 465 (SSL)"),
                  Field("SMTP_USER", "Логин"),
                  Field("SMTP_PASSWORD", "Пароль", secret=True),
-                 Field("MAIL_FROM", "Адрес отправителя", hint="Visumcenter <info@visumcenter.de>"),
+                 Field("MAIL_FROM", "Адрес отправителя", hint="Solo Florentin <info@visumcenter.de>"),
                  Field("MAIL_LIVE", "Рабочий режим: письма уходят клиентам", kind="bool"))),
     Integration("meta", "Meta · Facebook, Instagram, Threads",
                 "Приложение в developers.facebook.com (тип Business). Токен страницы подходит и для Instagram, "

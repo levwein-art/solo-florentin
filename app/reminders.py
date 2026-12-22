@@ -35,6 +35,7 @@ from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from . import casechat, catalog, config, mailer, payments, submission, tasks
+from .brand import BRAND
 from .models import AppSetting, Case
 
 log = logging.getLogger("visumcenter.reminders")
@@ -499,7 +500,7 @@ def staff_digest(db: Session, today: date | None = None) -> str:
         lines.append(f"🧩 Открытые задачи на порталах: {len(open_t)}")
     if not lines:
         return ""
-    return "\n".join([f"☀️ Visumcenter, {_fmt(today)}"] + lines + [f"{config.PUBLIC_BASE_URL}/admin"])
+    return "\n".join([f"☀️ {BRAND}, {_fmt(today)}"] + lines + [f"{config.PUBLIC_BASE_URL}/admin"])
 
 
 def send_staff_digest(db: Session, now: datetime | None = None) -> bool:

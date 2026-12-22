@@ -27,7 +27,7 @@ CFG = yaml.safe_load((Path(__file__).resolve().parent.parent / "services" / "_bl
 SOURCES = {s["key"]: s for s in CFG["sources"]}
 LANGS = i18n.SUPPORTED
 MAX_FEED_BYTES = 3 * 1024 * 1024
-USER_AGENT = "VisumcenterBlogBot/1.0 (+news digest; respects robots)"
+USER_AGENT = "SoloFlorentinBlogBot/1.0 (+news digest; respects robots)"
 
 
 def _now() -> datetime:

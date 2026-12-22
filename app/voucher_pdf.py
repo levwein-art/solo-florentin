@@ -5,6 +5,8 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
+from .brand import BRAND
+
 
 def font_name():
     """Зарегистрировать шрифт с кириллицей (DejaVu на сервере, Arial на Windows) и вернуть его имя."""
@@ -22,8 +24,8 @@ def render_pdf(data, number, issuer, demo):
     font_name()
     buf = BytesIO()
     c = Canvas(buf, pagesize=(595,842))
-    c.setTitle("Visum Center | Tourist voucher")
-    ink, sea = "#16334a", "#006e68"
+    c.setTitle(f"{BRAND} | Tourist voucher")
+    ink, sea = "#0f3d33", "#14614f"
     def line(x,y,s,w=510,size=11,color=ink):
         if any(ord(ch) not in pdfmetrics.getFont("VC").face.charWidths for ch in s):
             raise ValueError("Unsupported character")
@@ -36,7 +38,7 @@ def render_pdf(data, number, issuer, demo):
     def header(first):
         c.setFillColor(ink)
         c.rect(0,727,595,115,fill=1,stroke=0)
-        line(40,803,"VISUM CENTER    /    RUSSIA",size=11,color="#91ded0")
+        line(40,803,f"{BRAND.upper()}    /    RUSSIA",size=11,color="#b9d6cb")
         line(40,758,"Туристический ваучер" if first else "Туристический ваучер · продолжение",size=25 if first else 20,color="white")
         line(40,696,number,size=15,color=sea)
         line(40,668,issuer)

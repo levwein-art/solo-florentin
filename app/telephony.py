@@ -24,6 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import config, tasks
+from .brand import BRAND
 from .models import PhoneCall
 
 log = logging.getLogger("visumcenter.telephony")
@@ -392,7 +393,7 @@ def webex_register_webhook() -> tuple[bool, str]:
                                           for w in have.json().get("items", [])):
             return True, "Вебхук уже зарегистрирован"
         r = httpx.post(f"{config.WEBEX_API_BASE}/webhooks", headers=auth, timeout=15, json={
-            "name": "Visumcenter calls", "targetUrl": webhook_url(), "resource": "telephony_calls", "event": "all",
+            "name": f"{BRAND} calls", "targetUrl": webhook_url(), "resource": "telephony_calls", "event": "all",
             "secret": config.WEBEX_WEBHOOK_SECRET, "ownedBy": "org"})
     except httpx.HTTPError as e:
         return False, f"Нет связи: {type(e).__name__}"

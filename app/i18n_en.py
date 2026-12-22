@@ -1,4 +1,5 @@
 """Английский интерфейс сайта. Панель сотрудников всегда на русском, поэтому ключей adm_* здесь нет."""
+from .brand import BRAND
 
 EN = {
     "nav_prices": "Prices", "nav_faq": "FAQ", "nav_contact": "Contact",
@@ -96,9 +97,9 @@ EN = {
     "order_created": "Order created. Please fill in the questionnaire and upload the documents.",
     "case_travelers": "Travellers in this order", "case_traveler": "Traveller",
     "case_price": "Price", "case_order": "Order", "case_option": "Processing",
-    "landing_countries": "Popular destinations", "landing_all_countries": "All countries →",
+    "landing_countries": "Popular destinations", "landing_more_countries": "More destinations", "landing_all_countries": "All countries →",
     "landing_consular_text": "Passport, citizenship, certificates, powers of attorney, apostille.",
-    "cw_title": "Visumcenter", "cw_open": "Open chat", "cw_close": "Close",
+    "cw_title": BRAND, "cw_open": "Open chat", "cw_close": "Close",
     "cw_state_bot": "Assistant replies instantly", "cw_state_waiting": "Connecting to our staff",
     "cw_state_operator": "Staff member in chat", "cw_human": "Talk to a person", "cw_wa": "Continue in WhatsApp",
     "cw_staff": "Staff", "cw_note": "Please send passport and personal data only after logging in.",

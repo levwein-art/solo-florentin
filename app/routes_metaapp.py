@@ -8,13 +8,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import config, metaapp
+from .brand import LEGAL_NAME
 from .db import get_db
 from .models import MetaConnection, MetaDeletion
 from .web import csrf_guard, render
 
 router = APIRouter(prefix="/_meta", include_in_schema=False)
 # Оператор приложения — как в Impressum основного сайта
-COMPANY = "SOLO FLORENTIN Showbusiness- und Verlagsgesellschaft mbH, trading as “Visumcenter”"
+COMPANY = LEGAL_NAME
 
 
 def _host_only(request: Request) -> None:

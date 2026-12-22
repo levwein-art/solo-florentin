@@ -1,4 +1,5 @@
 """Строки интерфейса (ru/de). Если ключа нет — возвращается маркер [[key]], тесты это ловят."""
+from .brand import BRAND
 
 STRINGS = {
     "ru": {
@@ -255,7 +256,7 @@ _EXTRA["ru"].update({
     "adm_ext_new_key": "Новый ключ", "adm_ext_once": "Скопируйте ключ сейчас и вставьте в расширение: потом его не будет видно. Никому не пересылайте.",
     "adm_ext_install": "Установка на офисный компьютер", "adm_ext_download": "Скачать расширение (ZIP)",
     "adm_ext_step1": "и распакуйте архив в постоянную папку (например, Документы).", "adm_ext_step2": "В Chrome откройте",
-    "adm_ext_step3": "Справа вверху включите «Режим разработчика», нажмите «Загрузить распакованное расширение» и выберите папку visumcenter-extension.",
+    "adm_ext_step3": "Справа вверху включите «Режим разработчика», нажмите «Загрузить распакованное расширение» и выберите папку solo-florentin-extension.",
     "adm_ext_step4": "Закрепите значок расширения (пазл → булавка). Ниже создайте ключ.",
     "adm_ext_step5": "Нажмите на значок расширения, вставьте ключ и адрес сайта:",
     "adm_ext_how": "Как подавать", "adm_ext_use1": "Откройте официальный портал по ссылке из экрана «Подача» и дойдите до страницы анкеты.",
@@ -308,7 +309,7 @@ _EXTRA["ru"].update({
     "order_created": "Заказ создан. Заполните анкету и загрузите документы.",
     "case_travelers": "Путешественники в заказе", "case_traveler": "Путешественник",
     "case_price": "Цена", "case_order": "Заказ", "case_option": "Срочность",
-    "landing_countries": "Популярные направления", "landing_all_countries": "Все страны →",
+    "landing_countries": "Популярные направления", "landing_more_countries": "Другие направления", "landing_all_countries": "Все страны →",
     "landing_consular_text": "Паспорт, гражданство, справки, доверенности, апостиль.",
     "adm_col_price": "Цена",
 })
@@ -326,7 +327,7 @@ _EXTRA["de"].update({
     "adm_ext_new_key": "Neuer Schlüssel", "adm_ext_once": "Kopieren Sie den Schlüssel jetzt; er wird später nicht mehr angezeigt. Nicht weitergeben.",
     "adm_ext_install": "Installation am Büro-PC", "adm_ext_download": "Erweiterung herunterladen (ZIP)",
     "adm_ext_step1": "und in einen dauerhaften Ordner entpacken.", "adm_ext_step2": "In Chrome öffnen:",
-    "adm_ext_step3": "Oben rechts „Entwicklermodus“ einschalten, „Entpackte Erweiterung laden“ und den Ordner visumcenter-extension wählen.",
+    "adm_ext_step3": "Oben rechts „Entwicklermodus“ einschalten, „Entpackte Erweiterung laden“ und den Ordner solo-florentin-extension wählen.",
     "adm_ext_step4": "Das Symbol anheften (Puzzle → Pin). Unten einen Schlüssel erstellen.",
     "adm_ext_step5": "Auf das Symbol klicken, Schlüssel und Website-Adresse eintragen:",
     "adm_ext_how": "So reichen Sie ein", "adm_ext_use1": "Das offizielle Portal über den Link im Bereich „Einreichung“ öffnen und bis zum Formular gehen.",
@@ -379,12 +380,12 @@ _EXTRA["de"].update({
     "order_created": "Auftrag erstellt. Bitte Fragebogen ausfüllen und Dokumente hochladen.",
     "case_travelers": "Reisende in diesem Auftrag", "case_traveler": "Reisende(r)",
     "case_price": "Preis", "case_order": "Auftrag", "case_option": "Bearbeitung",
-    "landing_countries": "Beliebte Reiseziele", "landing_all_countries": "Alle Länder →",
+    "landing_countries": "Beliebte Reiseziele", "landing_more_countries": "Weitere Reiseziele", "landing_all_countries": "Alle Länder →",
     "landing_consular_text": "Reisepass, Staatsangehörigkeit, Bescheinigungen, Vollmachten, Apostille.",
     "adm_col_price": "Preis",
 })
 _EXTRA["ru"].update({
-    "cw_title": "Visumcenter", "cw_open": "Открыть чат", "cw_close": "Закрыть",
+    "cw_title": BRAND, "cw_open": "Открыть чат", "cw_close": "Закрыть",
     "cw_state_bot": "Ассистент отвечает сразу", "cw_state_waiting": "Ждём сотрудника",
     "cw_state_operator": "Сотрудник в чате", "cw_human": "Позвать сотрудника", "cw_wa": "Продолжить в WhatsApp",
     "cw_staff": "Сотрудник", "cw_note": "Паспортные и личные данные отправляйте только после входа в кабинет.",
@@ -402,7 +403,7 @@ _EXTRA["ru"].update({
     "adm_wa_window": "Клиент писал больше 24 часов назад: WhatsApp доставит только шаблонное сообщение.",
 })
 _EXTRA["de"].update({
-    "cw_title": "Visumcenter", "cw_open": "Chat öffnen", "cw_close": "Schließen",
+    "cw_title": BRAND, "cw_open": "Chat öffnen", "cw_close": "Schließen",
     "cw_state_bot": "Assistent antwortet sofort", "cw_state_waiting": "Mitarbeiter wird verbunden",
     "cw_state_operator": "Mitarbeiter im Chat", "cw_human": "Mitarbeiter rufen", "cw_wa": "Weiter in WhatsApp",
     "cw_staff": "Mitarbeiter", "cw_note": "Passdaten und persönliche Daten bitte erst nach dem Login senden.",

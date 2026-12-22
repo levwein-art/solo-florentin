@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+from .brand import BRAND
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENV = os.getenv("APP_ENV", "dev")
 IS_PROD = ENV == "prod"
@@ -130,9 +132,9 @@ TELEPHONY_URGENT_LINES = [x.strip() for x in os.getenv("TELEPHONY_URGENT_LINES",
 # Webex personId/номер сотрудника, которому переводим срочный звонок из автоматики (пусто — только уведомление)
 TELEPHONY_ESCALATE_TO = os.getenv("TELEPHONY_ESCALATE_TO", "").strip()
 
-# Данные офиса — с действующего сайта visumcenter.de
+# Данные офиса. Бренд — app/brand.py; почта остаётся на домене visumcenter.de: у soloflorentin.de почты нет
 OFFICE = {
-    "name": "Visumcenter Frankfurt",
+    "name": BRAND,
     "address": "Oeder Weg 14, 60318 Frankfurt am Main",
     "phone": "069 61 10 68",
     "express": "0162 3555000",

@@ -1,0 +1,60 @@
+{# Аркада направлений: виды в технике мраморной инкрустации. Рисунки наши, цвета — классы .i-* в style.css. #}
+{% macro scene(key) %}
+<svg class="arch-art" viewBox="0 0 180 250" aria-hidden="true" preserveAspectRatio="xMidYMax slice">
+{% if key == 'usa' %}
+  <rect class="i-pale" width="180" height="250"/><circle class="i-white" cx="58" cy="82" r="24"/>
+  <path class="i-mid" d="M0 178C30 150 52 160 78 172S140 150 180 160V250H0Z"/>
+  <g class="i-coral"><path d="M100 60h9V228h-9zM131 60h9V228h-9z"/><path d="M100 60h40v7h-40zM100 92h40v7h-40zM100 126h40v7h-40zM100 162h40v7h-40z"/></g>
+  <path class="i-line-coral" d="M104 62C84 130 40 168 -6 180M136 62C146 100 164 130 190 146"/>
+  <path class="i-line-coral i-thin" d="M88 104V190M72 132V190M56 151V190M40 164V190M24 173V190M8 179V190M152 104V190M168 128V190"/>
+  <path class="i-coral" d="M0 187H180V194H0Z"/>
+  <path class="i-dark" d="M0 222C40 216 80 226 120 221S160 218 180 221V250H0Z"/>
+{% elif key == 'uk' %}
+  <rect class="i-dark" width="180" height="250"/><circle class="i-coral" cx="132" cy="78" r="17"/>
+  <path class="i-mid" d="M92 188V166h8v-8h4v8h12v-8h4v8h12v-8h4v8h12v-8h4v8h12v-8h4v8h12v84H92ZM0 200h40v50H0Z"/>
+  <path class="i-white" d="M44 250V104h42V250Z"/>
+  <path class="i-pale" d="M40 98h50v9H40zM40 146h50v5H40zM52 158h5v92h-5zM62.500 158h5v92h-5zM73 158h5v92h-5z"/>
+  <circle class="i-dark" cx="65" cy="126.500" r="15"/><circle class="i-white" cx="65" cy="126.500" r="12"/>
+  <path class="i-line-dark" d="M65 118v9l6 4"/>
+  <path class="i-pale" d="M46 98V84h38v14Z"/><path class="i-white" d="M46 84L57 62h16l11 22Z"/><path class="i-pale" d="M57 62v-9h16v9Z"/><path class="i-white" d="M57 53L65 24L73 53Z"/>
+  <path class="i-coral" d="M0 232H180V250H0Z"/>
+{% elif key == 'india' %}
+  <rect class="i-coral" width="180" height="250"/><circle class="i-sand" cx="90" cy="92" r="52"/>
+  <g class="i-white"><path d="M16 202V110h8v92zM156 202V110h8v92z"/><path d="M14 110C12 103 15 99 20 94C25 99 28 103 26 110ZM154 110C152 103 155 99 160 94C165 99 168 103 166 110Z"/>
+  <path d="M42 202V152h96v50Z"/><path d="M66 202V140h48v62Z"/><path d="M72 140v-7h36v7Z"/><path d="M73 133C58 116 66 98 90 78C114 98 122 116 107 133Z"/><path d="M89 82V66h2V82Z"/>
+  <path d="M48 152C42 143 46 136 55 129C64 136 68 143 62 152ZM118 152C112 143 116 136 125 129C134 136 138 143 132 152Z"/></g>
+  <g class="i-dark"><path d="M78 202V168C78 160 84 155 90 150C96 155 102 160 102 168V202Z"/><path d="M49 202V184C49 179 52 176 55 173C58 176 61 179 61 184V202ZM119 202V184C119 179 122 176 125 173C128 176 131 179 131 184V202Z"/></g>
+  <path class="i-pale" d="M16 134h8v3h-8zM16 162h8v3h-8zM156 134h8v3h-8zM156 162h8v3h-8z"/>
+  <path class="i-dark" d="M0 202H180V250H0Z"/><path class="i-mid" d="M72 210H108L122 250H58Z"/><path class="i-pale" d="M86 210H94L98 250H82Z"/>
+{% elif key == 'russia' %}
+  <rect class="i-sand" width="180" height="250"/>
+  <path class="i-dark" d="M78 120L87 58H93L102 120Z"/><path class="i-white" d="M80 106h20l.8 5H79.200zM82.300 90h15.400l.8 5H81.500zM84.600 74h10.800l.7 5H84Z"/>
+  <path class="i-coral" d="M84 60C76 54 79 46 90 36C101 46 104 54 96 60Z"/><path class="i-dark" d="M89 38V24h2V38ZM86 28h8v2h-8Z"/>
+  <path class="i-white" d="M72 120h36V250H72Z"/><path class="i-coral" d="M72 134h36v6H72zM80 152h20v30H80Z"/>
+  <path class="i-mid" d="M34 154h28V250H34ZM118 154h28V250H118Z"/><path class="i-white" d="M34 160h28v5H34zM118 160h28v5H118Z"/>
+  <path class="i-coral" d="M36 154C20 140 26 124 48 106C70 124 76 140 60 154Z"/><path class="i-line-white" d="M48 108C36 122 34 140 42 154M48 108C60 122 62 140 54 154"/>
+  <path class="i-dark" d="M120 154C104 140 110 124 132 106C154 124 160 140 144 154Z"/><path class="i-line-white" d="M113 140L141 118M116 151L150 128"/>
+  <path class="i-dark" d="M47 108V95h2v13ZM44 98h8v2h-8ZM131 108V95h2v13ZM128 98h8v2h-8Z"/>
+  <path class="i-white" d="M8 190h22v60H8ZM150 190h22v60H150Z"/>
+  <path class="i-dark" d="M10 190C-2 180 4 168 19 155C34 168 40 180 28 190Z"/><path class="i-coral" d="M152 190C140 180 146 168 161 155C176 168 182 180 170 190Z"/>
+  <path class="i-pale" d="M42 178a6 6 0 0 1 12 0v22H42ZM126 178a6 6 0 0 1 12 0v22h-12ZM15 206a4 4 0 0 1 8 0v16h-8ZM157 206a4 4 0 0 1 8 0v16h-8Z"/>
+  <path class="i-dark" d="M0 228H180V250H0Z"/>
+{% elif key == 'china' %}
+  <rect class="i-mid" width="180" height="250"/><circle class="i-sand" cx="90" cy="84" r="46"/>
+  <path class="i-coral" d="M87 58h6v14h-6Z"/><circle class="i-coral" cx="90" cy="56" r="6"/>
+  <path class="i-dark" d="M90 66C98 84 112 92 128 97V103H52V97C68 92 82 84 90 66Z"/><path class="i-coral" d="M62 103h56v13H62Z"/>
+  <path class="i-dark" d="M62 116H118C124 126 132 131 144 135V141H36V135C48 131 56 126 62 116Z"/><path class="i-coral" d="M48 141h84v14H48Z"/>
+  <path class="i-dark" d="M48 155H132C138 165 148 171 162 175V181H18V175C32 171 42 165 48 155Z"/><path class="i-coral" d="M34 181H146V212H34Z"/>
+  <path class="i-sand" d="M44 184h5v28h-5zM62 184h5v28h-5zM113 184h5v28h-5zM131 184h5v28h-5zM80 188h20v24H80Z"/>
+  <path class="i-pale" d="M62 108h56v2H62zM48 147h84v2H48Z"/>
+  <path class="i-white" d="M24 212H156V221H24ZM12 225H168V234H12Z"/><path class="i-dark" d="M0 234H180V250H0Z"/><path class="i-mid" d="M82 212H98L101 234H79Z"/>
+{% elif key == 'egypt' %}
+  <rect class="i-pale" width="180" height="250"/><circle class="i-coral" cx="118" cy="76" r="26"/>
+  <path class="i-mid" d="M104 200L146 134L196 200Z"/><path class="i-dark" d="M146 134L196 200H160Z"/>
+  <path class="i-sand" d="M-14 206L66 92L146 206Z"/><path class="i-dark" d="M66 92L146 206H86Z"/>
+  <path class="i-coral" d="M0 204C40 196 80 210 120 203S160 199 180 202V250H0Z"/><path class="i-dark" d="M0 228C46 214 90 236 180 222V250H0Z"/>
+  <path class="i-line-dark i-trunk" d="M30 232C32 214 31 198 26 184"/>
+  <path class="i-dark" d="M26 186C14 176 4 180 0 190C8 184 16 184 26 186ZM26 186C20 172 10 168 2 172C12 174 20 178 26 186ZM26 186C28 172 38 166 46 170C36 173 30 178 26 186ZM26 186C38 178 48 182 52 192C44 186 36 185 26 186ZM26 186C34 188 40 194 41 202C36 194 32 190 26 186ZM26 186C18 189 12 195 12 203C17 195 21 190 26 186Z"/>
+{% endif %}
+</svg>
+{% endmacro %}

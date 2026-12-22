@@ -12,11 +12,12 @@ import ssl
 from email.message import EmailMessage
 
 from . import config
+from .brand import BRAND
 
 log = logging.getLogger("visumcenter.mail")
 
-SUBJECT = {"ru": "Visumcenter: напоминание по вашему заказу", "de": "Visumcenter: Erinnerung zu Ihrer Bestellung",
-           "en": "Visumcenter: reminder about your order"}
+SUBJECT = {"ru": f"{BRAND}: напоминание по вашему заказу", "de": f"{BRAND}: Erinnerung zu Ihrer Bestellung",
+           "en": f"{BRAND}: reminder about your order"}
 GREETING = {"ru": "Здравствуйте{name}!", "de": "Guten Tag{name},", "en": "Hello{name},"}
 OPEN = {"ru": "Открыть дело", "de": "Vorgang öffnen", "en": "Open your case"}
 FOOTER = {"ru": "Напоминания по почте можно выключить в личном кабинете, раздел «Аккаунт».",
