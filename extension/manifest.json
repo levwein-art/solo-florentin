@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Visumcenter Portal Assistant",
-  "short_name": "Visumcenter",
-  "version": "1.3.0",
-  "description": "Рабочий инструмент сотрудников Visumcenter: вписывает данные дела в форму официального портала. Капчу, оплату и отправку делает сотрудник.",
+  "name": "Solo Florentin Portal Assistant",
+  "short_name": "Solo Florentin",
+  "version": "1.3.1",
+  "description": "Рабочий инструмент сотрудников Solo Florentin: вписывает данные дела в форму официального портала. Капчу, оплату и отправку делает сотрудник.",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Visumcenter"
+    "default_title": "Solo Florentin"
   },
   "permissions": [
     "activeTab",

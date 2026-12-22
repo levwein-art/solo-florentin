@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Телефония · Visumcenter{% endblock %}
+{% block title %}Телефония · {{ brand }}{% endblock %}
 {% block body_class %}staff{% endblock %}
 {% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
 {% block content %}

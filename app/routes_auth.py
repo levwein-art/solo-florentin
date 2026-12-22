@@ -177,7 +177,7 @@ def export_account(
     data = gdpr.export_zip(db, user)
     audit(db, "account_exported", user_id=user.id)
     return Response(data, media_type="application/zip", headers={
-        "Content-Disposition": 'attachment; filename="visumcenter-meine-daten.zip"', "Cache-Control": "no-store"})
+        "Content-Disposition": 'attachment; filename="solo-florentin-meine-daten.zip"', "Cache-Control": "no-store"})
 
 
 @router.post("/account/delete", dependencies=[Depends(csrf_guard)])

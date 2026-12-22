@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config
+from .brand import BRAND
 from .db import SessionLocal, init_db
 from . import blog, dialogs, integrations, marketing, metaapp, reminders, retention
 from .routes_admin import router as admin_router
@@ -115,7 +116,7 @@ async def lifespan(app: FastAPI):
         t.cancel()
 
 
-app = FastAPI(title="Visumcenter", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title=BRAND, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 class MetaHostRewrite:

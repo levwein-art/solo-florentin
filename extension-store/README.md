@@ -4,17 +4,17 @@
 
 ## Что нужно один раз
 1. Аккаунт разработчика: https://chrome.google.com/webstore/devconsole — войти Google-аккаунтом офиса, оплатить регистрацию 5 $, подтвердить email.
-2. Собрать архив: `python extension-store/build.py` → `extension-store/visumcenter-extension-<версия>.zip` (без localhost).
+2. Собрать архив: `python extension-store/build.py` → `extension-store/solo-florentin-extension-<версия>.zip` (без localhost).
 3. В консоли: **New item** → загрузить ZIP.
 
 ## Поля карточки (копировать как есть)
 
 **Store listing**
 - Language: Russian (можно добавить German).
-- Название берётся из manifest: *Visumcenter Portal Assistant*.
-- Summary: Рабочий инструмент сотрудников Visumcenter: вписывает данные дела в форму официального портала.
+- Название берётся из manifest: *Solo Florentin Portal Assistant*.
+- Summary: Рабочий инструмент сотрудников Solo Florentin: вписывает данные дела в форму официального портала.
 - Description:
-  > Внутренний инструмент для сотрудников Visumcenter Frankfurt. Работает только с личным ключом, который сотрудник создаёт в админке Visumcenter.
+  > Внутренний инструмент для сотрудников Solo Florentin. Работает только с личным ключом, который сотрудник создаёт в админке Solo Florentin.
   >
   > Сотрудник открывает официальную анкету (визовый портал, электронное разрешение на въезд), выбирает дело клиента и нажимает «Заполнить эту страницу». Расширение вписывает данные из анкеты клиента в поля формы, подсвечивает заполненные поля и показывает панель с остальными данными для ручного копирования. Скан паспорта и фото можно загрузить в поле формы одной кнопкой.
   >
@@ -23,12 +23,12 @@
 - Icon: `store-icon-128.png`. Screenshots (1280×800): `screenshot-1.png`, `screenshot-2.png`.
 
 **Privacy practices**
-- Single purpose: Fill official application forms opened by Visumcenter staff with the data of the case the staff member selected.
+- Single purpose: Fill official application forms opened by Solo Florentin staff with the data of the case the staff member selected.
 - Permission justification:
   - `activeTab`: the extension acts only on the tab where the staff member clicks the extension button, to fill that page's form.
   - `scripting`: inject the form-filling script into that tab after the click.
-  - `storage`: keep the Visumcenter server address and the staff member's access key locally.
-  - Host permission `https://visumcenter.andrii-it.de/*` (and the future visumcenter.de): load the selected case from the Visumcenter server API.
+  - `storage`: keep the Solo Florentin server address and the staff member's access key locally.
+  - Host permission `https://visumcenter.andrii-it.de/*` (and the future visumcenter.de): load the selected case from the Solo Florentin server API.
 - Remote code: **No**, I am not using remote code.
 - Data usage: отметить *Personally identifiable information*, *Authentication information* (ключ). Поставить все три галочки: не продаём, не используем для посторонних целей, не используем для кредитных решений.
 - Privacy policy URL: https://visumcenter.andrii-it.de/extension/privacy (после переезда — https://visumcenter.de/extension/privacy).

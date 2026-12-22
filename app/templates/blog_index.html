@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ t('blog_title') }} · Visumcenter{% endblock %}
+{% block title %}{{ t('blog_title') }} · {{ brand }}{% endblock %}
 {% block head %}
   <meta name="description" content="{{ t('blog_lead') }}">
   <link rel="canonical" href="{{ base_url }}/blog{% if page > 1 %}?page={{ page }}{% endif %}">

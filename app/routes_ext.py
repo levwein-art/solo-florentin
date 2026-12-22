@@ -74,9 +74,9 @@ def ext_zip(staff: User = Depends(require_staff)):
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(ext_dir().rglob("*")):
             if p.is_file():
-                z.write(p, "visumcenter-extension/" + p.relative_to(ext_dir()).as_posix())
+                z.write(p, "solo-florentin-extension/" + p.relative_to(ext_dir()).as_posix())
     return Response(buf.getvalue(), media_type="application/zip", headers={
-        "Content-Disposition": 'attachment; filename="visumcenter-extension.zip"', "Cache-Control": "no-store"})
+        "Content-Disposition": 'attachment; filename="solo-florentin-extension.zip"', "Cache-Control": "no-store"})
 
 
 # ---------- API для расширения ----------
