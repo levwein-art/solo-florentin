@@ -478,6 +478,12 @@ _EXTRA["de"].update({
 })
 _EXTRA["ru"].update({
     "adm_nav_partners": "Партнёры", "adm_partner_group_ins": "Страховки", "adm_partner_group_tk": "Билеты",
+    "ins_title_outbound": "Страховка для поездки из Германии", "ins_title_group": "Страховка для групп и семей",
+    "ins_title_incoming": "Страховка для гостей в Германии",
+    "ins_lead_group": "Едете группой или всей семьёй? Один договор на всех участников поездки.",
+    "adm_hm_catalog": "Все продукты HanseMerkur", "adm_hm_products": "продуктов",
+    "adm_hm_catalog_hint": "Ссылки из файла HanseMerkur под номером агентуры владельца. Можно скопировать и отправить клиенту нужный продукт; клик по такой ссылке у нас не считается.",
+    "adm_hm_no_adnr": "Номер агентуры HanseMerkur не задан: ссылки появятся после ввода в «Подключения → Страховки».",
     "nav_tickets": "Билеты", "tk_title": "Билеты на поездку", "tk_page_title": "Билеты: самолёт, поезд, автобус",
     "tk_lead": "Билеты можно купить напрямую у перевозчика или на сайте-агрегаторе.",
     "tk_page_lead": "Мы не продаём и не бронируем билеты: здесь ссылки на сайты партнёров. Рейс, тариф и оплату вы выбираете сами на их сайте.",
@@ -485,6 +491,12 @@ _EXTRA["ru"].update({
 })
 _EXTRA["de"].update({
     "adm_nav_partners": "Partner", "adm_partner_group_ins": "Versicherungen", "adm_partner_group_tk": "Tickets",
+    "ins_title_outbound": "Versicherung für Reisen ab Deutschland", "ins_title_group": "Versicherung für Gruppen und Familien",
+    "ins_title_incoming": "Versicherung für Gäste in Deutschland",
+    "ins_lead_group": "Sie reisen als Gruppe oder mit der ganzen Familie? Ein Vertrag für alle Reisenden.",
+    "adm_hm_catalog": "Alle HanseMerkur-Produkte", "adm_hm_products": "Produkte",
+    "adm_hm_catalog_hint": "Links aus der HanseMerkur-Datei mit der Agenturnummer des Inhabers. Zum Kopieren und Senden an Kunden; Klicks darauf zählen wir nicht.",
+    "adm_hm_no_adnr": "HanseMerkur-Agenturnummer fehlt: Links erscheinen nach Eingabe unter „Подключения → Страховки“.",
     "nav_tickets": "Tickets", "tk_title": "Tickets für die Reise", "tk_page_title": "Tickets: Flug, Bahn, Bus",
     "tk_lead": "Tickets kaufen Sie direkt beim Beförderer oder auf einem Vergleichsportal.",
     "tk_page_lead": "Wir verkaufen und buchen keine Tickets: Hier finden Sie Links zu unseren Partnern. Verbindung, Tarif und Zahlung wählen Sie selbst auf deren Website.",
