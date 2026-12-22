@@ -1,6 +1,8 @@
 """Автоблог: разбор лент, выжимка, статья от ИИ, проверка сотрудником, публичные страницы и SEO."""
 import json
 import uuid
+from datetime import datetime, timezone
+from email.utils import format_datetime
 
 from sqlalchemy import select
 
@@ -12,13 +14,16 @@ from .test_admin import _admin
 
 RSS = """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>T</title>
 <item><title>Russland: neue Regeln für das E-Visum ab Januar</title><link>https://news.example/{tag}/1</link>
-<pubDate>Mon, 21 Dec 2026 08:00:57 +0000</pubDate>
+<pubDate>{date}</pubDate>
 <description><![CDATA[<p>Russland ändert die Regeln für das E-Visum. Reisende aus Deutschland müssen ab Januar zusätzliche Angaben machen. Das Konsulat in Frankfurt informiert auf seiner Website. Das Wetter war schön.</p>]]></description>
 <source url="https://zeitung.example">Beispiel-Zeitung</source></item>
 <item><title>Fußball: Ergebnisse vom Wochenende</title><link>https://news.example/{tag}/2</link>
 <description>Alle Tore im Überblick.</description></item>
 <item><title>Ohne Link</title><description>visum</description></item>
+<item><title>Altes Visum-Thema aus 2020</title><link>https://news.example/{tag}/old</link><pubDate>Mon, 21 Dec 2020 08:00:00 +0000</pubDate><description>Visum alt.</description></item>
 </channel></rss>"""
+
+NOW = format_datetime(datetime.now(timezone.utc))
 
 ATOM = """<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>A</title>
 <entry><title>ETIAS start date confirmed</title><link href="https://atom.example/{tag}/etias"/>
@@ -60,7 +65,7 @@ def _feeds(tag: str):
         if "schengenvisainfo" in url:
             return ATOM.replace("{tag}", tag).encode()
         if "Visum+Russland" in url:
-            return RSS.replace("{tag}", tag).encode()
+            return RSS.replace("{tag}", tag).replace("{date}", NOW).encode()
         raise RuntimeError("offline")
     return get
 
@@ -69,6 +74,9 @@ def test_text_helpers():
     text = blog.clean_text("<p>Das Visum f&uuml;r Russland.</p><p>Es regnet heute sehr stark in Berlin.</p>")
     assert text == "Das Visum für Russland. Es regnet heute sehr stark in Berlin."
     assert blog.score("Neue Visum-Regeln") >= 3 and blog.score("Fußballergebnisse") == 0
+    assert blog.score("ESTA für die USA") >= 3 and blog.score("Start von ETIAS verschoben") >= 3
+    # испанское «esta», «Beta», «Kaffees» — не наши темы
+    assert blog.score('Mourinho: "Esta victoria es importante"') == 0 and blog.score("Beta-Version des Kaffees") == 0
     s = blog.summarize("Erster Satz ohne Thema hier drin. Das Visum wird teurer ab Januar 2027. " * 10, max_chars=200)
     assert len(s) <= 200 and "Visum" in s
     assert blog.detect_country("Neue Regeln für Russland und russische Visa") == "russia"
@@ -78,9 +86,9 @@ def test_text_helpers():
 
 
 def test_parse_feeds_and_entity_bomb():
-    rss = blog.parse_feed(RSS.replace("{tag}", "x").encode())
+    rss = blog.parse_feed(RSS.replace("{tag}", "x").replace("{date}", NOW).encode())
     assert [e["title"] for e in rss][:2] == ["Russland: neue Regeln für das E-Visum ab Januar", "Fußball: Ergebnisse vom Wochenende"]
-    assert len(rss) == 2 and rss[0]["source_name"] == "Beispiel-Zeitung" and rss[0]["published"].year == 2026
+    assert len(rss) == 3 and rss[0]["source_name"] == "Beispiel-Zeitung" and rss[0]["published"].year >= 2026
     atom = blog.parse_feed(ATOM.replace("{tag}", "x").encode())
     assert atom[0]["url"] == "https://atom.example/x/etias" and "ETIAS" in atom[0]["text"]
     bomb = b'<?xml version="1.0"?><!DOCTYPE l [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;">]><rss><channel><item><title>&b;</title></item></channel></rss>'
@@ -92,12 +100,13 @@ def test_fetch_stores_relevant_news_once():
     with SessionLocal() as db:
         res = blog.fetch(db, _feeds(tag))
         assert res["gnews-einreise"] == -1  # ошибка одной ленты не ломает остальные
-        assert res["gnews-visum-russland"] == 2 and res["schengenvisainfo"] == 1
+        assert res["gnews-visum-russland"] == 3 and res["schengenvisainfo"] == 1
         items = {i.url: i for i in db.scalars(select(BlogItem).where(BlogItem.url.contains(tag)))}
         ru = items[f"https://news.example/{tag}/1"]
         assert ru.status == "new" and ru.country == "russia" and ru.source_name == "Beispiel-Zeitung"
         assert "Wetter" not in ru.summary and len(ru.summary) <= 600
         assert items[f"https://news.example/{tag}/2"].status == "skipped"  # футбол — не наша тема
+        assert items[f"https://news.example/{tag}/old"].status == "skipped"  # старая новость
         aa = db.scalars(select(BlogItem).where(BlogItem.source == "aa-travelwarning")).all()
         assert any(i.country == "india" for i in aa) and not any("Fremdland" in i.title for i in aa)
         again = blog.fetch(db, _feeds(tag))
@@ -136,7 +145,7 @@ def test_create_posts_needs_ai(monkeypatch):
         assert [p.lang for p in posts] == list(blog.LANGS) and item.status == "used"
         assert len({p.group_id for p in posts}) == 1 and len({p.slug for p in posts}) == 3
         assert all(p.status == "draft" for p in posts)  # без проверки сотрудником на сайт не попадает
-        assert "/visa/russia" in prompts[0] and "Beispiel-Zeitung" in prompts[0] and "Visum Russland" in prompts[0]
+        assert "URL der Quelle" not in prompts[0] and "/visa/russia" in prompts[0] and "Beispiel-Zeitung" in prompts[0] and "Visum Russland" in prompts[0]
         assert blog.seo_score(posts[0]) >= 90
 
 
@@ -209,3 +218,19 @@ def test_robots_and_sitemap(make_session):
     for lang in ("de", "ru", "en"):
         page = c.get(f"/blog?lang={lang}")
         assert page.status_code == 200 and "[[" not in page.text
+
+
+def test_related_headlines_feed_the_prompt(monkeypatch):
+    tag = _tag()
+    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "test")
+    prompts = []
+    monkeypatch.setattr(llm, "complete", lambda s, m, **k: prompts.append(m[0]["content"]) or ARTICLE)
+    with SessionLocal() as db:
+        other = BlogItem(source="gnews-einreise", source_name="Thailandsun", url=f"https://n.example/{tag}/th1",
+                         title=f"Thailand beschließt Einreisegebühr - 450 Baht {tag}", country="thailand", score=6)
+        item = BlogItem(source="gnews-einreise", source_name="Reisereporter", url=f"https://n.example/{tag}/th2",
+                        title="Thailand führt Einreisegebühr ein", country="thailand", score=6)
+        db.add_all([other, item])
+        db.commit()
+        blog.create_posts(db, item)
+    assert f"450 Baht {tag}" in prompts[0] and "/visa/thailand" in prompts[0]
