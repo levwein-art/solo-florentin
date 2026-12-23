@@ -250,7 +250,11 @@
   function setNative(el, value) {
     const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : el.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
     const setter = Object.getOwnPropertyDescriptor(proto, "value").set;
-    el.focus(); setter.call(el, value);
+    el.focus();
+    // пока открыто окно расширения, страница не в фокусе и настоящего события focus нет, а порталы с подсказкой
+    // внутри поля (visa.kdmid.ru) без него считают поле пустым и на blur стирают вписанное
+    el.dispatchEvent(new FocusEvent("focus")); el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    setter.call(el, value);
     ["input", "change", "blur"].forEach((t) => el.dispatchEvent(new Event(t, { bubbles: true })));
   }
   function mark(el, ok) { el.style.outline = ok ? "2px solid #22a06b" : "2px solid #f5b300"; el.style.outlineOffset = "1px"; el.dataset.vcFilled = ok ? "1" : "0"; }
@@ -398,7 +402,7 @@
       if (el.value.trim() && !over) return; // портал сам ставит в пустые поля пробел
       const s = translit(value), max = el.maxLength > 0 ? el.maxLength : 10000;
       if (!s) { done(el, false); return; }
-      setNative(el, s.slice(0, max)); done(el, !check && s.length <= max);
+      setNative(el, s.slice(0, max)); done(el, !!el.value.trim() && !check && s.length <= max);
     };
     const optional = (suffix, value) => { if (value) text(suffix, value); };
     const sel = (suffix, test, preset) => {
@@ -416,7 +420,8 @@
       if (parts.some((e) => !e || !visible(e)) || (!over && parts.every((e) => e.value.trim()))) return;
       if (!m) { parts.forEach((e) => mark(e, false)); unknown++; return; }
       setNative(parts[0], String(+m[3])); setNative(parts[1], String(+m[2])); setNative(parts[2], m[1]);
-      parts.forEach((e) => mark(e, true)); filled++;
+      const ok = parts.every((e) => e.value.trim());
+      parts.forEach((e) => mark(e, ok)); ok ? filled++ : unknown++;
     };
     const waitOptions = async (suffix) => { for (let i = 0; i < 40; i++) { const e = kdEl(suffix); if (e && !e.disabled && e.options.length > 1) return true; await sleep(200); } return false; };
     const rows = async (suffix, addSuffix, list) => {

@@ -31,6 +31,7 @@ const pages = [
   const b = await chromium.launch(), pg = await b.newPage();
   await pg.route('**/*', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<main id=m></main>' }));
   await pg.goto('https://visa.kdmid.ru/Authorized/Petition.aspx');
+  await pg.evaluate(() => { HTMLElement.prototype.focus = function () {}; }); // окно расширения открыто: страница не в фокусе
   const setPage = (i) => pg.evaluate(([html, P]) => {
     const m = document.getElementById('m'); m.innerHTML = html;
     const q = (x) => document.getElementById(P + 'VisaDetailsStep_VisaType_' + x);
@@ -40,6 +41,10 @@ const pages = [
       q('GoalSect').onchange = () => later(q('Goal'), '<option value="127">ТУРИЗМ</option>');
       q('Goal').onchange = () => later(q('VisaKind'), '<option value="6">ТУРИСТИЧЕСКАЯ</option><option value="18">ПО БРОНИ</option>');
     }
+    // подсказка в поле, как на портале: focus убирает пробел, blur без focus возвращает его поверх вписанного
+    m.querySelectorAll('input').forEach((e) => { let empty = true;
+      e.addEventListener('focus', () => { if (empty) { e.value = ''; empty = false; } });
+      e.addEventListener('blur', () => { if (empty || !e.value) { e.value = ' '; empty = true; } }); });
     const add = document.getElementById(P + 'VisitDetailsStep_Route_AddRowButton');
     if (add) add.onclick = () => { const r = document.getElementById('rows'), i = document.createElement('input'); i.id = P + 'VisitDetailsStep_Route_CityName' + (r.children.length + 1) + '_TextBox'; r.append(i); };
   }, [pages[i](), P]);
