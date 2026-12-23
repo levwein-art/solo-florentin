@@ -470,7 +470,10 @@
       const partner = v.voucher_partner && translit((v.voucher_partner.match(/\(([A-Za-z][^)]*)\)/) || [])[1] || v.voucher_partner);
       text("WhoInvited_Name_TextBox", partner || v.inviter_name); text("WhoInvited_Address_TextBox", v.inviter_address, !!partner);
       date("WhoInvited_BirthDate", ""); text("WhoInvited_Inn_TextBox", "");
-      text("WhoInvited_ReferenceNumber_TextBox", v.voucher_reference); text("WhoInvited_ConfirmNumber_TextBox", v.voucher_number || v.invitation_number, !v.voucher_number);
+      const digits = (s) => String(s || "").replace(/\D/g, ""); // портал принимает здесь только цифры
+      const conf = String(v.voucher_number || v.invitation_number || "");
+      text("WhoInvited_ReferenceNumber_TextBox", digits(v.voucher_reference));
+      text("WhoInvited_ConfirmNumber_TextBox", digits(conf), !v.voucher_number || digits(conf) !== conf.trim());
       if (/^\d[A-Za-z]\d{1,7}$/.test(v.invitation_number || "")) optional("WhoInvited_InvNumber_TextBox", v.invitation_number);
       const cities = list(v.places_to_visit).map((c) => { const ru = /[а-яё]/i.test(c) ? c.toUpperCase() : KD_CITIES[norm(c)]; return { v: ru || c, check: !ru }; });
       await rows("Route_CityName#_TextBox", "Route_AddRowButton", cities.length ? cities : [{ v: "" }]);

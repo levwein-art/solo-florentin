@@ -91,6 +91,7 @@ def test_kdmid_all_pages():
     assert [visa[f"EntryDate_{x}"] for x in ("Day", "Month", "Year")] == ["10", "3", "2027"]
     assert person["Surnames_ExNamesTable_ExName1_TextBox"] == "GABLER" and person["Sex_List"] == "F"
     assert passport["PassNum_TextBox"] == "C01X00T47" and passport["PassDateExpire_Year"] == "2034"
-    assert visit["Route_CityName2_TextBox"] == "САНКТ-ПЕТЕРБУРГ" and visit["WhoInvited_ReferenceNumber_TextBox"] == " ?"
+    assert visit["Route_CityName2_TextBox"] == "САНКТ-ПЕТЕРБУРГ" and visit["WhoInvited_ReferenceNumber_TextBox"] == "000000"
+    assert visit["WhoInvited_ConfirmNumber_TextBox"] == "000"
     assert finish["HomeAddress_Place_TextBox"] == "Musterstrasse 1, 50667 Koeln, Germany"
     assert dest["Destinations_Destination1_List"] == " ?"

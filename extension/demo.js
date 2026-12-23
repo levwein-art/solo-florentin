@@ -55,7 +55,7 @@ const DEMO_CASE = {
   "inviter_name": "EXPO-TOUR",
   "inviter_relation": "Tour operator",
   "inviter_address": "Hotel Test, Moscow",
-  "invitation_number": "TEST-000",
+  "invitation_number": "000",
   "places_to_visit": "Moscow, Saint Petersburg",
   "visited_before": "no",
   "ru_relatives": "no",
@@ -63,7 +63,9 @@ const DEMO_CASE = {
   "insurance_policy": "ERGO TEST-123",
   "q_convicted": "no",
   "q_deported": "no",
-  "email": "erika.mustermann@example.com"
+  "email": "erika.mustermann@example.com",
+  "voucher_reference": "000000",
+  "voucher_number": "000"
  },
  "fields": [
   {
@@ -391,8 +393,8 @@ const DEMO_CASE = {
    "type": "text",
    "label": "Номер приглашения или туристического подтверждения (если уже есть)",
    "label_en": "Invitation or tourist confirmation number (if you have it)",
-   "value": "TEST-000",
-   "display": "TEST-000"
+   "value": "000",
+   "display": "000"
   },
   {
    "key": "places_to_visit",
