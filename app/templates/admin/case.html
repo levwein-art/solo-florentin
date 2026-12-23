@@ -16,7 +16,7 @@
     <section class="card">
       <h2>{{ t('adm_case_client') }}</h2>
       <dl class="kv">
-        <dt>{{ t('adm_name') }}</dt><dd>{{ client.full_name or '—' }}</dd>
+        <dt>{{ t('adm_name') }}</dt><dd>{{ client.full_name or '—' }} · <a href="/admin/clients/{{ client.id }}">путь клиента</a></dd>
         <dt>{{ t('field_email') }}</dt><dd><a href="mailto:{{ client.email }}">{{ client.email }}</a></dd>
         <dt>{{ t('adm_case_created') }}</dt><dd>{{ fmt_dt(case.created_at) }}</dd>
         <dt>{{ t('adm_case_submitted') }}</dt><dd>{{ fmt_dt(case.submitted_at) or '—' }}</dd>
@@ -28,6 +28,12 @@
         {% if not case.paid_at %}<dt>Назначить цену</dt><dd><form method="post" action="/admin/cases/{{ case.id }}/price" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="number" name="price" min="1" max="20000" step="1" value="{{ case.price_eur or '' }}" class="input-price" required> € <label class="check"><input type="checkbox" name="whole_order" value="1" checked> весь заказ</label> <button type="submit" class="btn btn-small">Сохранить</button></form></dd>{% endif %}
       </dl>
     </section>
+
+    {% if calls %}<section class="card" id="calls">
+      <h2>Звонки клиента ({{ calls|length }})</h2>
+      <ul>{% for c in calls %}<li><small>{{ fmt_dt(c.started_at) }}</small> · {{ '↙ входящий' if c.direction == 'in' else '↗ исходящий' }}{% if c.urgent %} 🚨{% endif %}
+        · {% if c.missed %}пропущен{% if c.callback_done_at %}, перезвонили{% endif %}{% elif c.answered_at %}принят{% else %}{{ c.state or '—' }}{% endif %}</li>{% endfor %}</ul>
+    </section>{% endif %}
 
     <section class="card" id="reminders">
       <h2>Напоминания клиенту</h2>

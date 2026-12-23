@@ -51,12 +51,13 @@
 
 <section class="card">
   <h2>Журнал звонков</h2>
-  <div class="table-wrap"><table class="table"><thead><tr><th>Время</th><th></th><th>Номер</th><th>Статус</th></tr></thead><tbody>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Время</th><th></th><th>Номер</th><th>Клиент</th><th>Статус</th></tr></thead><tbody>
   {% for c in recent %}<tr>
     <td>{{ fmt_dt(c.started_at) }}</td><td>{{ '↙ вх.' if c.direction == 'in' else '↗ исх.' }}{% if c.urgent %} 🚨{% endif %}</td>
     <td>{{ c.remote_number or 'скрыт' }}{% if c.remote_name %} · {{ c.remote_name }}{% endif %}</td>
+    <td>{% set cl = clients.get(c.user_id) %}{% if cl %}<a href="/admin/clients/{{ cl.id }}">{{ cl.full_name or cl.email }}</a>{% else %}<span class="muted">не найден</span>{% endif %}</td>
     <td>{% if c.missed %}пропущен{% if c.callback_done_at %}, перезвонили{% endif %}{% elif c.answered_at %}принят{% else %}{{ c.state }}{% endif %}</td>
-  </tr>{% else %}<tr><td colspan="4">Звонков пока нет.</td></tr>{% endfor %}
+  </tr>{% else %}<tr><td colspan="5">Звонков пока нет.</td></tr>{% endfor %}
   </tbody></table></div>
 </section>
 {% endblock %}

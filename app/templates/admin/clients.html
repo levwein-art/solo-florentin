@@ -14,7 +14,7 @@
   <tbody>
   {% for u in clients %}
     <tr>
-      <td>{{ u.full_name or '—' }}</td>
+      <td><a href="/admin/clients/{{ u.id }}">{{ u.full_name or '—' }}</a></td>
       <td>{{ u.email }}</td>
       <td>{{ fmt_dt(u.created_at) }}</td>
       <td>

@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config, integrations, telephony
+from . import config, integrations, journey, telephony
 from .db import get_db
 from .models import PhoneCall, User
 from .web import audit, csrf_guard, flash, render, require_admin, require_staff
@@ -61,8 +61,11 @@ def calls_page(request: Request, period: str = "30d", staff: User = Depends(requ
         period = "30d"
     if config.TELEPHONY_PROVIDER == "webex":
         telephony.webex_ensure_token()  # продлевает токен, пока панелью пользуются (refresh token живёт 90 дней)
+    journey.relink(db, limit=300)  # клиент мог оставить номер в анкете уже после звонка
     recent = list(db.scalars(select(PhoneCall).order_by(PhoneCall.started_at.desc()).limit(100)))
-    return render(request, "admin/calls.html", user=staff, callbacks=telephony.open_callbacks(db), recent=recent,
+    ids = {c.user_id for c in recent if c.user_id}
+    clients = {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
+    return render(request, "admin/calls.html", user=staff, callbacks=telephony.open_callbacks(db), recent=recent, clients=clients,
                   enabled=telephony.enabled(), live=config.TELEPHONY_LIVE, st=telephony.stats(db, period),
                   period=period, periods=telephony.PERIODS, webhook_url=telephony.webhook_url(),
                   has_token=bool(config.WEBEX_ACCESS_TOKEN or config.WEBEX_REFRESH_TOKEN), provider=config.TELEPHONY_PROVIDER,

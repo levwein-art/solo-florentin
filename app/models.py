@@ -120,6 +120,8 @@ class Case(Base):
     reminders: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     payment_ref: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    # HMAC хвоста телефона из анкеты: найти дело по номеру звонящего без расшифровки анкет (app/journey.py)
+    phone_key: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
@@ -373,7 +375,9 @@ class PhoneCall(Base):
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     alerted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    case_id: Mapped[str | None] = mapped_column(ForeignKey("cases.id", ondelete="SET NULL"), nullable=True)
+    case_id: Mapped[str | None] = mapped_column(ForeignKey("cases.id", ondelete="SET NULL"), nullable=True, index=True)
+    # Клиент, найденный по номеру (app/journey.py); дела может ещё не быть (клиент писал только в WhatsApp)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     callback_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     callback_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 

@@ -13,7 +13,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import config
 from .brand import BRAND
 from .db import SessionLocal, init_db
-from . import blog, dialogs, integrations, marketing, metaapp, reminders, retention
+from . import blog, dialogs, integrations, journey, marketing, metaapp, reminders, retention
 from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
 from .routes_cabinet import router as cabinet_router
@@ -109,6 +109,7 @@ async def lifespan(app: FastAPI):
     _daily_cleanup()
     with SessionLocal() as db:
         integrations.refresh(db)
+        journey.backfill(db)
     loops = [asyncio.create_task(_cleanup_loop()), asyncio.create_task(_reminder_loop()), asyncio.create_task(_blog_loop()),
              asyncio.create_task(_marketing_loop())]
     yield

@@ -8,11 +8,11 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from . import casechat, config, catalog, docgen, files, finplan, insurance, pricing, reminders, tickets, security, submission, tasks, tracking
+from . import casechat, config, catalog, docgen, files, finplan, insurance, journey, pricing, reminders, tickets, security, submission, tasks, tracking
 from .db import SessionLocal, get_db
 from .models import (
     CHAT_KIND, DELIVERABLE_KIND, EDITABLE_STATUSES, InsuranceClick, OPERATOR_STATUSES, QUEUE_STATUSES, ROLES, STAFF_ROLES, STATUSES,
-    AuditLog, Case, CaseNote, Document, StaffTask, User,
+    AuditLog, Case, CaseNote, Document, PhoneCall, StaffTask, User,
 )
 from .routes_auth import EMAIL_RE
 from .web import audit, csrf_guard, flash, render, require_admin, require_staff
@@ -131,7 +131,21 @@ def case_detail(case_id: str, request: Request, staff: User = Depends(require_st
         rem_on=reminders.is_enabled(case), rem_sent=reminders.sent_list(case),
         rem_due=[d.text for d in reminders.due(case) if reminders.should_send(case, d, date.today())],
         next_step=reminders.next_step(case, "ru"),
+        calls=_case_calls(db, case),
     )
+
+
+def _case_calls(db: Session, case: Case) -> list[PhoneCall]:
+    return list(db.scalars(select(PhoneCall).where(or_(PhoneCall.case_id == case.id, PhoneCall.user_id == case.user_id))
+                           .order_by(PhoneCall.started_at.desc()).limit(20)))
+
+
+def _service_title(key: str) -> str:
+    svc = catalog.CATALOG.get(key)
+    if not svc:
+        return key
+    title = svc.get("title")
+    return (title.get("ru") or title.get("de") or key) if isinstance(title, dict) else (title or key)
 
 
 @router.post("/cases/{case_id}/status", dependencies=[Depends(csrf_guard)])
@@ -717,3 +731,15 @@ def clients(request: Request, q: str = "", page: int = 1, staff: User = Depends(
     users = list(db.scalars(stmt.order_by(User.created_at.desc()).offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)))
     return render(request, "admin/clients.html", user=staff, clients=users, total=total, page=page,
                   pages=max(1, -(-total // PAGE_SIZE)), q=q, services=catalog.CATALOG)
+
+
+@router.get("/clients/{user_id}")
+def client_journey(user_id: str, request: Request, staff: User = Depends(require_staff), db: Session = Depends(get_db)):
+    """Путь клиента: регистрация, чаты, звонки, заказы, оплаты и смены статуса в одной ленте."""
+    client = db.get(User, user_id)
+    if client is None or client.role != "client":
+        raise HTTPException(404)
+    journey.relink(db, limit=300)
+    audit(db, "staff_client_journey_viewed", user_id=staff.id, detail=client.id)
+    items = journey.timeline(db, client, title_of=_service_title)
+    return render(request, "admin/client.html", user=staff, client=client, items=items, sm=journey.summary(items))
