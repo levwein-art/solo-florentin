@@ -7,7 +7,7 @@
 
   // ---------- значения дела, приведённые к виду порталов ----------
   const COUNTRIES = {
-    GERMANY: ["germany", "deutschland", "германия", "deu", "de", "german", "deutsch", "deutsche", "немецкое", "германии"],
+    GERMANY: ["germany", "deutschland", "германия", "фрг", "deu", "de", "german", "deutsch", "deutsche", "немецкое", "германии"],
     AUSTRIA: ["austria", "österreich", "австрия", "aut", "at"],
     SWITZERLAND: ["switzerland", "schweiz", "швейцария", "che", "ch"],
     RUSSIA: ["russia", "russian federation", "russland", "россия", "рф", "rus", "ru", "российское"],
