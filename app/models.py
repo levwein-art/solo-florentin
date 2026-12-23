@@ -497,3 +497,32 @@ class MetaDeletion(Base):
     external_id: Mapped[str] = mapped_column(String(64), default="")
     removed: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class TrainingRecording(Base):
+    """Запись работы сотрудника (Windows «Запись действий», psr.exe) по одному заказу — для обучения расширения и бота.
+    Оригинал (со снимками экрана и данными клиентов) хранится зашифрованным и удаляется через TRAINING_KEEP_DAYS.
+    В steps — только шаги без личных данных (app/training.py); их и видит ИИ."""
+    __tablename__ = "training_recordings"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    title: Mapped[str] = mapped_column(String(200), default="")
+    service_key: Mapped[str] = mapped_column(String(64), default="", server_default="", index=True)
+    case_id: Mapped[str | None] = mapped_column(ForeignKey("cases.id", ondelete="SET NULL"), nullable=True, index=True)
+    uploaded_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    stored_name: Mapped[str | None] = mapped_column(String(64), nullable=True)  # None — оригинал уже удалён
+    size: Mapped[int] = mapped_column(Integer, default=0)
+    steps: Mapped[list] = mapped_column(JSON, default=list)
+    recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    analysis: Mapped[str | None] = mapped_column(Text, nullable=True)
+    analyzed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    original_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
+class TrainingPlaybook(Base):
+    """Инструкция по услуге, собранная ИИ из нескольких записей: порядок действий, поля и откуда данные."""
+    __tablename__ = "training_playbooks"
+    service_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    body: Mapped[str] = mapped_column(Text, default="")
+    recordings: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)

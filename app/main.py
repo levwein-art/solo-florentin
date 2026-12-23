@@ -13,7 +13,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import config
 from .brand import BRAND
 from .db import SessionLocal, init_db
-from . import blog, dialogs, integrations, journey, marketing, metaapp, reminders, retention
+from . import blog, dialogs, integrations, journey, marketing, metaapp, reminders, retention, training
 from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
 from .routes_cabinet import router as cabinet_router
@@ -32,6 +32,7 @@ def _daily_cleanup() -> None:
     with SessionLocal() as db:
         dialogs.purge_old(db)
         retention.purge_expired(db)
+        training.purge_originals(db)
 
 
 async def _cleanup_loop() -> None:
@@ -145,6 +146,8 @@ async def security_headers(request: Request, call_next):
     # Грубый предел размера запроса (точная проверка файла — в files.save_encrypted)
     length = request.headers.get("content-length")
     limit = (config.MAX_UPLOAD_MB + 1) * 1024 * 1024
+    if request.url.path == "/admin/training":
+        limit = (config.TRAINING_MAX_MB + 1) * 1024 * 1024
     if request.method in ("POST", "PUT", "PATCH") and length and length.isdigit() and int(length) > limit:
         return PlainTextResponse("Request too large", status_code=413)
     response = await call_next(request)
@@ -206,6 +209,8 @@ app.include_router(admin_router)
 from .routes_devices import router as devices_router  # noqa: E402
 app.include_router(devices_router)
 from .routes_telephony import router as telephony_router
+from .routes_training import router as training_router
 app.include_router(telephony_router)
+app.include_router(training_router)
 from .routes_integrations import router as integrations_router
 app.include_router(integrations_router)

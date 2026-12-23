@@ -19,7 +19,7 @@
   <div class="table-wrap"><table class="table"><thead><tr><th>Когда</th><th>Что произошло</th><th></th></tr></thead><tbody>
   {% for it in items %}<tr>
     <td><small>{{ fmt_dt(it.at) }}</small></td>
-    <td>{{ {'call': '📞', 'chat': '💬', 'case': '📄', 'pay': '💶', 'status': '🔄', 'account': '👤'}.get(it.kind, '') }} {% if it.href %}<a href="{{ it.href }}">{{ it.title }}</a>{% else %}{{ it.title }}{% endif %}</td>
+    <td>{{ {'call': '📞', 'chat': '💬', 'case': '📄', 'pay': '💶', 'status': '🔄', 'account': '👤', 'work': '🖥'}.get(it.kind, '') }} {% if it.href %}<a href="{{ it.href }}">{{ it.title }}</a>{% else %}{{ it.title }}{% endif %}</td>
     <td><small class="muted">{{ it.detail }}</small></td>
   </tr>{% endfor %}
   </tbody></table></div>

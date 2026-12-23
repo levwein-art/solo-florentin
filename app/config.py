@@ -102,6 +102,9 @@ GOOGLE_IMAGE_MODEL = os.getenv("GOOGLE_IMAGE_MODEL", "gemini-3.1-flash-image").s
 # 1 — юридические тексты проверены юристом/владельцем: убрать плашку «ENTWURF»
 LEGAL_FINAL = os.getenv("LEGAL_FINAL", "0") == "1"
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
+# Записи работы сотрудников (psr.exe, до 100 снимков экрана): больше обычной загрузки, хранятся недолго
+TRAINING_MAX_MB = int(os.getenv("TRAINING_MAX_MB", "60"))
+TRAINING_KEEP_DAYS = int(os.getenv("TRAINING_KEEP_DAYS", "30"))
 # Антивирус ClamAV (clamd). Пусто — не проверять. Если задан и недоступен, загрузка отклоняется.
 CLAMAV_HOST = os.getenv("CLAMAV_HOST", "").strip()
 CLAMAV_PORT = int(os.getenv("CLAMAV_PORT", "3310"))

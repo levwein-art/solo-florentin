@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Обучение · {{ brand }}{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
+{% block content %}
+<h1>Обучение</h1>
+<p class="muted">Записи того, как сотрудники оформляют заказы. Из них система собирает инструкции для расширения и чат-бота.
+Записывайте открыто, по одному заказу. Пароли при записи не вводите (поставьте запись на паузу).</p>
+{% if result %}<div class="flash flash-{{ 'ok' if result.ok else 'err' }}" role="status">{{ result.text }}</div>{% endif %}
+
+<section class="card" id="upload">
+  <h2>Загрузить запись</h2>
+  <form method="post" action="/admin/training" enctype="multipart/form-data" class="form">
+    {{ token() }}
+    <label>Файл из «Записи действий» (.zip, до {{ max_mb }} МБ)<input type="file" name="file" accept=".zip,.mht,.mhtml" required></label>
+    <label>Что записано<input type="text" name="title" maxlength="200" placeholder="Например: виза в Россию, ввод в Reiseauftrag"></label>
+    <label>Услуга<select name="service_key"><option value="">— не указана —</option>
+      {% for k, v in services.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label>Номер дела или заказа (необязательно)<input type="text" name="case_ref" maxlength="40"></label>
+    <button class="btn" type="submit">Загрузить</button>
+  </form>
+  <p><small>Оригинал со снимками экрана хранится зашифрованным {{ keep_days }} дней и удаляется сам. Остаются только шаги без личных данных.
+  {% if not ai %} ИИ не подключён: шаги сохраняются, разбор можно сделать позже.{% endif %}</small></p>
+</section>
+
+<section class="card" id="playbooks">
+  <h2>Инструкции по услугам</h2>
+  {% if by_service or playbooks %}
+  {% for key in (by_service.keys()|list + playbooks.keys()|list)|unique %}
+    <h3>{{ services.get(key, key) }} <small class="muted">· разобрано записей: {{ by_service.get(key, 0) }}</small></h3>
+    {% set pb = playbooks.get(key) %}
+    {% if pb %}<div class="note-body">{{ pb.body }}</div><p><small class="muted">Собрано из {{ pb.recordings }} записей, {{ fmt_dt(pb.updated_at) }}</small></p>{% endif %}
+    {% if by_service.get(key) %}<form method="post" action="/admin/training/playbook/{{ key }}" class="inline">{{ token() }}<button class="btn btn-ghost btn-sm" type="submit">{{ 'Обновить' if pb else 'Собрать' }} инструкцию</button></form>{% endif %}
+  {% endfor %}
+  {% else %}<p>Пока нет разобранных записей.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Записи ({{ recs|length }})</h2>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Загружено</th><th>Что</th><th>Услуга</th><th>Шагов</th><th>Разбор</th><th>Оригинал</th></tr></thead><tbody>
+  {% for r in recs %}<tr>
+    <td><small>{{ fmt_dt(r.created_at) }}</small></td>
+    <td><a href="/admin/training/{{ r.id }}">{{ r.title }}</a></td>
+    <td>{{ services.get(r.service_key, '—') if r.service_key else '—' }}</td>
+    <td>{{ r.steps|length }}</td>
+    <td>{{ 'есть' if r.analysis else '—' }}</td>
+    <td>{{ 'хранится' if r.stored_name else 'удалён' }}</td>
+  </tr>{% else %}<tr><td colspan="6">Записей пока нет.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

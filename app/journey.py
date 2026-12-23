@@ -13,7 +13,7 @@ from sqlalchemy import event, or_, select
 from sqlalchemy.orm import Session
 
 from . import config
-from .models import AuditLog, Case, Conversation, PhoneCall, User
+from .models import AuditLog, Case, Conversation, PhoneCall, TrainingRecording, User
 
 KEY_DIGITS = 10  # хвост номера: одинаков для +49 170…, 0049 170… и 0170…
 MIN_DIGITS = 7  # короче — это внутренний номер или мусор, не сопоставляем
@@ -146,6 +146,9 @@ def timeline(db: Session, user: User, title_of=lambda key: key) -> list[dict]:
             items.append({"at": case.paid_at, "kind": "pay", "title": f"Оплатил(а): {name}",
                           "detail": f"{case.price_eur} €" if case.price_eur else "", "href": href})
     if case_ids:
+        for r in db.scalars(select(TrainingRecording).where(TrainingRecording.case_id.in_(case_ids))):
+            items.append({"at": r.recorded_at or r.created_at, "kind": "work", "title": f"Сотрудник оформлял: {r.title}",
+                          "detail": f"шагов: {len(r.steps or [])}", "href": f"/admin/training/{r.id}"})
         for a in db.scalars(select(AuditLog).where(AuditLog.case_id.in_(case_ids), AuditLog.action == "staff_status_changed")):
             new = (a.detail or "").split("->")[-1]
             items.append({"at": a.created_at, "kind": "status", "title": f"Статус: {STATUS_RU.get(new, new)}", "detail": "",
