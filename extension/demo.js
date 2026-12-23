@@ -459,6 +459,10 @@ const DEMO_CASE = {
 
 // Проба по порталам: общие вымышленные данные плюс то, что спрашивает конкретная страна.
 const DEMO_EXTRA = {
+  "etakenya.go.ke": {
+    service_key: "ke-eta-tourist", service: "Тестовое дело: eTA в Кению", country: "KE", portal: { name: "Kenya eTA", url: "https://etakenya.go.ke/" },
+    values: { accommodation: "Hotel Test, Nairobi", ke_purpose: "Holiday", ke_visited_before: "no" },
+  },
   "evisa.gov.vn": {
     service_key: "vn-evisa-single", service: "Тестовое дело: e-виза во Вьетнам, один въезд", country: "VN",
     portal: { name: "Vietnam National e-Visa", url: "https://evisa.gov.vn/" },

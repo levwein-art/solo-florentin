@@ -122,3 +122,31 @@ def test_india_first_page():
     assert out["goa"]["vals"]["missioncode_id"] == "" and out["goa"]["vals"]["visaPurposeDropdown"] == ""
     assert out["goa"]["r"]["unknown"] == 2
     assert out["blr"]["vals"]["missioncode_id"] == "B" and out["sea"]["vals"]["missioncode_id"] == "M2"
+
+
+def test_vietnam_and_kenya():
+    """evisa.gov.vn и etakenya.go.ke: списки и даты приняты порталом; согласие, район и создание аккаунта остаются человеку."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node не установлен")
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run([node, str(root / "tests/js/vn_ke_check.js"), str(root / "extension")],
+                       capture_output=True, text=True, timeout=120)
+    if "Cannot find module 'playwright'" in r.stderr:
+        pytest.skip("playwright для node не установлен")
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout)
+    s = out["single"]
+    assert (s["ttcnMaQt"], s["ttcnGioiTinh"], s["ttcdTinhTp"]) == ("Germany", "Female", "HA NOI City")
+    assert s["ttcdNcCuaKhau"] == "Noi Bai Int Airport" and s["ttcdXcCuaKhau"].startswith("Tan Son Nhat")
+    assert s["ttcnNgayThangNamSinhStr"] == "12/08/1985" and s["nddnTtdtDenNgayStr"] == "20/03/2027" and s["ttcdSoNgayTamTru"] == "11"
+    assert s["ttllDcThuongTru"] == "Musterstrasse 1, 50667 Koeln, Germany"  # портал принимает только латиницу
+    assert s["ttcdPhuongXa"] == " ?" and s["account"] == "0" and s["decl"] is False and s["nexts"] == 0
+    assert s["radios"] == "01,01,00"
+    assert out["multi"]["radios"] == "11,11,00" and out["multi"]["nddnTtdtDenNgayStr"] == "20/03/2027 ?"
+    assert out["ke"]["hits"] == ["🇩🇪Germany"] and out["ke"]["r"]["filled"] == 1

@@ -399,7 +399,7 @@
     const el = (id) => document.getElementById("basic_" + id);
     const done = (e, ok) => { mark(antBox(e), ok); ok ? filled++ : unknown++; };
     const has = (e) => !!(e.value.trim() || antBox(e).querySelector(".ant-select-selection-item"));
-    const text = (id, value, check) => { const e = el(id); if (!e || e.disabled || (has(e) && !over)) return; if (value) { e.focus(); antText(e, String(value)); e.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); e.blur(); } done(e, !!value && !!e.value.trim() && !check); };
+    const text = (id, value, check) => { const e = el(id); if (!e || e.disabled || (has(e) && !over)) return; if (value) { e.focus(); antText(e, translit(value)); e.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); e.blur(); } done(e, !!value && !!e.value.trim() && !check); };
     const pick = async (id, query, test) => { const e = el(id); if (!e || e.disabled || (has(e) && !over)) return; done(e, test ? await antPick(e, query, test) : false); };
     const date = async (id, iso, check) => { const e = el(id); if (!e || e.disabled || (has(e) && !over)) return; done(e, await antDate(e, iso) && !check); };
     const is = (x) => (t) => t === x;
@@ -452,13 +452,32 @@
     if (v.trip_budget_usd) text("kpbhDuTinh", v.trip_budget_usd);
     await pick("kpbhMuaBaoHiem", "", v.has_insurance && is(v.has_insurance)); await pick("kpbhNguoiDamBao", "", v.expenses_by && is(v.expenses_by === "self" ? "personal" : "company"));
 
+    await sleep(200);
+    if (el("kpbhGhiCuThe") && v.has_insurance === "yes") text("kpbhGhiCuThe", v.insurance_policy);
+    if (el("kpbhHinhThuc")) await pick("kpbhHinhThuc", "", null); // способ оплаты поездки в деле не спрашиваем
+    // портал сам ставит «Agree to create account by email»: решает сотрудник, галочку не трогаем
+    document.querySelectorAll(".ant-checkbox-wrapper").forEach((c) => { if (/create account/.test(plain(c.textContent))) { mark(c, false); unknown++; } });
     // таблицы, открытые ответом «Да»: в деле это свободный текст, строки вписывает сотрудник
     document.querySelectorAll('input[id^="basic_"]').forEach((e) => { if (/^basic_[A-Za-z]+_\d+_/.test(e.id) && !has(e)) done(e, false); });
     panel(payload, v, filled, unknown);
     return { filled, unknown, captcha: hasCaptcha() };
   }
 
+  // ---------- etakenya.go.ke: страна проживания выбирается из списка ссылок (сверено 23.12.2026) ----------
+  // Дальше портал требует скан паспорта, следующие страницы пока заполняет общее распознавание.
+  async function keFill(payload) {
+    const v = derive(payload.values || {}), last = String(v.home_address || "").split(/[,\n]/).pop().trim();
+    const country = countryRu(last) ? countryEn(last) : "";
+    const links = Array.from(document.querySelectorAll('a[phx-click="select_residence_country"]'));
+    const a = country && links.find((x) => plain(x.textContent.replace(/[^\p{L}\s]/gu, "")) === plain(country));
+    if (a) { a.click(); await sleep(800); }
+    const box = document.querySelector('input[type=search][name=search]'); if (box) mark(box, !!a);
+    panel(payload, v, a ? 1 : 0, a ? 0 : 1);
+    return { filled: a ? 1 : 0, unknown: a ? 0 : 1, captcha: hasCaptcha() };
+  }
+
   window.__vcFill = function (payload) {
+    if (/(^|\.)etakenya\.go\.ke$/.test(location.hostname) && document.querySelector('a[phx-click="select_residence_country"]')) return keFill(payload);
     if (location.hostname === "evisa.gov.vn" && document.getElementById("basic_ttcnHo")) return vnFill(payload);
     if (location.hostname === "visa.kdmid.ru" && kdStep()) return kdStart(payload);
     if (/(^|\.)indianvisaonline\.gov\.in$/.test(location.hostname) && inEl("nationality_id") && inEl("missioncode_id")) return inFill(payload);
@@ -701,7 +720,8 @@
     const inputs = Array.from(document.querySelectorAll("input[type=file]"));
     if (!inputs.length) return { ok: false };
     const want = p.kind === "photo" ? /photo|picture|image|selfie|face|foto/ : /passport|bio|document|scan|pass/;
-    const target = inputs.find((i) => want.test(norm(labelOf(i) + " " + groupText(i) + " " + (i.name || "") + " " + (i.id || ""))) && !i.files.length)
+    const exact = document.getElementById({ photo: "basic_anhMat", passport_scan: "basic_anhHoChieu" }[p.kind] || "-"); // evisa.gov.vn
+    const target = exact || inputs.find((i) => want.test(norm(labelOf(i) + " " + groupText(i) + " " + (i.name || "") + " " + (i.id || ""))) && !i.files.length)
       || inputs.find((i) => !i.files.length) || inputs[0];
     const bin = atob(p.b64), arr = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
