@@ -459,6 +459,14 @@ const DEMO_CASE = {
 
 // Проба по порталам: общие вымышленные данные плюс то, что спрашивает конкретная страна.
 const DEMO_EXTRA = {
+  "evisa.gov.vn": {
+    service_key: "vn-evisa-single", service: "Тестовое дело: e-виза во Вьетнам, один въезд", country: "VN",
+    portal: { name: "Vietnam National e-Visa", url: "https://evisa.gov.vn/" },
+    values: { religion: "none", vn_other_passports_used: "no", vn_law_violation: "no", emergency_name: "Max Mustermann", emergency_relation: "Husband",
+      emergency_phone: "+49 170 0000001", emergency_address: "Musterstrasse 1, 50667 Koeln, Germany", vn_purpose: "tourism", entry_checkpoint: "Hanoi",
+      exit_checkpoint: "Tan Son Nhat", accommodation: "Hotel Test, 1 Test Street, Hanoi", vn_visited_last_year: "no", vn_relatives: "no",
+      trip_budget_usd: "1500", has_insurance: "yes", expenses_by: "self" },
+  },
   "indianvisaonline.gov.in": {
     service_key: "in-e-tourist-1y", service: "Тестовое дело: туристическая e-виза в Индию на 1 год", country: "IN",
     portal: { name: "Indian Visa Online", url: "https://indianvisaonline.gov.in/evisa/" },

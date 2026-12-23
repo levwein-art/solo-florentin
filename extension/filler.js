@@ -350,7 +350,116 @@
     return { filled, unknown, captcha: !!inEl("captcha") && !!inEl("captcha").offsetWidth };
   }
 
+  // ---------- evisa.gov.vn, e-виза Вьетнама: вся анкета на одной странице, поля Ant Design (сверено 23.12.2026) ----------
+  const plain = (s) => norm(String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d"));
+  function countryEn(v) {
+    const en = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }), A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", n = norm(v);
+    const langs = ["en", "de", "ru"].map((l) => new Intl.DisplayNames([l], { type: "region", fallback: "none" }));
+    for (const a of A) for (const b of A) if (langs.some((l) => norm(l.of(a + b)) === n)) return en.of(a + b);
+    const k = countryKey(v); return k ? k.toLowerCase() : String(v || "");
+  }
+  const antBox = (el) => el.closest(".ant-select") || el.closest(".ant-picker") || el;
+  function antText(el, value) {
+    const set = Object.getOwnPropertyDescriptor(el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value").set;
+    set.call(el, value); ["input", "change"].forEach((t) => el.dispatchEvent(new Event(t, { bubbles: true })));
+  }
+  // список Ant: открыть, набрать часть названия, выбрать единственный подходящий пункт
+  async function antPick(el, query, test) {
+    const shown = () => { const x = antBox(el).querySelector(".ant-select-selection-item"); return x ? x.textContent.trim() : ""; };
+    const down = () => antBox(el).querySelector(".ant-select-selector").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    down(); await sleep(200); if (query && !el.readOnly) antText(el, query);
+    let hit = null;
+    for (let i = 0; i < 25 && !hit; i++) {
+      await sleep(200);
+      const list = document.getElementById(el.id + "_list"), dd = list && list.closest(".ant-select-dropdown");
+      const hits = dd ? Array.from(dd.querySelectorAll(".ant-select-item-option")).filter((o) => test(plain(o.textContent))) : [];
+      if (hits.length === 1 || (hits.length && i > 6)) hit = hits.length === 1 ? hits[0] : "many";
+    }
+    if (!hit || hit === "many") { if (query && !el.readOnly) antText(el, ""); el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, which: 27, bubbles: true })); el.blur(); return false; }
+    hit.click(); await sleep(250); return test(plain(shown()));
+  }
+  async function antDate(el, iso) {
+    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return false;
+    const want = m[3] + "/" + m[2] + "/" + m[1];
+    el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); el.focus(); el.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    antText(el, want); await sleep(120);
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, which: 13, bubbles: true })); await sleep(120);
+    el.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); el.blur(); await sleep(200);
+    return el.value === want;
+  }
+  const VN_GATES = { hanoi: "noi bai", "ha noi": "noi bai", saigon: "tan son nhat", "sai gon": "tan son nhat", "ho chi minh": "tan son nhat", "ho chi minh city": "tan son nhat",
+    hcmc: "tan son nhat", "nha trang": "cam ranh", hue: "phu bai", "da lat": "lien khuong", dalat: "lien khuong", danang: "da nang", "hai phong": "cat bi", haiphong: "cat bi" };
+  const VN_QUESTIONS = [
+    [/used any other passports to enter/, "vn_other_passports_used"], [/multiple nationalities/, "other_citizenship"], [/violation of the vietnamese/, "vn_law_violation"],
+    [/any other valid passports/, "other_passports"], [/plans to contact/, ""], [/been to viet ?nam in the last/, "vn_visited_last_year"], [/relatives who currently reside/, "vn_relatives"],
+  ];
+  async function vnFill(payload) {
+    const v = derive(payload.values || {}), over = !!payload.overwrite;
+    let filled = 0, unknown = 0;
+    const el = (id) => document.getElementById("basic_" + id);
+    const done = (e, ok) => { mark(antBox(e), ok); ok ? filled++ : unknown++; };
+    const has = (e) => !!(e.value.trim() || antBox(e).querySelector(".ant-select-selection-item"));
+    const text = (id, value, check) => { const e = el(id); if (!e || e.disabled || (has(e) && !over)) return; if (value) { e.focus(); antText(e, String(value)); e.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); e.blur(); } done(e, !!value && !!e.value.trim() && !check); };
+    const pick = async (id, query, test) => { const e = el(id); if (!e || e.disabled || (has(e) && !over)) return; done(e, test ? await antPick(e, query, test) : false); };
+    const date = async (id, iso, check) => { const e = el(id); if (!e || e.disabled || (has(e) && !over)) return; done(e, await antDate(e, iso) && !check); };
+    const is = (x) => (t) => t === x;
+
+    text("ttcnHo", v.last_name_latin); text("ttcnDemVaTen", v.first_name_latin);
+    await date("ttcnNgayThangNamSinhStr", v.birth_date);
+    await pick("ttcnGioiTinh", "", v.sex_word && is(v.sex_word));
+    const nat = countryEn(v.citizenship); await pick("ttcnMaQt", nat, nat && is(plain(nat)));
+    if (v.national_id) text("ttcnCccd", v.national_id);
+    text("ttcnEmail", v.email); text("ttcnConfirmEmail", v.email); text("ttcnTonGiao", v.religion); text("ttcnNoiSinh", [v.birth_place, v.birth_country && countryEn(v.birth_country)].filter(Boolean).join(", "));
+
+    // вопросы «Да/Нет»: портал заранее ставит «No», поэтому ответ берём только из дела
+    const groups = Array.from(document.querySelectorAll(".ant-radio-group"));
+    for (const g of groups) {
+      let p = g; while (p.parentElement && plain(ownText(p)).length < plain(ownText(g)).length + 8) p = p.parentElement;
+      const q = plain(ownText(p)), hit = VN_QUESTIONS.find(([re]) => re.test(q));
+      if (g.id === "basic_nddnTtDeNghi") {
+        const want = payload.serviceKey === "vn-evisa-multi" ? "1" : payload.serviceKey === "vn-evisa-single" ? "0" : "", r = Array.from(g.querySelectorAll("input")).find((x) => x.value === want);
+        if (r && !r.checked) r.click(); mark(g, !!r); r ? filled++ : unknown++; continue;
+      }
+      if (!hit) continue; // «дата рождения полностью» остаётся как есть
+      const a = v[hit[1]], r = a && Array.from(g.querySelectorAll("input")).find((x) => x.value === (a === "yes" ? "1" : "0"));
+      if (r && !r.checked) { r.click(); await sleep(300); }
+      mark(g, !!r); r ? filled++ : unknown++;
+    }
+    await date("nddnTtdtTuNgayStr", v.arrival_date); await date("nddnTtdtDenNgayStr", v.departure_date, payload.serviceKey === "vn-evisa-multi");
+
+    text("hcSo", String(v.passport_number || "").replace(/\s/g, "")); text("hcNoiCap", v.passport_authority); await pick("hcLoai", "", (t) => t.startsWith("ordinary"));
+    await date("hcNgayCapStr", v.passport_issue_date); await date("hcGiaTriDenStr", v.passport_expiry_date);
+    text("ttllDcThuongTru", v.home_address); text("ttllDcLienHe", v.home_address); text("ttllSdt", v.phone);
+    text("ttllLlHoTen", v.emergency_name); text("ttllLlNoiOHienTai", v.emergency_address); text("ttllLlSdt", v.emergency_phone); text("ttllLlQuanHe", v.emergency_relation);
+    const job = { employed: "employee", self_employed: "businessman", student: "student", retired: "retired", homemaker: "others", unemployed: "unemployed" }[v.occupation];
+    await pick("nnNgheNghiep", "", job && is(job));
+    if (v.has_employer === "yes") { text("nnNgheNghiepHienTai", v.job_title); text("nnTenCtyCq", v.employer_name); text("nnChucVu", v.job_title); text("nnDiaChi", v.employer_address); text("nnSdt", v.employer_phone); }
+
+    const purpose = { tourism: "tourist", visiting_relatives: "visiting relatives", business: "business", other: "other" }[v.vn_purpose];
+    await pick("ttcdMucDich", "", purpose && is(purpose)); await date("ttcdThoiGianNcStr", v.arrival_date);
+    const days = (Date.parse(v.departure_date) - Date.parse(v.arrival_date)) / 864e5 + 1;
+    text("ttcdSoNgayTamTru", days > 0 ? String(days) : ""); text("ttcdDcTamTru", v.accommodation);
+    // провинция: только если она прямо названа в адресе; район всегда выбирает сотрудник
+    const words = String(v.accommodation || "").split(/[,;\n]+/).map(plain).filter(Boolean).reverse();
+    const prov = words.map((w) => w.replace(/\b(city|province|tp)\b/g, "").trim()).map((w) => ({ hanoi: "ha noi", saigon: "ho chi minh", danang: "da nang" }[w] || w)).find((w) => w && !/^(viet ?nam|\d+)$/.test(w));
+    await pick("ttcdTinhTp", prov, prov && ((t) => t.replace(/\b(city|province)\b/g, "").trim() === prov));
+    await pick("ttcdPhuongXa", "", null);
+    for (const [id, val] of [["ttcdNcCuaKhau", v.entry_checkpoint], ["ttcdXcCuaKhau", v.exit_checkpoint]]) {
+      const sea = /seaport|\bport\b|hafen$/.test(norm(val)) && !/airport|flughafen/.test(norm(val));
+      let q = plain(val).replace(/\b(international|int|airport|flughafen|seaport|port|landport)\b/g, " ").replace(/\s+/g, " ").trim(); q = VN_GATES[q] || q;
+      await pick(id, q, q && ((t) => t.includes(q) && (sea ? /port/.test(t) && !/airport/.test(t) : /airport/.test(t))));
+    }
+    if (v.trip_budget_usd) text("kpbhDuTinh", v.trip_budget_usd);
+    await pick("kpbhMuaBaoHiem", "", v.has_insurance && is(v.has_insurance)); await pick("kpbhNguoiDamBao", "", v.expenses_by && is(v.expenses_by === "self" ? "personal" : "company"));
+
+    // таблицы, открытые ответом «Да»: в деле это свободный текст, строки вписывает сотрудник
+    document.querySelectorAll('input[id^="basic_"]').forEach((e) => { if (/^basic_[A-Za-z]+_\d+_/.test(e.id) && !has(e)) done(e, false); });
+    panel(payload, v, filled, unknown);
+    return { filled, unknown, captcha: hasCaptcha() };
+  }
+
   window.__vcFill = function (payload) {
+    if (location.hostname === "evisa.gov.vn" && document.getElementById("basic_ttcnHo")) return vnFill(payload);
     if (location.hostname === "visa.kdmid.ru" && kdStep()) return kdStart(payload);
     if (/(^|\.)indianvisaonline\.gov\.in$/.test(location.hostname) && inEl("nationality_id") && inEl("missioncode_id")) return inFill(payload);
     const v = derive(payload.values || {});
