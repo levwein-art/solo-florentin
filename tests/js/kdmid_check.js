@@ -43,7 +43,7 @@ const pages = [
     const add = document.getElementById(P + 'VisitDetailsStep_Route_AddRowButton');
     if (add) add.onclick = () => { const r = document.getElementById('rows'), i = document.createElement('input'); i.id = P + 'VisitDetailsStep_Route_CityName' + (r.children.length + 1) + '_TextBox'; r.append(i); };
   }, [pages[i](), P]);
-  const read = () => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('#m input,#m select')].map((e) => [e.id.replace(/.*Step_/, ''), e.value + (e.dataset.vcFilled === '0' ? ' ?' : '')])));
+  const read = () => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('#m input,#m select')].map((e) => [e.id.replace(/.*Step_/, ''), e.value.trim() + (e.dataset.vcFilled === '0' ? ' ?' : '')])));
   const out = [];
   await setPage(0); await pg.addScriptTag({ content: fs.readFileSync(path.join(ext, 'filler.js'), 'utf8') });
   await pg.evaluate((p) => window.__vcFill(p), { values: box.D.values, fields: box.D.fields, overwrite: true, caseShort: 'T' });
