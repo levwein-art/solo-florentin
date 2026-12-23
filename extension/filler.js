@@ -38,11 +38,29 @@
   };
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
+  const MONTHS_RU = ["янв", "фев", "мар", "апр", "ма", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+  const MONTHS_DE = ["jan", "feb", "mär", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "dez"];
+  function monthIs(text, i) { return [MONTHS, MONTHS_RU, MONTHS_DE].some((l) => text.startsWith(l[i])) && !(i === 4 && text.startsWith("мар")); }
+
   function norm(s) { return String(s || "").toLowerCase().replace(/[\s ]+/g, " ").replace(/[*:()]/g, "").trim(); }
   function countryKey(v) {
     const n = norm(v).replace(/\./g, "");
     for (const [en, list] of Object.entries(COUNTRIES)) if (n === en.toLowerCase() || list.includes(n)) return en;
     return "";
+  }
+  // русское название любой страны по английскому, немецкому или русскому (порталы МИД РФ принимают только русское)
+  let regionIndex = null;
+  function countryRu(v) {
+    if (!regionIndex) {
+      regionIndex = new Map();
+      const names = ["en", "de", "ru"].map((l) => new Intl.DisplayNames([l], { type: "region", fallback: "none" }));
+      const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      for (const a of A) for (const b of A) {
+        const ru = names[2].of(a + b); if (!ru) continue;
+        names.forEach((n) => { const x = n.of(a + b); if (x && !regionIndex.has(norm(x))) regionIndex.set(norm(x), ru); });
+      }
+    }
+    return regionIndex.get(norm(v)) || "";
   }
   function splitName(full) {
     const parts = String(full || "").trim().split(/\s+/);
@@ -250,7 +268,7 @@
   function selectKind(sel) {
     const opts = Array.from(sel.options).map((o) => norm(o.text)).filter(Boolean);
     if (opts.filter((t) => /^(19|20)\d\d$/.test(t)).length > 10) return "year";
-    if (opts.filter((t) => MONTHS.some((m) => t.startsWith(m))).length >= 12) return "month";
+    if (opts.filter((t) => MONTHS.some((m, i) => monthIs(t, i))).length >= 12) return "month";
     const nums = opts.filter((t) => /^\d{1,2}$/.test(t)).map(Number);
     if (nums.length >= 28 && Math.max(...nums) >= 28) return "day";
     if (nums.length >= 12 && Math.max(...nums) === 12) return "month";
@@ -261,6 +279,7 @@
     const opts = Array.from(sel.options).filter((o) => o.value !== "" && !o.disabled);
     const cands = [w];
     const ck = countryKey(wanted); if (ck) cands.unshift(ck.toLowerCase(), ...COUNTRIES[ck]);
+    const ru = countryRu(wanted); if (ru) cands.push(norm(ru));
     for (const c of cands) {
       const o = opts.find((o) => norm(o.text) === c || norm(o.value) === c);
       if (o) { setNative(sel, o.value); return true; }
@@ -273,6 +292,7 @@
 
   // ---------- заполнение ----------
   window.__vcFill = function (payload) {
+    if (location.hostname === "visa.kdmid.ru" && kdStep()) return kdStart(payload);
     const v = derive(payload.values || {});
     const over = !!payload.overwrite;
     const seqUsed = {};
@@ -312,7 +332,7 @@
       // вопрос Да/Нет в выпадающем списке
       if (!rule && el.tagName === "SELECT") {
         const q = QUESTIONS.find(([re]) => re.test(own + " " + grp));
-        if (q && v[q[1]]) { const ok = pickOption(el, v[q[1]] === "yes" ? "yes" : "no"); mark(el, ok); ok ? filled++ : unknown++; continue; }
+        if (q && v[q[1]]) { const ok = (v[q[1]] === "yes" ? ["yes", "ja", "да"] : ["no", "nein", "нет"]).some((w) => pickOption(el, w)); mark(el, ok); ok ? filled++ : unknown++; continue; }
       }
       if (!rule) { if (el.required || el.getAttribute("aria-required") === "true") { mark(el, false); unknown++; } continue; }
       let key = rule.key;
@@ -325,9 +345,13 @@
           const kind = selectKind(el), [y, m, d] = value.split("-");
           const want = kind === "year" ? y : kind === "month" ? null : kind === "day" ? String(+d) : value;
           if (kind === "month") {
-            const o = Array.from(el.options).find((o) => norm(o.text).startsWith(MONTHS[+m - 1]) || +o.value === +m || norm(o.text) === String(+m) || norm(o.text) === m);
+            const o = Array.from(el.options).find((o) => monthIs(norm(o.text), +m - 1)) || Array.from(el.options).find((o) => +o.value === +m || norm(o.text) === String(+m) || norm(o.text) === m);
             if (o) { setNative(el, o.value); ok = true; }
           } else ok = pickOption(el, want) || pickOption(el, d);
+        } else if (el.maxLength === 2 || el.maxLength === 4) {
+          // дата разбита на отдельные поля: день / месяц / год
+          const [y, m, d] = value.split("-"), id = norm(el.id + " " + el.name + " " + (el.placeholder || ""));
+          setNative(el, el.maxLength === 4 ? y : /month|monat|mm/.test(id) ? m : d); ok = true;
         } else { setNative(el, fmtDate(value, el)); ok = true; }
       } else if (el.tagName === "SELECT") {
         ok = pickOption(el, value) || pickOption(el, (payload.fields || []).find((f) => f.key === key)?.display || "");
@@ -340,6 +364,152 @@
     panel(payload, v, filled, unknown);
     return { filled, unknown, captcha: hasCaptcha() };
   };
+
+  // ---------- visa.kdmid.ru: анкета на обычную визу РФ, 6 страниц ----------
+  // Поля проверены на живой анкете 23.12.2026, привязка по id. Правила портала: города маршрута только кириллицей,
+  // адреса без умлаутов, дата в трёх полях, цель поездки подгружается по частям.
+  // Когда сотрудник сам нажал «Далее», следующая страница заполняется автоматически.
+  const KD_CITIES = { moscow: "МОСКВА", moskau: "МОСКВА", "saint petersburg": "САНКТ-ПЕТЕРБУРГ", "st petersburg": "САНКТ-ПЕТЕРБУРГ",
+    "st. petersburg": "САНКТ-ПЕТЕРБУРГ", "sankt petersburg": "САНКТ-ПЕТЕРБУРГ", "sankt-petersburg": "САНКТ-ПЕТЕРБУРГ", petersburg: "САНКТ-ПЕТЕРБУРГ",
+    kazan: "КАЗАНЬ", kasan: "КАЗАНЬ", sochi: "СОЧИ", sotschi: "СОЧИ", kaliningrad: "КАЛИНИНГРАД", yekaterinburg: "ЕКАТЕРИНБУРГ",
+    ekaterinburg: "ЕКАТЕРИНБУРГ", jekaterinburg: "ЕКАТЕРИНБУРГ", novosibirsk: "НОВОСИБИРСК", nowosibirsk: "НОВОСИБИРСК", omsk: "ОМСК",
+    samara: "САМАРА", saratov: "САРАТОВ", saratow: "САРАТОВ", volgograd: "ВОЛГОГРАД", wolgograd: "ВОЛГОГРАД", krasnodar: "КРАСНОДАР",
+    "rostov-on-don": "РОСТОВ-НА-ДОНУ", rostov: "РОСТОВ-НА-ДОНУ", "nizhny novgorod": "НИЖНИЙ НОВГОРОД", "nischni nowgorod": "НИЖНИЙ НОВГОРОД",
+    vladivostok: "ВЛАДИВОСТОК", wladiwostok: "ВЛАДИВОСТОК", irkutsk: "ИРКУТСК", chelyabinsk: "ЧЕЛЯБИНСК", tscheljabinsk: "ЧЕЛЯБИНСК",
+    perm: "ПЕРМЬ", ufa: "УФА", orenburg: "ОРЕНБУРГ", barnaul: "БАРНАУЛ", krasnoyarsk: "КРАСНОЯРСК", krasnojarsk: "КРАСНОЯРСК", tomsk: "ТОМСК",
+    tyumen: "ТЮМЕНЬ", tjumen: "ТЮМЕНЬ", murmansk: "МУРМАНСК", tula: "ТУЛА", vladimir: "ВЛАДИМИР", wladimir: "ВЛАДИМИР", suzdal: "СУЗДАЛЬ", susdal: "СУЗДАЛЬ",
+    yaroslavl: "ЯРОСЛАВЛЬ", jaroslawl: "ЯРОСЛАВЛЬ", voronezh: "ВОРОНЕЖ", woronesch: "ВОРОНЕЖ" };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function translit(s) {
+    return String(s || "").replace(/ß/g, "ss").replace(/ẞ/g, "SS").replace(/Ä/g, "AE").replace(/Ö/g, "OE").replace(/Ü/g, "UE")
+      .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/[ØøŁłĐđ]/g, (c) => ({ "Ø": "O", "ø": "o", "Ł": "L", "ł": "l", "Đ": "D", "đ": "d" }[c]))
+      .replace(/[A-Za-zÀ-ɏ]/g, (c) => c.normalize("NFD").replace(/[̀-ͯ]/g, "")).replace(/\s*\n\s*/g, ", ").trim();
+  }
+  function kdEl(suffix) { return Array.from(document.querySelectorAll("input,select,textarea,button")).find((e) => e.id.endsWith("_" + suffix)) || null; }
+  function kdStep() { const e = document.querySelector('[id*="_StepViewM"]'); const m = e && e.id.match(/_StepViewM([A-Za-z]+?)Step_/); return m ? m[1] : ""; }
+
+  async function kdFill(payload) {
+    const v = derive(payload.values || {}), over = !!payload.overwrite, step = kdStep();
+    let filled = 0, unknown = 0;
+    const done = (el, ok) => { mark(el, ok); ok ? filled++ : unknown++; };
+    // текстовое поле; check=true — значение вписано, но его должен проверить сотрудник
+    const text = (suffix, value, check) => {
+      const el = kdEl(suffix); if (!el || !visible(el)) return;
+      if (el.value && !over) return;
+      const s = translit(value), max = el.maxLength > 0 ? el.maxLength : 10000;
+      if (!s) { done(el, false); return; }
+      setNative(el, s.slice(0, max)); done(el, !check && s.length <= max);
+    };
+    const optional = (suffix, value) => { if (value) text(suffix, value); };
+    const sel = (suffix, test, preset) => {
+      const el = kdEl(suffix); if (!el || !visible(el)) return false;
+      if (el.value && !over && !preset) return true;
+      const o = test && Array.from(el.options).find((o) => o.value !== "" && test(o));
+      if (!o) { if (!el.value) done(el, false); return false; }
+      if (el.value !== o.value) setNative(el, o.value);
+      done(el, true); return true;
+    };
+    const byVal = (x) => (o) => o.value === x;
+    const cond = (suffix, val, preset) => sel(suffix + "_Condition_List", val === "yes" ? byVal("1") : val === "no" ? byVal("0") : null, preset);
+    const date = (prefix, iso) => {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/), parts = ["Day", "Month", "Year"].map((x) => kdEl(prefix + "_" + x));
+      if (parts.some((e) => !e || !visible(e)) || (!over && parts.every((e) => e.value))) return;
+      if (!m) { parts.forEach((e) => mark(e, false)); unknown++; return; }
+      setNative(parts[0], String(+m[3])); setNative(parts[1], String(+m[2])); setNative(parts[2], m[1]);
+      parts.forEach((e) => mark(e, true)); filled++;
+    };
+    const waitOptions = async (suffix) => { for (let i = 0; i < 40; i++) { const e = kdEl(suffix); if (e && !e.disabled && e.options.length > 1) return true; await sleep(200); } return false; };
+    const rows = async (suffix, addSuffix, list) => {
+      for (let i = 0; i < list.length; i++) {
+        const id = suffix.replace("#", i + 1);
+        if (!kdEl(id)) { const add = kdEl(addSuffix); if (!add) return; add.click(); for (let k = 0; k < 20 && !kdEl(id); k++) await sleep(150); }
+        text(id, list[i].v, list[i].check);
+      }
+    };
+    const list = (s) => String(s || "").split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
+
+    if (step === "VisaDetails") {
+      const country = kdEl("Nationality_List");
+      if (country && (over || !country.value)) done(country, pickOption(country, v.citizenship));
+      if (cond("NationalityLoss", v.ru_citizenship_ever) && v.ru_citizenship_ever === "yes") {
+        await sleep(200); text("NationalityLoss_LossReason_TextBox", v.ru_citizenship_details, true); date("NationalityLoss_LossDate", "");
+      }
+      const goal = { tourist: ["105", "127", "6"], private: ["103", "118", "4"], business: ["104", "119", "5"] }[v.purpose];
+      if (!goal) sel("VisaType_GoalSect", null);
+      else if (over || !(kdEl("VisaType_VisaKind") || {}).value) {
+        sel("VisaType_GoalSect", byVal(goal[0]), true); await sleep(300);
+        if (await waitOptions("VisaType_Goal")) {
+          const g = kdEl("VisaType_Goal"); if (g.value !== goal[1]) setNative(g, goal[1]); mark(g, g.value === goal[1]);
+          await sleep(300);
+          if (await waitOptions("VisaType_VisaKind")) sel("VisaType_VisaKind", byVal(goal[2]), true);
+        } else unknown++;
+      }
+      sel("VisaMulti_List", { single: byVal("1"), double: byVal("2"), multiple: byVal("M") }[v.entries]);
+      date("EntryDate", v.arrival_date); date("DepartureDate", v.departure_date);
+    } else if (step === "PersonalDetails") {
+      text("SurnameLat_TextBox", v.last_name_latin); text("NamesLat_TextBox", v.first_name_latin);
+      if (cond("Surnames", v.other_names) && v.other_names === "yes") {
+        await sleep(200);
+        const names = list(v.other_names_list); await rows("ExName#_TextBox", "ExNamesTable_AddRowButton", (names.length ? names : [""]).slice(0, 8).map((x) => ({ v: x })));
+      }
+      sel("Sex_List", { m: byVal("M"), f: byVal("F") }[v.sex]);
+      date("BirthDate", v.birth_date); text("BirthPlace_TextBox", v.birth_place);
+      const bc = countryKey(v.birth_country), ussr = /ussr|udssr|ссср|soviet|sowjet/.test(norm(v.birth_country));
+      const inRu = bc === "RUSSIA" ? "yes" : v.birth_country && !ussr ? "no" : "";
+      if (cond("Emigration", inRu) && inRu === "yes") { await sleep(200); date("EmigrationDate", ""); sel("EmigrationCountry_List", null); }
+    } else if (step === "PassportDetails") {
+      text("PassNum_TextBox", String(v.passport_number || "").replace(/\s/g, "")); date("PassDateIssue", v.passport_issue_date); date("PassDateExpire", v.passport_expiry_date);
+    } else if (step === "VisitDetails") {
+      const kind = { tourist: /туристическ/, private: /физическ/, business: /организац/ }[v.purpose];
+      sel("WhoInvited_Code_List", kind ? (o) => kind.test(norm(o.text)) : null, true); await sleep(400);
+      const partner = v.voucher_partner && translit((v.voucher_partner.match(/\(([A-Za-z][^)]*)\)/) || [])[1] || v.voucher_partner);
+      text("WhoInvited_Name_TextBox", partner || v.inviter_name); text("WhoInvited_Address_TextBox", v.inviter_address, !!partner);
+      date("WhoInvited_BirthDate", ""); text("WhoInvited_Inn_TextBox", "");
+      text("WhoInvited_ReferenceNumber_TextBox", v.voucher_reference); text("WhoInvited_ConfirmNumber_TextBox", v.voucher_number || v.invitation_number, !v.voucher_number);
+      if (/^\d[A-Za-z]\d{1,7}$/.test(v.invitation_number || "")) optional("WhoInvited_InvNumber_TextBox", v.invitation_number);
+      const cities = list(v.places_to_visit).map((c) => { const ru = /[а-яё]/i.test(c) ? c.toUpperCase() : KD_CITIES[norm(c)]; return { v: ru || c, check: !ru }; });
+      await rows("Route_CityName#_TextBox", "Route_AddRowButton", cities.length ? cities : [{ v: "" }]);
+      if (cond("Insurance", v.insurance_policy ? "yes" : "") && v.insurance_policy) { await sleep(200); text("Insurance_Textbox_TextBox", v.insurance_policy); }
+      if (cond("Trips", v.visited_before) && v.visited_before === "yes") {
+        await sleep(200); text("Trips_TripsAmount_TextBox", ""); date("Trips_TripsDateLastFrom", ""); date("Trips_TripsDateLastTo", "");
+      }
+    } else if (step === "Finish") {
+      cond("HomeAddress", v.home_address ? "yes" : "", true); await sleep(200);
+      text("HomeAddress_Place_TextBox", v.home_address); optional("HomeAddress_Phone_TextBox", v.phone); optional("HomeAddress_Email_TextBox", v.email);
+      const works = v.has_employer === "yes" || v.previous_occupation ? "yes" : ""; // «работали ранее?»: без данных «нет» не ставим
+      cond("Occupation", works, true); await sleep(200);
+      if (!works) done(kdEl("Occupation_Condition_List"), false);
+      if (works === "yes") {
+        const before = v.has_employer !== "yes";
+        text("Occupation_OrgName_TextBox", before ? v.previous_occupation : v.employer_name, before); text("Occupation_Position_TextBox", before ? "" : v.job_title);
+        text("Occupation_Address_TextBox", before ? "" : v.employer_address); text("Occupation_Phone_TextBox", before ? "" : v.employer_phone);
+      }
+      // дети и родственники записаны в деле свободным текстом: строки таблицы вписывает сотрудник из панели
+      cond("Children", v.has_children); cond("Relatives", v.ru_relatives); await sleep(200);
+      [["Children", "ChildrenTable"], ["Relatives", "RelativesTable"]].forEach(([, t]) => document.querySelectorAll('[id*="_' + t + '_"]').forEach((e) => {
+        if (/^(INPUT|SELECT)$/.test(e.tagName) && e.type !== "button" && visible(e) && !e.value) { mark(e, false); unknown++; }
+      }));
+    } else if (step === "Destination") {
+      // куда подаётся анкета, решает сотрудник: после «Далее» портал готовит анкету к отправке
+      const d = kdEl("Destination1_List"); if (d && visible(d) && !d.value) done(d, false);
+    }
+    panel(payload, v, filled, unknown);
+    return { filled, unknown, captcha: hasCaptcha() };
+  }
+
+  let kdPayload = null, kdLast = "", kdTimer = null, kdBusy = false;
+  async function kdRun() {
+    kdBusy = true;
+    try { kdLast = kdStep(); return await kdFill(kdPayload); } finally { kdBusy = false; }
+  }
+  function kdStart(payload) {
+    kdPayload = payload;
+    if (!kdTimer) kdTimer = setInterval(() => {
+      const s = kdStep();
+      if (!kdBusy && s && s !== kdLast) { kdPayload = Object.assign({}, kdPayload, { overwrite: false }); kdRun(); }
+    }, 700);
+    return kdRun();
+  }
 
   // ---------- капча на странице: её проходит только человек ----------
   function hasCaptcha() {

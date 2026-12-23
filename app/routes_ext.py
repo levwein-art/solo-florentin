@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session, selectinload
 from . import catalog, config, files, security, submission, tasks
 from .catalog import active, loc
 from .db import get_db
-from .models import DELIVERABLE_KIND, Case, ExtToken, User
+from .models import DELIVERABLE_KIND, Case, ExtToken, User, VoucherPartner
 from .web import audit, client_ip, csrf_guard, flash, render, require_staff
 
 router = APIRouter()
@@ -150,6 +150,9 @@ def ext_case(case_id: str, staff: User = Depends(ext_staff), db: Session = Depen
     voucher = individual(db, case)
     if voucher:
         answers["voucher_number"] = voucher.number
+        partner = db.get(VoucherPartner, voucher.partner_id) if voucher.partner_id else None
+        if partner:
+            answers["voucher_partner"], answers["voucher_reference"] = partner.name, partner.reference
         docs.append({"id": "voucher-" + voucher.id, "kind": "tourist_voucher",
                      "label": "Туристический ваучер", "name": voucher.number + ".pdf",
                      "content_type": "application/pdf", "review": "accepted"})

@@ -69,3 +69,28 @@ def test_filler_matches_portal_labels():
     assert out["vals"] == {"a": "MUSTER", "b": "03.02.1980", "c": "By Birth", "d": "POST GRADUATE",
                            "e": "1995, emigration", "f": "EXPO-TOUR", "g": "017627", "h": "ERGO 123",
                            "i": "Moscow, Kazan", "j": "Double", "k": "ACME GmbH", "q": "no"}
+
+
+def test_kdmid_all_pages():
+    """visa.kdmid.ru (обычная виза РФ): тестовое дело заполняет все страницы, спорное остаётся жёлтым, учреждение не выбирается."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node не установлен")
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run([node, str(root / "tests/js/kdmid_check.js"), str(root / "extension")],
+                       capture_output=True, text=True, timeout=120)
+    if "Cannot find module 'playwright'" in r.stderr:
+        pytest.skip("playwright для node не установлен")
+    visa, person, passport, visit, finish, dest = json.loads(r.stdout)
+    assert visa["Nationality_List"] == "D" and visa["VisaType_VisaKind"] == "6"
+    assert [visa[f"EntryDate_{x}"] for x in ("Day", "Month", "Year")] == ["10", "3", "2027"]
+    assert person["Surnames_ExNamesTable_ExName1_TextBox"] == "GABLER" and person["Sex_List"] == "F"
+    assert passport["PassNum_TextBox"] == "C01X00T47" and passport["PassDateExpire_Year"] == "2034"
+    assert visit["Route_CityName2_TextBox"] == "САНКТ-ПЕТЕРБУРГ" and visit["WhoInvited_ReferenceNumber_TextBox"] == " ?"
+    assert finish["HomeAddress_Place_TextBox"] == "Musterstrasse 1, 50667 Koeln, Germany"
+    assert dest["Destinations_Destination1_List"] == " ?"
