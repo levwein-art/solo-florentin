@@ -95,3 +95,30 @@ def test_kdmid_all_pages():
     assert visit["WhoInvited_ConfirmNumber_TextBox"] == "000"
     assert finish["HomeAddress_Place_TextBox"] == "Musterstrasse 1, 50667 Koeln, Germany"
     assert dest["Destinations_Destination1_List"] == " ?"
+
+
+def test_india_first_page():
+    """indianvisaonline: окно на входе и первая страница; капча, согласие, вопросы о здоровье и спорный порт остаются человеку."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node не установлен")
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run([node, str(root / "tests/js/india_check.js"), str(root / "extension")],
+                       capture_output=True, text=True, timeout=120)
+    if "Cannot find module 'playwright'" in r.stderr:
+        pytest.skip("playwright для node не установлен")
+    out = json.loads(r.stdout)
+    assert out["gate"]["vals"]["gate_nationality"] == "GERMANY" and out["gate"]["vals"]["gate_name"] == "ERIKA MUSTERMANN"
+    v = out["page"]["vals"]
+    assert (v["nationality_id"], v["ppt_type_id"], v["missioncode_id"], v["visaPurposeDropdown"]) == ("DEU", "1", "I004", "21")
+    assert v["dob_id"] == "12/08/1985" and v["jouryney_id"] == "10/03/2027" and v["email_re_id"] == v["email_id"]
+    assert v["captcha"] == "" and out["page"]["r"]["captcha"] and out["page"]["r"]["unknown"] == 0
+    assert all(out[k]["checks"] == 0 for k in out)
+    assert out["goa"]["vals"]["missioncode_id"] == "" and out["goa"]["vals"]["visaPurposeDropdown"] == ""
+    assert out["goa"]["r"]["unknown"] == 2
+    assert out["blr"]["vals"]["missioncode_id"] == "B" and out["sea"]["vals"]["missioncode_id"] == "M2"

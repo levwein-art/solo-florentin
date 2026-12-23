@@ -456,3 +456,24 @@ const DEMO_CASE = {
  "documents": [],
  "admin_url": "/admin"
 };
+
+// Проба по порталам: общие вымышленные данные плюс то, что спрашивает конкретная страна.
+const DEMO_EXTRA = {
+  "indianvisaonline.gov.in": {
+    service_key: "in-e-tourist-1y", service: "Тестовое дело: туристическая e-виза в Индию на 1 год", country: "IN",
+    portal: { name: "Indian Visa Online", url: "https://indianvisaonline.gov.in/evisa/" },
+    values: { port_arrival: "Delhi", port_exit: "Delhi", religion: "none", visible_marks: "none", education: "graduate", nationality_by: "birth",
+      lived_two_years: "yes", pakistan_heritage: "no", military_service: "no", places_to_visit: "Delhi, Agra", visited_before: "no",
+      refused_before: "no", countries_visited: "Italy, Spain", saarc_visited: "no", ref_india: "Hotel Test, Test Road 1, New Delhi, +91 11 00000000",
+      ref_home: "Max Beispiel, Beispielweg 3, 50667 Koeln, +49 221 0000001", q_arrested: "no", q_deported: "no", q_trafficking: "no",
+      q_terror: "no", q_views: "no", q_asylum: "no" },
+  },
+};
+function demoFor(url) {
+  let host = ""; try { host = new URL(url).hostname; } catch (e) { /* вкладка без адреса */ }
+  const key = Object.keys(DEMO_EXTRA).find((h) => host === h || host.endsWith("." + h));
+  if (!key) return DEMO_CASE;
+  const x = DEMO_EXTRA[key], common = DEMO_CASE.fields.filter((f) => !(f.key in x.values));
+  const extra = Object.entries(x.values).map(([k, value]) => ({ key: k, type: "text", label: k, label_en: k, value, display: value }));
+  return Object.assign({}, DEMO_CASE, x, { values: Object.assign({}, DEMO_CASE.values, x.values), fields: common.concat(extra) });
+}

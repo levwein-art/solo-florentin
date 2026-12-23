@@ -84,7 +84,11 @@ function showCase() {
   });
 }
 $("back").onclick = () => { show("case", false); $("cases").hidden = false; };
-$("demo").onclick = () => { err(""); current = DEMO_CASE; show("settings", false); show("main", true); showCase(); };
+$("demo").onclick = async () => {
+  err("");
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  current = demoFor(tab && tab.url); show("settings", false); show("main", true); showCase();
+};
 
 async function tabId() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -102,7 +106,7 @@ $("fill").onclick = async () => {
     const [res] = await chrome.scripting.executeScript({
       target: { tabId: id },
       func: (payload) => window.__vcFill(payload),
-      args: [{ values: current.values, fields: current.fields, overwrite: $("overwrite").checked, caseShort: current.short }],
+      args: [{ serviceKey: current.service_key, values: current.values, fields: current.fields, overwrite: $("overwrite").checked, caseShort: current.short }],
     });
     const r = res.result || {};
     $("result").textContent = "Заполнено полей: " + (r.filled || 0) + ". Не распознано на странице: " + (r.unknown || 0) +

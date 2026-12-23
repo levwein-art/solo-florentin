@@ -261,7 +261,7 @@
 
   function fmtDate(iso, el) {
     const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return iso;
-    const ph = norm(el.placeholder || el.getAttribute("data-format") || "");
+    const ph = norm(el.placeholder || (el.getAttribute && el.getAttribute("data-format")) || "");
     if (el.type === "date") return iso;
     if (/mm\/dd/.test(ph)) return m[2] + "/" + m[3] + "/" + m[1];
     if (/dd\.mm/.test(ph)) return m[3] + "." + m[2] + "." + m[1];
@@ -295,8 +295,64 @@
   function yesNo(v) { return v === "yes" ? /^(yes|ja|да|y|true)$/ : v === "no" ? /^(no|nein|нет|n|false)$/ : null; }
 
   // ---------- заполнение ----------
+  // ---------- indianvisaonline.gov.in, e-виза: окно на входе и первая страница (сверено 23.12.2026) ----------
+  // Следующие страницы портала пока заполняет общее распознавание по подписям.
+  const IN_PORTS = { bangalore: "bengaluru", bombay: "mumbai", calcutta: "kolkata", madras: "chennai", kochi: "cochin", kozhikode: "calicut",
+    thiruvananthapuram: "trivandrum", vizag: "visakhapatnam", visakhapatnam: "vishakhapatnam", mangaluru: "mangalore", "new delhi": "delhi" };
+  const IN_PURPOSE = { "in-e-tourist-30": "251", "in-e-tourist-1y": "21" }; // деловых целей больше десяти: выбирает сотрудник
+  const inEl = (id) => document.getElementById(id);
+  function inPort(sel, wanted) {
+    let w = norm(wanted).replace(/\b(international|intl|airport|flughafen|seaport|landport|port of)\b/g, " ").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    if (!w) return null;
+    Object.entries(IN_PORTS).forEach(([from, to]) => { if (w === from) w = to; });
+    const type = /seaport|(^|[^g])hafen/.test(norm(wanted)) ? "seaport" : /landport/.test(norm(wanted)) ? "landport" : "airport";
+    const hits = Array.from(sel.options).filter((o) => o.value && norm(o.text).startsWith(w + " " + type));
+    return hits.length === 1 ? hits[0].value : null; // Goa: два аэропорта, решает человек
+  }
+  async function inFill(payload) {
+    const v = derive(payload.values || {}), over = !!payload.overwrite;
+    let filled = 0, unknown = 0;
+    const done = (el, ok) => { mark(el, ok); ok ? filled++ : unknown++; };
+    const put = (id, value) => {
+      const el = inEl(id); if (!el || !el.offsetWidth || (el.value.trim() && !over)) return;
+      if (value) setNative(el, value);
+      done(el, !!value && !!el.value.trim());
+    };
+    const pick = (id, fn) => { const el = inEl(id); if (!el || !el.offsetWidth || (el.value && !over)) return; done(el, !!fn(el)); };
+    const gate = inEl("gate_passport");
+    if (gate && gate.offsetWidth) {
+      // вопросы о здоровье и поездках в этом окне отвечает человек
+      pick("gate_nationality", (el) => pickOption(el, v.citizenship));
+      put("gate_name", [v.first_name_latin, v.last_name_latin].filter(Boolean).join(" "));
+      put("gate_passport", String(v.passport_number || "").replace(/\s/g, ""));
+    } else {
+      pick("nationality_id", (el) => pickOption(el, v.citizenship));
+      pick("ppt_type_id", (el) => { setNative(el, "1"); return el.value === "1"; });
+      pick("missioncode_id", (el) => { const p = inPort(el, v.port_arrival); if (p) setNative(el, p); return p; });
+      put("dob_id", v.birth_date && fmtDate(v.birth_date, { type: "text" }));
+      put("email_id", v.email); put("email_re_id", v.email);
+      // список целей появляется после выбора гражданства; сам select скрыт, видно оформление Chosen
+      const purpose = inEl("visaPurposeDropdown"), want = IN_PURPOSE[payload.serviceKey];
+      if (purpose) {
+        for (let i = 0; i < 20 && purpose.options.length < 2; i++) await sleep(200);
+        const box = purpose.nextElementSibling && /chosen/.test(purpose.nextElementSibling.className) ? purpose.nextElementSibling : purpose;
+        if (!purpose.value || over) {
+          if (want && Array.from(purpose.options).some((o) => o.value === want)) {
+            setNative(purpose, want); purpose.dispatchEvent(new Event("chosen:updated", { bubbles: true }));
+          }
+          const ok = !!want && purpose.value === want;
+          box.style.outline = ok ? "2px solid #22a06b" : "2px solid #f5b300"; ok ? filled++ : unknown++;
+        }
+      }
+      put("jouryney_id", v.arrival_date && fmtDate(v.arrival_date, { type: "text" })); // поле только для чтения, дату ставит календарь
+    }
+    panel(payload, v, filled, unknown);
+    return { filled, unknown, captcha: !!inEl("captcha") && !!inEl("captcha").offsetWidth };
+  }
+
   window.__vcFill = function (payload) {
     if (location.hostname === "visa.kdmid.ru" && kdStep()) return kdStart(payload);
+    if (/(^|\.)indianvisaonline\.gov\.in$/.test(location.hostname) && inEl("nationality_id") && inEl("missioncode_id")) return inFill(payload);
     const v = derive(payload.values || {});
     const over = !!payload.overwrite;
     const seqUsed = {};
