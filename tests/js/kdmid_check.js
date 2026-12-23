@@ -1,3 +1,4 @@
+// Пустые текстовые поля портал отдаёт с пробелом внутри, это тоже в макете.
 // Макет анкеты visa.kdmid.ru: id и списки сняты с живой анкеты 23.12.2026. Страницы меняются без перезагрузки, как на портале.
 const { chromium } = require('playwright');
 const fs = require('fs'), vm = require('vm'), path = require('path');
@@ -5,7 +6,7 @@ const ext = process.argv[2];
 const box = {}; vm.runInNewContext(fs.readFileSync(path.join(ext, 'demo.js'), 'utf8') + ';this.D=DEMO_CASE', box);
 const months = ['', 'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
 const P = 'ctl00_phBody_StepViewM';
-const inp = (s, id, max, hid) => `<input id="${P}${s}Step_${id}" maxlength=${max} ${hid ? 'style="display:none"' : ''}>`;
+const inp = (s, id, max, hid) => `<input id="${P}${s}Step_${id}" value=" " maxlength=${max} ${hid ? 'style="display:none"' : ''}>`;
 const sel = (s, id, o) => `<select id="${P}${s}Step_${id}"><option value=""></option>${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
 const date = (s, id) => inp(s, id + '_Day', 2) + sel(s, id + '_Month', months.slice(1).map((m, i) => [i + 1, m])) + inp(s, id + '_Year', 4);
 const yn = [['1', 'да'], ['0', 'нет']];

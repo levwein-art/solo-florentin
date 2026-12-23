@@ -319,7 +319,7 @@
     const controls = Array.from(document.querySelectorAll("input, select, textarea")).filter((el) =>
       visible(el) && !/^(hidden|submit|button|reset|image|file|radio|checkbox|password)$/.test(el.type) && !el.dataset.vcSkip);
     for (const el of controls) {
-      if (!over && el.value && el.tagName !== "SELECT") continue;
+      if (!over && el.value.trim() && el.tagName !== "SELECT") continue;
       if (!over && el.tagName === "SELECT" && el.selectedIndex > 0) continue;
       if (/captcha/i.test((el.name || "") + (el.id || ""))) continue;
       const own = labelOf(el), grp = groupText(el), ctx = sectionOf(el);
@@ -395,7 +395,7 @@
     // текстовое поле; check=true — значение вписано, но его должен проверить сотрудник
     const text = (suffix, value, check) => {
       const el = kdEl(suffix); if (!el || !visible(el)) return;
-      if (el.value && !over) return;
+      if (el.value.trim() && !over) return; // портал сам ставит в пустые поля пробел
       const s = translit(value), max = el.maxLength > 0 ? el.maxLength : 10000;
       if (!s) { done(el, false); return; }
       setNative(el, s.slice(0, max)); done(el, !check && s.length <= max);
@@ -413,7 +413,7 @@
     const cond = (suffix, val, preset) => sel(suffix + "_Condition_List", val === "yes" ? byVal("1") : val === "no" ? byVal("0") : null, preset);
     const date = (prefix, iso) => {
       const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/), parts = ["Day", "Month", "Year"].map((x) => kdEl(prefix + "_" + x));
-      if (parts.some((e) => !e || !visible(e)) || (!over && parts.every((e) => e.value))) return;
+      if (parts.some((e) => !e || !visible(e)) || (!over && parts.every((e) => e.value.trim()))) return;
       if (!m) { parts.forEach((e) => mark(e, false)); unknown++; return; }
       setNative(parts[0], String(+m[3])); setNative(parts[1], String(+m[2])); setNative(parts[2], m[1]);
       parts.forEach((e) => mark(e, true)); filled++;
@@ -487,7 +487,7 @@
       // дети и родственники записаны в деле свободным текстом: строки таблицы вписывает сотрудник из панели
       cond("Children", v.has_children); cond("Relatives", v.ru_relatives); await sleep(200);
       [["Children", "ChildrenTable"], ["Relatives", "RelativesTable"]].forEach(([, t]) => document.querySelectorAll('[id*="_' + t + '_"]').forEach((e) => {
-        if (/^(INPUT|SELECT)$/.test(e.tagName) && e.type !== "button" && visible(e) && !e.value) { mark(e, false); unknown++; }
+        if (/^(INPUT|SELECT)$/.test(e.tagName) && e.type !== "button" && visible(e) && !e.value.trim()) { mark(e, false); unknown++; }
       }));
     } else if (step === "Destination") {
       // куда подаётся анкета, решает сотрудник: после «Далее» портал готовит анкету к отправке
@@ -504,7 +504,11 @@
   }
   function kdStart(payload) {
     kdPayload = payload;
-    if (!kdTimer) kdTimer = setInterval(() => {
+    // после обновления расширения на странице может остаться таймер прежней версии: работает только последний запущенный
+    const own = document.documentElement.dataset.vcOwner = String(Date.now());
+    clearInterval(kdTimer);
+    kdTimer = setInterval(() => {
+      if (document.documentElement.dataset.vcOwner !== own) { clearInterval(kdTimer); return; }
       const s = kdStep();
       if (!kdBusy && s && s !== kdLast) { kdPayload = Object.assign({}, kdPayload, { overwrite: false }); kdRun(); }
     }, 700);
