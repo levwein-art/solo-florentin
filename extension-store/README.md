@@ -28,10 +28,10 @@
   - `activeTab`: the extension acts only on the tab where the staff member clicks the extension button, to fill that page's form.
   - `scripting`: inject the form-filling script into that tab after the click.
   - `storage`: keep the Solo Florentin server address and the staff member's access key locally.
-  - Host permission `https://visumcenter.andrii-it.de/*` (and the future visumcenter.de): load the selected case from the Solo Florentin server API.
+  - Host permission `https://soloflorentin.de/*` (and the older visumcenter addresses): load the selected case from the Solo Florentin server API.
 - Remote code: **No**, I am not using remote code.
 - Data usage: отметить *Personally identifiable information*, *Authentication information* (ключ). Поставить все три галочки: не продаём, не используем для посторонних целей, не используем для кредитных решений.
-- Privacy policy URL: https://visumcenter.andrii-it.de/extension/privacy (после переезда — https://visumcenter.de/extension/privacy).
+- Privacy policy URL: https://soloflorentin.de/extension/privacy.
 
 **Distribution**
 - Visibility: **Unlisted** (нет в поиске, ставится по ссылке).

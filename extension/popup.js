@@ -15,10 +15,24 @@ async function api(path, raw) {
 }
 
 async function loadSettings() {
-  cfg = Object.assign({ site: "https://visumcenter.andrii-it.de", token: "" }, await chrome.storage.local.get(["site", "token"]));
+  cfg = Object.assign({ site: "https://soloflorentin.de", token: "" }, await chrome.storage.local.get(["site", "token"]));
   $("site").value = cfg.site; $("token").value = cfg.token;
-  if (!cfg.token) { show("settings", true); return; }
+  if (!cfg.token) { show("settings", true); await tokenFromPage(); return; }
   show("main", true); search("");
+}
+
+// Сотрудник только что создал ключ на странице «Расширение» нашего сайта: подставляем его в поле, сохраняет сотрудник.
+async function tokenFromPage() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const url = new URL(tab.url);
+    if (url.origin !== new URL(cfg.site).origin || !url.pathname.startsWith("/admin/extension")) return;
+    const [res] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => document.querySelector('.ext-token-new [data-copy^="vcx_"]')?.dataset.copy || "",
+    });
+    if (res.result) { $("token").value = res.result; $("who").textContent = "Ключ взят со страницы. Нажмите «Сохранить и проверить»."; }
+  } catch (e) { /* нет доступа к вкладке: ключ вставят вручную */ }
 }
 
 $("gear").onclick = () => show("settings", $("settings").hidden);
