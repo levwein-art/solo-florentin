@@ -23,7 +23,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config, tasks
+from . import config, journey, tasks
 from .brand import BRAND
 from .models import PhoneCall
 
@@ -197,6 +197,7 @@ def record(db: Session, ev: CallEvent) -> tuple[PhoneCall, list[str]]:
         if call.direction == "in" and call.answered_at is None and not call.missed:
             call.missed = True
             actions.append("missed")
+    journey.link_call(db, call)
     db.flush()
     return call, actions
 

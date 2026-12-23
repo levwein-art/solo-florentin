@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Запись · {{ brand }}{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
+{% block content %}
+<p><a href="/admin/training">← Обучение</a></p>
+<h1>{{ rec.title }}</h1>
+{% if result %}<div class="flash flash-{{ 'ok' if result.ok else 'err' }}" role="status">{{ result.text }}</div>{% endif %}
+<section class="card">
+  <dl class="kv">
+    <dt>Услуга</dt><dd>{{ services.get(rec.service_key, '—') if rec.service_key else '—' }}</dd>
+    <dt>Дело</dt><dd>{% if case %}<a href="/admin/cases/{{ case.id }}">открыть дело</a> · <a href="/admin/clients/{{ case.user_id }}">путь клиента</a>{% else %}—{% endif %}</dd>
+    <dt>Записано</dt><dd>{{ fmt_dt(rec.recorded_at) or '—' }}</dd>
+    <dt>Шагов</dt><dd>{{ rec.steps|length }}</dd>
+    <dt>Программы</dt><dd>{% for p, n in programs %}{{ p }} ({{ n }}){% if not loop.last %}, {% endif %}{% endfor %}</dd>
+    <dt>Оригинал</dt><dd>{% if rec.stored_name %}хранится зашифрованным до {{ fmt_dt(delete_after) }}
+      {% if user.is_admin %} · <a href="/admin/training/{{ rec.id }}/original">скачать</a>{% endif %}
+      <form method="post" action="/admin/training/{{ rec.id }}/delete-original" class="inline">{{ token() }}<button class="btn btn-ghost btn-sm" type="submit">Удалить оригинал сейчас</button></form>
+      {% else %}удалён {{ fmt_dt(rec.original_deleted_at) }}{% endif %}</dd>
+  </dl>
+</section>
+
+<section class="card" id="analysis">
+  <h2>Разбор ИИ</h2>
+  {% if rec.analysis %}<div class="note-body">{{ rec.analysis }}</div><p><small class="muted">{{ fmt_dt(rec.analyzed_at) }}</small></p>{% endif %}
+  <form method="post" action="/admin/training/{{ rec.id }}/analyze" class="inline">{{ token() }}<button class="btn btn-sm" type="submit"{% if not ai %} disabled{% endif %}>{{ 'Разобрать заново' if rec.analysis else 'Разобрать' }}</button></form>
+  {% if not ai %}<p><small>ИИ не подключён (ключ Anthropic в «Подключениях»).</small></p>{% endif %}
+  <p><small class="muted">ИИ получает только программу, действие и название поля каждого шага. Снимки экрана и набранный текст ему не отправляются.</small></p>
+  <details><summary>Что именно получит ИИ</summary><pre class="mono">{{ ai_text }}</pre></details>
+</section>
+
+<section class="card">
+  <h2>Шаги</h2>
+  <div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>Время</th><th>Программа</th><th>Что сделано</th></tr></thead><tbody>
+  {% for s in rec.steps %}<tr><td>{{ s.n }}</td><td><small>{{ s.time }}</small></td><td>{{ s.program }}</td>
+    <td>{{ s.description or s.action }}{% if s.path %}<br><small class="muted">{{ s.path }}</small>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<form method="post" action="/admin/training/{{ rec.id }}/delete" class="inline">{{ token() }}<button class="btn btn-ghost btn-sm" type="submit">Удалить запись полностью</button></form>
+{% endblock %}

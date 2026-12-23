@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Путь клиента · {{ brand }}{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block content %}
+<p><a href="/admin/clients">← {{ t('adm_clients') }}</a></p>
+<h1>{{ client.full_name or client.email }}</h1>
+<p class="muted">{{ client.email }} · язык {{ client.lang }}</p>
+
+<div class="kpis">
+  <div class="kpi"><b>{{ sm.first_channel or '—' }}</b><span>Первый контакт{% if sm.first_at %}, {{ fmt_dt(sm.first_at) }}{% endif %}</span></div>
+  <div class="kpi"><b>{{ sm.calls }}</b><span>Звонков</span></div>
+  <div class="kpi kpi-accent"><b>{{ sm.missed }}</b><span>Пропущено</span></div>
+  <div class="kpi"><b>{{ items|selectattr('kind', 'equalto', 'case')|list|length }}</b><span>Шагов по заказам</span></div>
+</div>
+
+<section class="card">
+  <h2>Путь клиента</h2>
+  <p class="muted"><small>Звонки находятся по номеру из анкеты или WhatsApp. Разговоры не записываются: видно только время, длительность и результат звонка.</small></p>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Когда</th><th>Что произошло</th><th></th></tr></thead><tbody>
+  {% for it in items %}<tr>
+    <td><small>{{ fmt_dt(it.at) }}</small></td>
+    <td>{{ {'call': '📞', 'chat': '💬', 'case': '📄', 'pay': '💶', 'status': '🔄', 'account': '👤', 'work': '🖥'}.get(it.kind, '') }} {% if it.href %}<a href="{{ it.href }}">{{ it.title }}</a>{% else %}{{ it.title }}{% endif %}</td>
+    <td><small class="muted">{{ it.detail }}</small></td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
