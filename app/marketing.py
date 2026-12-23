@@ -213,7 +213,7 @@ def ai_draft(topic: str, material: str, lang: str, offer: str, country: str = ""
     prompt = (f"Post language: {LANG_NAMES.get(lang, lang)}.\nTopic: {topic}\n"
               f"Destination motifs for images: {motifs(country, topic + ' ' + material[:500])}\n\n"
               f"Material:\n{material[:6000]}\n\nOur offer (for the last slide and the caption):\n{offer}")
-    answer = llm.complete(SYSTEM_PROMPT, [{"role": "user", "content": prompt}], max_tokens=3000, timeout=120.0)
+    answer = llm.complete(SYSTEM_PROMPT, [{"role": "user", "content": prompt}], max_tokens=8000, timeout=180.0)
     return _parse_json(answer) if answer else None
 
 
