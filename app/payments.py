@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import casechat, catalog, config
+from .brand import BRAND
 from .models import AuditLog, Case, User
 
 API = "https://api.stripe.com/v1"
@@ -63,12 +64,12 @@ def create_checkout(cases: list[Case], user: User, lang: str, return_case_id: st
         "metadata[user_id]": user.id,
         "metadata[cases]": ",".join(c.id for c in cases),
         "metadata[order_ref]": cases[0].order_ref or "",
-        "payment_intent_data[description]": f"Visumcenter {cases[0].order_ref or cases[0].id[:8]}",
+        "payment_intent_data[description]": f"{BRAND} {cases[0].order_ref or cases[0].id[:8]}",
         "payment_intent_data[metadata][order_ref]": cases[0].order_ref or "",
         "payment_intent_data[metadata][cases]": ",".join(c.id[:8] for c in cases),
         # Счёт Stripe на каждую оплату: бухгалтерия хранится в Stripe, а не у нас (удаление по DSGVO)
         "invoice_creation[enabled]": "true",
-        "invoice_creation[invoice_data][description]": f"Visumcenter {cases[0].order_ref or cases[0].id[:8]}",
+        "invoice_creation[invoice_data][description]": f"{BRAND} {cases[0].order_ref or cases[0].id[:8]}",
         "invoice_creation[invoice_data][metadata][order_ref]": cases[0].order_ref or "",
         "invoice_creation[invoice_data][metadata][cases]": ",".join(c.id[:8] for c in cases),
     }

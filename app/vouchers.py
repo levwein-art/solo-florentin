@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import files, payments, voucher_template
+from .brand import BRAND
 from .db import get_db
 from .models import Case, User, Voucher, VoucherHotel, VoucherMember, VoucherPartner, VoucherStay
 from .voucher_pdf import render_pdf
@@ -260,7 +261,7 @@ def issue(vid:str,background:BackgroundTasks,confirmed:bool=Form(False),staff:Us
         number,pdf=partner_issue(db,v,data,live)
     else:
         number=("VC-" if live else "DEMO-")+v.id.upper()
-        pdf=generate(data,number,issuer or "Visum Center / DEMO",not live)
+        pdf=generate(data,number,issuer or f"{BRAND} / DEMO",not live)
     result=db.execute(update(Voucher).where(Voucher.id==vid,Voucher.state=="draft").values(
         state="issued" if live else "demo",number=number,encrypted_pdf=files._fernet().encrypt(pdf).decode()))
     need(result.rowcount==1,"Повторите просмотр",409)
@@ -351,7 +352,7 @@ def staff_pdf(vid:str,staff:User=Depends(require_staff),db:Session=Depends(get_d
     elif v.partner_id:
         pdf=partner_issue(db,v,current(db,v),False)[1]
     else:
-        pdf=generate(current(db,v),"DRAFT","Visum Center / DEMO",True)
+        pdf=generate(current(db,v),"DRAFT",f"{BRAND} / DEMO",True)
     audit(db,"voucher_read",staff.id,detail=vid)
     return download(pdf)
 

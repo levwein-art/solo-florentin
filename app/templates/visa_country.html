@@ -1,9 +1,16 @@
 {% extends "base.html" %}
-{% block title %}{{ loc(country.name) }} · Visumcenter{% endblock %}
+{% block title %}{{ loc(country.name) }} · {{ brand }}{% endblock %}
+{% block main_class %}{% endblock %}
 {% block content %}
-<p><a href="/visa">{{ t('visa_back') }}</a></p>
-<h1><span class="cc cc-lg">{{ country.iso }}</span> {{ loc(country.name) }}</h1>
-<p class="muted">{{ t('visa_price_note') }}</p>
+<section class="country-head{% if not country_picture(country.key) %} is-plain{% endif %}">
+  {% if country_picture(country.key) %}<picture><source media="(min-width: 641px)" srcset="{{ country_picture(country.key)|replace('.webp', '-wide.webp') }}"><img src="{{ country_picture(country.key) }}" alt="" width="720" height="900" fetchpriority="high"></picture>{% endif %}
+  <div class="wrap">
+    <p><a href="/visa">{{ t('visa_back') }}</a></p>
+    <h1>{{ loc(country.name) }}</h1>
+    <p>{{ t('visa_price_note') }}</p>
+  </div>
+</section>
+<div class="wrap country-body">
 {% if country.notice %}<p class="flash flash-warn">{{ loc(country.notice) }}
   {% if country.source %}<br><small>{{ t('visa_source') }}: <a href="{{ country.source }}" rel="noopener" target="_blank">{{ country.source.split('/')[2] }}</a>, {{ t('visa_checked') }} {{ country.checked }}</small>{% endif %}</p>{% endif %}
 {% for p in products %}
@@ -41,4 +48,5 @@
 {% endfor %}
 {% with aud='outbound', src='country', ins_case='' %}{% include "_insurance.html" %}{% endwith %}
 {% with src='country', tk_case='' %}{% include "_tickets.html" %}{% endwith %}
+</div>
 {% endblock %}

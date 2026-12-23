@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Ваучеры · Visum Center{% endblock %}
+{% block title %}Ваучеры · {{ brand }}{% endblock %}
 {% block body_class %}staff{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/vouchers.css">{% endblock %}
 {% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
@@ -30,7 +30,7 @@
 {% if not loop.last %}<label>Переезд в следующую гостиницу<input type="date" name="until"></label>{% endif %}</div>
 {% endfor %}
 {% for p in group %}<label><input type="checkbox" name="participants" value="{{ p.id }}" {% if p.id==case.id %}checked required{% endif %}> {{ p.answers.get('last_name_latin','—') }} {{ p.answers.get('first_name_latin','') }} · {{ p.answers.get('arrival_date','?') }} — {{ p.answers.get('departure_date','?') }} · {{ p.id[:8] }}</label>{% endfor %}
-<label>Бланк<select name="partner_id"><option value="">Собственный бланк Visum Center</option>{% for p in partners if p.active and p.template %}<option value="{{ p.id }}" {{ 'selected' if loop.first }}>{{ p.name }}{% if p.reference %} · РТО {{ p.reference }}{% endif %} · след. № {{ p.next_number }}</option>{% endfor %}</select></label>
+<label>Бланк<select name="partner_id"><option value="">Собственный бланк {{ brand }}</option>{% for p in partners if p.active and p.template %}<option value="{{ p.id }}" {{ 'selected' if loop.first }}>{{ p.name }}{% if p.reference %} · РТО {{ p.reference }}{% endif %} · след. № {{ p.next_number }}</option>{% endfor %}</select></label>
 <label>Основание размещения<input name="evidence" required maxlength="180" placeholder="Номер подтверждения или ссылка на договор в учётной системе"></label>
 <button class="btn">Подготовить черновик</button></form>
 {% else %}Для этой услуги выпуск недоступен.{% endif %}</section>

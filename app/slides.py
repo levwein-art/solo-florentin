@@ -17,11 +17,11 @@ from . import config
 W, H = 1080, 1350
 PAD = 80
 FONTS = Path(__file__).resolve().parent / "assets" / "fonts"
-NAVY = (11, 31, 63)
-BRAND = (16, 42, 82)
-ACCENT = (79, 177, 243)
-SOFT = (226, 234, 245)
-MUTED = (170, 188, 212)
+NAVY = (10, 45, 37)  # тёмный фон слайда
+BRAND = (15, 61, 51)
+ACCENT = (240, 89, 63)
+SOFT = (226, 238, 232)
+MUTED = (185, 209, 200)
 WHITE = (255, 255, 255)
 BAND_H = 500  # высота картинки на слайдах с пунктами
 
@@ -39,12 +39,18 @@ THEME = {
     "new-zealand": ((1, 33, 105), (204, 20, 43)), "uzbekistan": ((0, 153, 181), (30, 181, 58)),
     "belarus": ((200, 49, 62), (0, 121, 52)), "kazakhstan": ((0, 175, 202), (254, 197, 4)),
 }
-DEFAULT_THEME = (BRAND, (30, 108, 211))
+DEFAULT_THEME = (BRAND, (63, 122, 105))
 
 
 @lru_cache(maxsize=32)
 def _font(bold: bool, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(FONTS / ("Inter-Bold.otf" if bold else "Inter-Regular.otf")), size)
+
+
+@lru_cache(maxsize=1)
+def _mark() -> Image.Image:
+    """Знак из логотипа (tools/brand/make_logo.py), белый, для тёмного фона."""
+    return Image.open(FONTS.parent / "mark.png").convert("RGBA").resize((52, 52), Image.LANCZOS)
 
 
 def host() -> str:
@@ -86,7 +92,7 @@ def _gradient(w: int, h: int, c1, c2) -> Image.Image:
 
 
 def _motif(w: int, h: int, country: str, icon: str, seed: int = 0) -> Image.Image:
-    """Фон без ИИ: тёмно-синий с мягкими пятнами в цветах флага, штриховка и крупный полупрозрачный значок темы."""
+    """Фон без ИИ: тёмно-зелёный с мягкими пятнами в цветах флага, штриховка и крупный полупрозрачный значок темы."""
     c1, c2 = THEME.get(country, DEFAULT_THEME)
     img = _gradient(w, h, BRAND, NAVY)
     for color, (fx, fy, fr, alpha) in ((c1, (0.12 + 0.1 * (seed % 2), 0.1, 0.75, 150)), (c2, (0.95, 0.75, 0.6, 120))):
@@ -109,7 +115,7 @@ def _motif(w: int, h: int, country: str, icon: str, seed: int = 0) -> Image.Imag
 
 
 def _fade(img: Image.Image, start: float, end: float, strength: int = 255, color=NAVY) -> Image.Image:
-    """Плавно уводим картинку в тёмно-синий от доли высоты start до end."""
+    """Плавно уводим картинку в тёмно-зелёный от доли высоты start до end."""
     w, h = img.size
     col = Image.new("L", (1, h), 0)
     for y in range(h):
@@ -202,7 +208,8 @@ def _check_mark(d, x: int, y: int, size: int) -> None:
 
 def _chrome(d, i: int, total: int, lang: str, last: bool) -> None:
     """Верх: марка и номер слайда; низ: адрес сайта и «листайте»."""
-    d.text((PAD, 62), config.OFFICE["name"].upper(), font=_font(True, 26), fill=WHITE)
+    d._image.paste(_mark(), (PAD, 48), _mark())
+    d.text((PAD + 66, 62), config.OFFICE["name"].upper(), font=_font(True, 26), fill=WHITE)
     if total > 1:
         num = f"{i + 1}/{total}"
         f = _font(True, 26)

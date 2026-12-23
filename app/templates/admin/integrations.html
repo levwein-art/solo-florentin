@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Подключения · Visumcenter{% endblock %}
+{% block title %}Подключения · {{ brand }}{% endblock %}
 {% block body_class %}staff{% endblock %}
 {% macro token() %}<input type="hidden" name="csrf_token" value="{{ csrf }}">{% endmacro %}
 {% block content %}

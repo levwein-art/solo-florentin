@@ -46,7 +46,7 @@ def test_pages_only_on_meta_host(meta_client):
         assert r.status_code == 200 and text in r.text, path
     main = TestClient(app, follow_redirects=False)
     assert main.get("/_meta/privacy").status_code == 404
-    assert "Visumcenter" in main.get("/").text  # основной сайт не задет
+    assert "Solo Florentin" in main.get("/").text  # основной сайт не задет
     # Impressum тот же, что на основном сайте
     imp_main = main.get("/impressum").text
     imp_meta = meta_client.get("/impressum").text

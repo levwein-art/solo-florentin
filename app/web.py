@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from . import catalog, config, i18n, insurance, security, tickets
+from . import brand, catalog, config, i18n, insurance, security, tickets
 from .db import get_db
 from .models import AuditLog, Case, User
 
@@ -16,6 +16,7 @@ from .models import AuditLog, Case, User
 ASSET_V = str(int(time.time()))
 
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
+templates.env.globals.update(brand=brand.BRAND, legal_name=brand.LEGAL_NAME, country_picture=catalog.picture)
 
 
 def current_lang(request: Request) -> str:
