@@ -119,3 +119,42 @@ def test_deletion_callback_and_deauthorize(meta_client, keys):
 
 def test_publish_requires_csrf(meta_client):
     assert meta_client.post("/publish", data={"target": "threads", "message": "x"}).status_code == 403
+
+
+def test_import_login_into_marketing(make_session):
+    from app import integrations
+    from app.models import AppSetting
+
+    from .test_admin import _admin
+    with SessionLocal() as db:
+        for row in db.scalars(select(MetaConnection)):
+            db.delete(row)
+        db.commit()
+    admin = _admin(make_session)
+    admin.post_form("/admin/integrations/meta/import", {}, token_from="/admin/integrations")
+    assert "Нет входа" in admin.c.get("/admin/integrations").text
+    with SessionLocal() as db:
+        db.add(MetaConnection(kind="facebook", external_id="u1", name="Lev", data={"pages": [
+            {"id": "p0", "name": "Other", "token": "TOK-OTHER", "ig_id": "", "ig_username": ""},
+            {"id": "p1", "name": "Solo Florentin", "token": "PAGE-TOKEN-XYZ", "ig_id": "ig1", "ig_username": "solo.florentin"}]}))
+        db.add(MetaConnection(kind="threads", external_id="t1", name="solo.florentin",
+                              data={"token": "THREADS-TOKEN-XYZ", "expires": "2027-02-20T10:00:00+00:00"}))
+        db.commit()
+    r = admin.post_form("/admin/integrations/meta/import", {}, token_from="/admin/integrations")
+    assert r.status_code == 303
+    page = admin.c.get("/admin/integrations").text
+    assert "Перенесено: страница Solo Florentin, Instagram @solo.florentin, Threads @solo.florentin" in page
+    assert "PAGE-TOKEN-XYZ" not in page and "THREADS-TOKEN-XYZ" not in page
+    assert (config.META_PAGE_ID, config.META_PAGE_TOKEN, config.META_IG_USER_ID) == ("p1", "PAGE-TOKEN-XYZ", "ig1")
+    assert (config.THREADS_USER_ID, config.THREADS_TOKEN) == ("t1", "THREADS-TOKEN-XYZ")
+    assert config.MARKETING_LIVE is False  # рабочий режим не включается сам
+    with SessionLocal() as db:
+        for key in ("META_PAGE_ID", "META_PAGE_TOKEN", "META_IG_USER_ID", "THREADS_USER_ID", "THREADS_TOKEN",
+                    "THREADS_TOKEN_EXPIRES"):
+            row = db.get(AppSetting, key)
+            if row is not None:
+                db.delete(row)
+        for row in db.scalars(select(MetaConnection)):
+            db.delete(row)
+        db.commit()
+        integrations.refresh(db)
