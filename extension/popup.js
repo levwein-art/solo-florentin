@@ -64,6 +64,10 @@ async function search(q) {
 async function openCase(id) {
   err("");
   try { current = await api("/api/ext/cases/" + id); } catch (e) { err(e.message); return; }
+  showCase();
+}
+
+function showCase() {
   $("cases").hidden = true; show("case", true);
   $("c-title").textContent = (current.values.first_name_latin || "") + " " + (current.values.last_name_latin || current.client.name || "");
   $("c-service").textContent = current.service + " · " + current.short;
@@ -80,6 +84,7 @@ async function openCase(id) {
   });
 }
 $("back").onclick = () => { show("case", false); $("cases").hidden = false; };
+$("demo").onclick = () => { err(""); current = DEMO_CASE; show("settings", false); show("main", true); showCase(); };
 
 async function tabId() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -104,12 +109,13 @@ $("fill").onclick = async () => {
       ". Проверьте подсвеченные поля и данные в панели справа внизу.";
     if (r.captcha) {
       await task("captcha", "");
-      $("result").textContent += " На странице капча: задача «Пройдите капчу» отправлена сотрудникам.";
+      $("result").textContent += current.demo ? " На странице капча: её проходит человек." : " На странице капча: задача «Пройдите капчу» отправлена сотрудникам.";
     }
   } catch (e) { err(e.message); $("result").textContent = ""; }
 };
 
 async function task(kind, note) {
+  if (current.demo) return null; // тестовое дело: сотрудников не тревожим
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const r = await fetch(cfg.site.replace(/\/$/, "") + "/api/ext/cases/" + current.id + "/tasks", {
     method: "POST", credentials: "omit",
@@ -122,7 +128,7 @@ async function task(kind, note) {
 
 $("ready").onclick = async () => {
   err("");
-  try { await task("ready", ""); $("result").textContent = "Сотрудники получили задачу «Проверьте и нажмите Отправить»."; }
+  try { await task("ready", ""); $("result").textContent = current.demo ? "Тестовое дело: задача сотрудникам не отправлена." : "Сотрудники получили задачу «Проверьте и нажмите Отправить»."; }
   catch (e) { err(e.message); }
 };
 
