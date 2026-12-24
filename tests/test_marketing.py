@@ -123,7 +123,7 @@ def test_image_generation_request_and_parse(monkeypatch):
 def test_texts_per_network():
     sp = SocialPost(lang="ru", caption="А" * 800, hashtags="#виза reisen", link="https://soloflorentin.de/blog/x")
     th = marketing.text_for(sp, "threads")
-    assert len(th) <= 500 and th.endswith("https://soloflorentin.de/blog/x")
+    assert len(th) <= marketing.THREADS_MAX and th.endswith("https://soloflorentin.de/blog/x")
     ig = marketing.text_for(sp, "instagram")
     assert "https://" not in ig and marketing.LINK_IN_BIO["ru"] in ig and ig.endswith("#виза #reisen")
     assert "https://soloflorentin.de/blog/x" in marketing.text_for(sp, "facebook")
@@ -244,6 +244,7 @@ def test_failed_network_is_retried_alone(monkeypatch, no_ai, meta_keys):
         sp = _approved(db, n_slides=1)
         res = marketing.publish(db, sp)
         assert sp.status == "failed" and not res["threads"]["ok"] and res["facebook"]["ok"]
+        assert sum(1 for u in state["calls"] if "threads" in u) == 2  # одна попытка и один повтор
         state.update(threads_down=False, calls=[])
         marketing.publish(db, sp)
         assert sp.status == "published"
@@ -293,3 +294,25 @@ def test_integrations_page_has_meta_and_google(make_session):
 
 def test_blog_plain_is_used():
     assert "##" not in blog.plain("## Kopf\n\nText")
+
+
+def test_first_image_fetch_error_is_retried(monkeypatch, no_ai, meta_keys):
+    """Meta не скачала свежие слайды с первого раза: повторяем сами, пост выходит."""
+    monkeypatch.setattr(config, "MARKETING_LIVE", True)
+    monkeypatch.setattr(marketing, "_sleep", lambda s: None)
+    seen = {"fb": 0}
+
+    def fake(method, url, data):
+        if method == "GET":
+            return {"status_code": "FINISHED", "status": "FINISHED"}
+        if "/111/photos" in url:
+            seen["fb"] += 1
+            if seen["fb"] == 1:
+                raise marketing.MetaError("400: Missing or invalid image file")
+        return {"id": "ok"}
+
+    monkeypatch.setattr(marketing, "_call", fake)
+    with SessionLocal() as db:
+        sp = _approved(db, n_slides=1)
+        res = marketing.publish(db, sp)
+        assert res["facebook"]["ok"] and sp.status == "published"

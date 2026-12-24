@@ -25,7 +25,8 @@ CHANNELS = {"facebook": "Facebook", "instagram": "Instagram", "threads": "Thread
 STATUSES = {"draft": "Черновик", "approved": "Одобрен", "published": "Опубликован", "failed": "Ошибка",
             "archived": "В архиве"}
 MAX_SLIDES = 10  # предел карусели Instagram API
-THREADS_MAX = 500
+THREADS_MAX = 450  # Threads принимает до 500, но у самой границы отвечает «Invalid parameter»
+RETRY_WAIT = 20  # Meta иногда не успевает скачать свежие слайды с первого раза
 LINK_IN_BIO = {"ru": "Ссылка в профиле.", "de": "Link in der Bio.", "en": "Link in bio."}
 CTA = {
     "ru": ("Оформим визу за вас", ["Заполним анкету по вашим данным", "Проверим документы и фото до подачи",
@@ -481,7 +482,12 @@ def publish(db: Session, post: SocialPost) -> dict:
             results[ch] = {"ok": False, "error": "не подключено в «Подключениях»", "at": now}
             continue
         try:
-            results[ch] = {"ok": True, "id": str(PUBLISHERS[ch](post, urls)), "at": now}
+            try:
+                results[ch] = {"ok": True, "id": str(PUBLISHERS[ch](post, urls)), "at": now}
+            except MetaError as first:
+                log.warning("marketing %s %s: %s, повтор", post.id[:8], ch, first)
+                _sleep(RETRY_WAIT)
+                results[ch] = {"ok": True, "id": str(PUBLISHERS[ch](post, urls)), "at": now}
         except (MetaError, KeyError) as e:
             log.error("marketing %s %s: %s", post.id[:8], ch, e)
             results[ch] = {"ok": False, "error": str(e)[:300], "at": now}
