@@ -26,6 +26,7 @@ STATUSES = {"draft": "Черновик", "approved": "Одобрен", "publishe
             "archived": "В архиве"}
 MAX_SLIDES = 10  # предел карусели Instagram API
 THREADS_MAX = 450  # Threads принимает до 500, но у самой границы отвечает «Invalid parameter»
+THREADS_SETTLE = 30
 RETRY_WAIT = 20  # Meta иногда не успевает скачать свежие слайды с первого раза
 LINK_IN_BIO = {"ru": "Ссылка в профиле.", "de": "Link in der Bio.", "en": "Link in bio."}
 CTA = {
@@ -437,6 +438,7 @@ def threads_publish(user_id: str, token: str, text: str, urls: list[str]) -> str
         cid = _call("POST", f"{base}/threads", {"media_type": "CAROUSEL", "children": ",".join(children), "text": text,
                                                 "access_token": token})["id"]
     _wait_ready(f"{THREADS_BASE}/{cid}", token, "status")
+    _sleep(THREADS_SETTLE)  # Meta советует ~30 с между контейнером и публикацией, иначе «Invalid parameter»
     return _call("POST", f"{base}/threads_publish", {"creation_id": cid, "access_token": token})["id"]
 
 
