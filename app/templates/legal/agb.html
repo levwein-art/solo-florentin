@@ -1,13 +1,13 @@
-{% extends "base.html" %}
+{% extends base_tpl | default("base.html") %}
 {% block content %}
 <section class="narrow legal">
   <h1>Allgemeine Geschäftsbedingungen</h1>
   {% include "legal/_draft.html" %}
   <h2>§ 1 Geltungsbereich und Vertragspartner</h2>
-  <p>Diese AGB gelten für alle Verträge über Leistungen, die über diese Website oder das Kundenkonto beauftragt werden. Vertragspartner ist die SOLO FLORENTIN Showbusiness- und Verlagsgesellschaft mbH, handelnd unter „Visumcenter“, Oeder Weg 14, 60318 Frankfurt am Main („Visumcenter“). Verbraucher ist jede natürliche Person, die den Vertrag überwiegend zu privaten Zwecken schließt (§ 13 BGB).</p>
+  <p>Diese AGB gelten für alle Verträge über Leistungen, die über diese Website oder das Kundenkonto beauftragt werden. Vertragspartner ist die {{ legal_name }}, Oeder Weg 14, 60318 Frankfurt am Main („{{ brand }}“). Verbraucher ist jede natürliche Person, die den Vertrag überwiegend zu privaten Zwecken schließt (§ 13 BGB).</p>
   <h2>§ 2 Leistungen</h2>
-  <p>Visumcenter unterstützt bei der Vorbereitung, Prüfung, Übersetzung und Einreichung von Visa- und Konsularanträgen, stellt touristische Bestätigungen (Voucher) im Rahmen der Reiseleistung aus und erbringt weitere in der Leistungsbeschreibung genannte Dienste (z. B. Dokumentenerstellung, Business- und Finanzpläne). Der Umfang ergibt sich aus der Leistungsbeschreibung und der Bestellübersicht.</p>
-  <p>Über Visa, Genehmigungen, Termine und Bearbeitungszeiten entscheidet ausschließlich die zuständige Behörde. Visumcenter schuldet die vereinbarte Dienstleistung, nicht die Erteilung eines Visums.</p>
+  <p>{{ brand }} unterstützt bei der Vorbereitung, Prüfung, Übersetzung und Einreichung von Visa- und Konsularanträgen, stellt touristische Bestätigungen (Voucher) im Rahmen der Reiseleistung aus und erbringt weitere in der Leistungsbeschreibung genannte Dienste (z. B. Dokumentenerstellung, Business- und Finanzpläne). Der Umfang ergibt sich aus der Leistungsbeschreibung und der Bestellübersicht.</p>
+  <p>Über Visa, Genehmigungen, Termine und Bearbeitungszeiten entscheidet ausschließlich die zuständige Behörde. {{ brand }} schuldet die vereinbarte Dienstleistung, nicht die Erteilung eines Visums.</p>
   <h2>§ 3 Vertragsschluss, Vertragssprache</h2>
   <p>Die Darstellung der Leistungen ist kein bindendes Angebot. Mit dem Absenden des Auftrags im Kundenkonto gibt der Kunde ein verbindliches Angebot zum angezeigten Gesamtpreis ab. Der Vertrag kommt mit unserer Bestätigung per E-Mail oder im Kundenkonto zustande. Vertragssprachen sind Deutsch, Russisch und Englisch; maßgeblich ist die deutsche Fassung dieser AGB. Der Vertragstext wird gespeichert und ist im Kundenkonto abrufbar.</p>
   <h2>§ 4 Preise und Zahlung</h2>

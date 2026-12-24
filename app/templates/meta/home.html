@@ -1,0 +1,71 @@
+{% extends "meta/base.html" %}
+{% block content %}
+<section class="meta-hero">
+  <h1>Publish visa and travel updates to Facebook, Instagram and Threads</h1>
+  <p class="lead">{{ app_name }} is the social media tool of <strong>{{ company }}</strong>, a visa and document service in Frankfurt am Main. Our staff turn our own travel and visa news articles into image posts and carousels, review them, and publish them to <strong>our own</strong> Facebook Page, Instagram professional account and Threads profile. The app does not read private messages and does not post anything without a person pressing “Publish”.</p>
+</section>
+{% if result %}<div class="flash flash-{{ 'ok' if result.ok else 'error' }}" role="status">{{ result.text }}</div>{% endif %}
+
+<section class="meta-steps">
+  <div class="card"><span class="meta-num">1</span><h2>Connect</h2><p>Log in with Facebook to choose the Page (and its linked Instagram account) the app may publish to, or log in with Threads.</p></div>
+  <div class="card"><span class="meta-num">2</span><h2>Prepare</h2><p>Write the caption and create the image card. In our internal admin, carousels are generated from our blog articles and checked by staff.</p></div>
+  <div class="card"><span class="meta-num">3</span><h2>Publish</h2><p>Press “Publish” to post to the selected Page, Instagram account or Threads profile. Disconnect at any time: tokens are deleted immediately.</p></div>
+</section>
+
+<section class="card meta-connect">
+  <h2>Accounts</h2>
+  <div class="meta-accounts">
+    <div>
+      <h3>Facebook Page + Instagram</h3>
+      {% if fb %}
+        <p>Logged in as <strong>{{ fb.name }}</strong>.</p>
+        <ul>{% for p in fb.data.pages %}<li>Page <strong>{{ p.name }}</strong>{% if p.ig_username %} · Instagram <strong>@{{ p.ig_username }}</strong>{% else %} · <span class="muted">no Instagram account linked</span>{% endif %}</li>{% else %}<li class="muted">No Pages were shared with the app.</li>{% endfor %}</ul>
+      {% else %}
+        <a class="btn meta-fb" href="/login/facebook" {% if not fb_ready %}aria-disabled="true"{% endif %}>Continue with Facebook</a>
+        {% if not fb_ready %}<p class="muted"><small>Facebook Login is being set up.</small></p>{% endif %}
+      {% endif %}
+      <p class="muted"><small>Permissions requested: {{ scopes | join(', ') }}.</small></p>
+    </div>
+    <div>
+      <h3>Threads</h3>
+      {% if th %}
+        <p>Logged in as <strong>@{{ th.name }}</strong>.</p>
+      {% else %}
+        <a class="btn meta-th" href="/login/threads" {% if not th_ready %}aria-disabled="true"{% endif %}>Continue with Threads</a>
+        {% if not th_ready %}<p class="muted"><small>Threads Login is being set up.</small></p>{% endif %}
+      {% endif %}
+      <p class="muted"><small>Permissions requested: {{ th_scopes | join(', ') }}.</small></p>
+    </div>
+  </div>
+  {% if fb or th %}
+  <form method="post" action="/disconnect"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-ghost" type="submit">Disconnect and delete my data</button></form>
+  {% endif %}
+</section>
+
+{% if fb or th %}
+<section class="card meta-compose" id="compose">
+  <h2>Create a post</h2>
+  <div class="meta-compose-grid">
+    <form method="post" action="/card" class="blog-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <h3>1. Image card</h3>
+      <label>Title on the image<input type="text" name="title" maxlength="120" value="{{ card.title if card else 'E-visa for India: 3 steps' }}"></label>
+      <label>Subtitle<input type="text" name="text" maxlength="300" value="{{ card.text if card else 'Passport, photo, online form – we check everything before you apply.' }}"></label>
+      <button class="btn btn-ghost" type="submit">Create image</button>
+      {% if card %}<img class="meta-card" src="/media/meta/{{ card.name }}.jpg" alt="Image card preview" width="270" height="338">{% endif %}
+    </form>
+    <form method="post" action="/publish" class="blog-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <h3>2. Caption and destination</h3>
+      <label>Caption<textarea name="message" rows="6" maxlength="2200">Planning a trip to India? The e-visa takes about 3 days. Check your passport validity and photo first – or let us do it for you. soloflorentin.de</textarea></label>
+      <label>Publish to<select name="target">
+        {% if fb %}{% for p in fb.data.pages %}<option value="page:{{ p.id }}">Facebook Page: {{ p.name }}</option>{% if p.ig_id %}<option value="ig:{{ p.id }}">Instagram: @{{ p.ig_username }}</option>{% endif %}{% endfor %}{% endif %}
+        {% if th %}<option value="threads">Threads: @{{ th.name }}</option>{% endif %}
+      </select></label>
+      <label class="inline"><input type="checkbox" name="with_image" value="1" {% if card %}checked{% else %}disabled{% endif %}> Attach the image card (required for Instagram)</label>
+      <p><button class="btn" type="submit">Publish</button></p>
+    </form>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

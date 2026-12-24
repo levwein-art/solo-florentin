@@ -42,7 +42,7 @@ def test_extension_zip_and_access(make_session):
     admin = _admin(make_session)
     z = zipfile.ZipFile(io.BytesIO(admin.c.get("/admin/extension.zip").content))
     names = z.namelist()
-    assert "visumcenter-extension/manifest.json" in names and "visumcenter-extension/filler.js" in names
+    assert "solo-florentin-extension/manifest.json" in names and "solo-florentin-extension/filler.js" in names
     s = make_session()
     s.register(f"e-{uuid.uuid4().hex[:8]}@example.com")
     assert s.c.get("/admin/extension").status_code == 404

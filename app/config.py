@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+from .brand import BRAND
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 ENV = os.getenv("APP_ENV", "dev")
 IS_PROD = ENV == "prod"
@@ -75,6 +77,28 @@ PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("
 BLOG_FETCH = os.getenv("BLOG_FETCH", "1") == "1"
 BLOG_AUTOPUBLISH = os.getenv("BLOG_AUTOPUBLISH", "0") == "1"
 
+# Маркетинг (app/marketing.py): карусели и посты из блога → проверка сотрудником → Facebook, Instagram, Threads.
+# MARKETING_LIVE=0 — тестовый режим: в соцсети ничего не уходит, панель показывает, что было бы отправлено.
+# Ключи вводятся в /admin/integrations (разделы «Meta» и «Google AI»), а не в чат.
+MARKETING_LIVE = os.getenv("MARKETING_LIVE", "0") == "1"
+MARKETING_AUTODRAFT = os.getenv("MARKETING_AUTODRAFT", "1") == "1"  # черновики каруселей из новых статей блога
+MARKETING_LANGS = [x.strip() for x in os.getenv("MARKETING_LANGS", "ru,de").split(",") if x.strip()]
+META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v23.0").strip()
+META_APP_ID = os.getenv("META_APP_ID", "").strip()
+META_APP_SECRET = os.getenv("META_APP_SECRET", "").strip()
+META_LOGIN_CONFIG_ID = os.getenv("META_LOGIN_CONFIG_ID", "").strip()  # Facebook Login for Business → Configurations
+META_PAGE_ID = os.getenv("META_PAGE_ID", "").strip()
+META_PAGE_TOKEN = os.getenv("META_PAGE_TOKEN", "").strip()
+META_IG_USER_ID = os.getenv("META_IG_USER_ID", "").strip()
+THREADS_APP_ID = os.getenv("THREADS_APP_ID", "").strip()  # у use case Threads свой App ID и секрет
+THREADS_APP_SECRET = os.getenv("THREADS_APP_SECRET", "").strip()
+THREADS_USER_ID = os.getenv("THREADS_USER_ID", "").strip()
+THREADS_TOKEN = os.getenv("THREADS_TOKEN", "").strip()
+THREADS_TOKEN_EXPIRES = os.getenv("THREADS_TOKEN_EXPIRES", "").strip()
+# Картинки для слайдов: Google Gemini (Nano Banana). Без ключа слайды рисуются в фирменных цветах.
+GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY", "").strip()
+GOOGLE_IMAGE_MODEL = os.getenv("GOOGLE_IMAGE_MODEL", "gemini-3.1-flash-image").strip()
+
 # 1 — юридические тексты проверены юристом/владельцем: убрать плашку «ENTWURF»
 LEGAL_FINAL = os.getenv("LEGAL_FINAL", "0") == "1"
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
@@ -109,13 +133,13 @@ TELEPHONY_URGENT_LINES = [x.strip() for x in os.getenv("TELEPHONY_URGENT_LINES",
 # Webex personId/номер сотрудника, которому переводим срочный звонок из автоматики (пусто — только уведомление)
 TELEPHONY_ESCALATE_TO = os.getenv("TELEPHONY_ESCALATE_TO", "").strip()
 
-# Данные офиса — с действующего сайта visumcenter.de
+# Данные офиса. Бренд — app/brand.py; почта остаётся на домене visumcenter.de: у soloflorentin.de почты нет
 OFFICE = {
-    "name": "Visumcenter Frankfurt",
+    "name": BRAND,
     "address": "Oeder Weg 14, 60318 Frankfurt am Main",
     "phone": "069 61 10 68",
     "express": "0162 3555000",
     "email": "info@visumcenter.de",
-    "hours": {"ru": "Пн–Пт, 09:00–14:00", "de": "Mo–Fr, 09:00–14:00", "en": "Mon–Fri, 09:00–14:00"},
+    "hours": {"ru": "Пн–Пт, 10:00–14:00", "de": "Mo–Fr, 10:00–14:00", "en": "Mon–Fri, 10:00–14:00"},
     "since": 1998,
 }

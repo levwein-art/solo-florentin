@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ post.topic }} · Маркетинг{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block content %}
+<p><a class="link-arrow" href="/admin/marketing">← Маркетинг</a></p>
+<h1>{{ post.topic or 'Без темы' }}</h1>
+{% if mk_flash %}<div class="flash flash-{{ mk_flash.kind }}" role="status">{{ mk_flash.text }}</div>{% endif %}
+<p>
+  <span class="badge {{ 'badge-ok' if post.status == 'published' else 'badge-needs_info' if post.status == 'failed' else 'badge-draft' }}">{{ statuses[post.status] }}</span>
+  <span class="badge">{{ post.lang | upper }}</span>
+  {% if live %}<span class="badge badge-warn">Рабочий режим</span>{% else %}<span class="badge badge-draft">Тестовый режим: в соцсети ничего не уходит</span>{% endif %}
+  {% if post.link %}<a href="{{ post.link }}" target="_blank" rel="noopener">Ссылка поста ↗</a>{% endif %}
+</p>
+
+<h2>Слайды ({{ post.image_count }})</h2>
+<div class="mk-slides">
+  {% for n in range(post.image_count) %}
+  <a href="/admin/marketing/{{ post.id }}/slide/{{ n }}.jpg?v={{ version }}" target="_blank"><img src="/admin/marketing/{{ post.id }}/slide/{{ n }}.jpg?v={{ version }}" alt="Слайд {{ n + 1 }}" width="216" height="270"></a>
+  {% endfor %}
+</div>
+
+<form method="post" action="/admin/marketing/{{ post.id }}" class="card blog-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  {% for s in slides %}
+  <fieldset class="mk-slide">
+    <legend>Слайд {{ loop.index }}{% if loop.first %} · обложка (хук){% elif loop.last and slides | length > 1 %} · призыв{% endif %}</legend>
+    <label>Заголовок<input type="text" name="title_{{ loop.index0 }}" maxlength="120" value="{{ s.title }}"></label>
+    <label>Подзаголовок / вводная строка<textarea name="text_{{ loop.index0 }}" rows="2" maxlength="400">{{ s.text }}</textarea></label>
+    {% if not loop.first %}<label>Пункты (по одному в строке, до 4)<textarea name="bullets_{{ loop.index0 }}" rows="4">{{ s.bullets | join('\n') }}</textarea></label>{% else %}<input type="hidden" name="bullets_0" value="">{% endif %}
+    <div class="mk-row">
+      {% if loop.first %}<label>Метка над заголовком<input type="text" name="tag_{{ loop.index0 }}" maxlength="40" value="{{ s.tag }}"></label>{% else %}<input type="hidden" name="tag_{{ loop.index0 }}" value="{{ s.tag }}">{% endif %}
+      {% if loop.last and not loop.first %}<label>Цена<input type="text" name="price_{{ loop.index0 }}" maxlength="40" value="{{ s.price }}" placeholder="от 99 €"></label>{% else %}<input type="hidden" name="price_{{ loop.index0 }}" value="{{ s.price }}">{% endif %}
+      <label>Значок (без картинки ИИ)<select name="icon_{{ loop.index0 }}"><option value="">авто</option>{% for ic in icons %}<option value="{{ ic }}" {% if ic == s.icon %}selected{% endif %}>{{ ic }}</option>{% endfor %}</select></label>
+    </div>
+    <label>Картинка для ИИ (по-английски, без текста)<input type="text" name="image_prompt_{{ loop.index0 }}" maxlength="600" value="{{ s.image_prompt }}"></label>
+    {% if slides | length > 1 %}<label class="inline"><input type="checkbox" name="drop_{{ loop.index0 }}" value="1"> убрать слайд</label>{% endif %}
+  </fieldset>
+  {% endfor %}
+  {% if slides | length < max_slides %}<p><button class="btn btn-small btn-ghost" type="submit" name="action" value="add_slide">+ Слайд</button></p>{% endif %}
+
+  <label>Подпись к посту<textarea name="caption" rows="7" maxlength="2000">{{ post.caption }}</textarea></label>
+  <label>Хештеги<input type="text" name="hashtags" maxlength="400" value="{{ post.hashtags }}" placeholder="#visum #reisen"></label>
+  <label>Ссылка (статья или услуга)<input type="url" name="link" maxlength="500" value="{{ post.link }}"></label>
+  <p class="muted"><small>Мотивы для картинок по теме: {{ post.image_prompt }}</small></p>
+  <p>
+    <button class="btn btn-small btn-ghost" type="submit" name="action" value="background" {% if not images_on %}title="Google AI не подключён"{% endif %}>Новые картинки от ИИ</button>
+    {% if post.has_background %}<button class="btn btn-small btn-ghost" type="submit" name="action" value="no_background">Убрать картинки ИИ</button>{% endif %}
+  </p>
+  <fieldset>
+    <legend>Куда публиковать</legend>
+    {% for key, name in channels.items() %}
+    <label class="inline"><input type="checkbox" name="ch_{{ key }}" value="1" {% if key in selected %}checked{% endif %}> {{ name }}{% if not ready[key] %} <small class="muted">(не подключён)</small>{% endif %}</label>
+    {% endfor %}
+  </fieldset>
+  <label>Когда (время Франкфурта; пусто — по кнопке «Опубликовать сейчас»)<input type="datetime-local" name="scheduled_at" value="{{ scheduled }}"></label>
+  <p>
+    {% if post.status != 'published' %}
+    <button class="btn" type="submit" name="action" value="save">Сохранить и перерисовать</button>
+    {% if post.status in ('draft', 'archived') %}<button class="btn" type="submit" name="action" value="approve">Одобрить</button>{% endif %}
+    {% if post.status in ('approved', 'failed') %}<button class="btn" type="submit" name="action" value="publish">Опубликовать сейчас</button>{% endif %}
+    {% endif %}
+    {% if post.status != 'archived' %}<button class="btn btn-ghost" type="submit" name="action" value="archive">В архив</button>{% endif %}
+  </p>
+  {% if post.status in ('approved', 'failed') %}<p class="muted"><small>Любая правка возвращает пост в черновики: его нужно одобрить снова.</small></p>{% endif %}
+</form>
+
+<h2>Что уйдёт в соцсети</h2>
+<div class="mk-preview">
+  {% for ch, p in preview.items() %}
+  <div class="card">
+    <h3>{{ channels[ch] }} {% if not p.ready %}<small class="muted">(не подключён)</small>{% endif %}</h3>
+    <pre class="mk-text">{{ p.text }}</pre>
+    <small class="muted">{{ p.images | length }} картинк(и){% if ch == 'threads' %} · {{ p.text | length }}/500 знаков{% endif %}</small>
+    {% set r = results.get(ch) %}
+    {% if r %}<p>{% if r.test %}<span class="badge badge-draft">Тест {{ r.at }}: не отправлено</span>{% elif r.ok %}<span class="badge badge-ok">Опубликовано {{ r.at }} · id {{ r.id }}</span>{% else %}<span class="badge badge-needs_info">Ошибка {{ r.at }}: {{ r.error }}</span>{% endif %}</p>{% endif %}
+  </div>
+  {% else %}
+  <p class="muted">Не выбрана ни одна соцсеть.</p>
+  {% endfor %}
+</div>
+{% if user.is_admin %}
+<form method="post" action="/admin/marketing/{{ post.id }}/delete" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn btn-small btn-ghost" type="submit">Удалить пост</button></form>
+{% endif %}
+{% endblock %}

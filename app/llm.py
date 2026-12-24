@@ -40,6 +40,9 @@ def complete(system: str, messages: list[dict], max_tokens: int = 700, timeout: 
             system=system,
             messages=msgs,
         )
+        if getattr(resp, "stop_reason", "") == "max_tokens":
+            # модель может «думать» и тратить на это часть лимита — ответ обрезан
+            log.warning("LLM answer cut at max_tokens=%s", max_tokens)
         text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text").strip()
         return text or None
     except Exception:  # сеть, лимиты, неверный ключ — клиенту не показываем детали

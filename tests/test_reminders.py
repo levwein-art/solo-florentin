@@ -194,7 +194,7 @@ def test_email_test_mode_one_letter_per_client(monkeypatch):
         _case(db, quiet)
         reminders.run(db, now=NOW)
     mine = [m for m in mailer.SENT_TEST if m["to"] == u.email]
-    assert len(mine) == 1 and mine[0]["subject"].startswith("Visumcenter: Erinnerung")
+    assert len(mine) == 1 and mine[0]["subject"].startswith("Solo Florentin: Erinnerung")
     assert mine[0]["body"].count("/cases/") == 2
     assert not [m for m in mailer.SENT_TEST if m["to"] == quiet.email]
 

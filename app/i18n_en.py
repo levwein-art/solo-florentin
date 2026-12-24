@@ -1,4 +1,5 @@
 """Английский интерфейс сайта. Панель сотрудников всегда на русском, поэтому ключей adm_* здесь нет."""
+from .brand import BRAND
 
 EN = {
     "nav_prices": "Prices", "nav_faq": "FAQ", "nav_contact": "Contact",
@@ -69,7 +70,6 @@ EN = {
     "pay_pending": "The payment is still processing. The status will update automatically within a few minutes.",
  "nav_ext": "Extension", "nav_admin": "Cases", "nav_staff": "Staff", "nav_audit": "Audit log", "nav_inbox": "Chats",
     "hero_title_1": "Visas and documents.", "hero_title_2": "Fast. Reliable. Personal.",
-    "hero_demo_title": "Your order in your account", "hero_demo_now": "now", "hero_demo_alt": "Example: this is how an order looks in your account",
     "cabinet_lead": "Status and progress of every order. Open a case to fill in the form, upload documents or write to us.",
     "hotline_label": "Express hotline for urgent cases", "hotline_call": "Call now",
     "stat_since_label": "best service since", "stat_office_label": "Oeder Weg 14",
@@ -96,9 +96,10 @@ EN = {
     "order_created": "Order created. Please fill in the questionnaire and upload the documents.",
     "case_travelers": "Travellers in this order", "case_traveler": "Traveller",
     "case_price": "Price", "case_order": "Order", "case_option": "Processing",
-    "landing_countries": "Popular destinations", "landing_all_countries": "All countries →",
+    "landing_where": "Where are you going?", "motion_pause": "Pause motion", "motion_play": "Play motion", "ring_prev": "Previous country", "ring_next": "Next country",
+    "landing_all_countries": "All countries →",
     "landing_consular_text": "Passport, citizenship, certificates, powers of attorney, apostille.",
-    "cw_title": "Visumcenter", "cw_open": "Open chat", "cw_close": "Close",
+    "cw_title": BRAND, "cw_open": "Open chat", "cw_close": "Close",
     "cw_state_bot": "Assistant replies instantly", "cw_state_waiting": "Connecting to our staff",
     "cw_state_operator": "Staff member in chat", "cw_human": "Talk to a person", "cw_wa": "Continue in WhatsApp",
     "cw_staff": "Staff", "cw_note": "Please send passport and personal data only after logging in.",

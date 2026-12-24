@@ -49,3 +49,12 @@ def check(slug: str, request: Request, admin: User = Depends(require_admin), db:
     audit(db, "integration_checked", user_id=admin.id, detail=f"{slug}: {'ok' if ok else 'fail'}")
     _result(request, slug, ok, text)
     return RedirectResponse(f"/admin/integrations#{slug}", status_code=303)
+
+
+@router.post("/meta/import", dependencies=[Depends(csrf_guard)])
+def meta_import(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    from . import metaapp
+    ok, text = metaapp.import_to_marketing(db, admin.id)
+    audit(db, "integration_saved", user_id=admin.id, detail=f"meta: import {'ok' if ok else 'none'}")
+    _result(request, "meta", ok, text)
+    return RedirectResponse("/admin/integrations#meta", status_code=303)

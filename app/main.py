@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -10,8 +11,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config
+from .brand import BRAND
 from .db import SessionLocal, init_db
-from . import blog, dialogs, integrations, reminders, retention
+from . import blog, dialogs, integrations, marketing, metaapp, reminders, retention
 from .routes_admin import router as admin_router
 from .routes_auth import router as auth_router
 from .routes_cabinet import router as cabinet_router
@@ -75,19 +77,61 @@ async def _blog_loop() -> None:
         await asyncio.sleep(24 * 3600)
 
 
+def _marketing_tick(daily: bool) -> None:
+    with SessionLocal() as db:
+        if daily:
+            marketing.refresh_threads_token(db)
+            metaapp.cleanup(db)
+            drafts = marketing.autodraft(db)
+            if drafts:
+                logging.getLogger("visumcenter").info("marketing: %d new drafts", len(drafts))
+        marketing.publish_due(db)
+
+
+async def _marketing_loop() -> None:
+    """Каждые 10 минут — одобренные посты, у которых наступило время (только в рабочем режиме);
+    раз в сутки — черновики из новых статей блога и продление токена Threads."""
+    await asyncio.sleep(900)
+    last_day = None
+    while True:
+        today = datetime.now(timezone.utc).date()
+        try:
+            await asyncio.to_thread(_marketing_tick, today != last_day)
+            last_day = today
+        except Exception:  # noqa: BLE001
+            logging.getLogger("visumcenter").exception("marketing run failed")
+        await asyncio.sleep(600)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
     _daily_cleanup()
     with SessionLocal() as db:
         integrations.refresh(db)
-    loops = [asyncio.create_task(_cleanup_loop()), asyncio.create_task(_reminder_loop()), asyncio.create_task(_blog_loop())]
+    loops = [asyncio.create_task(_cleanup_loop()), asyncio.create_task(_reminder_loop()), asyncio.create_task(_blog_loop()),
+             asyncio.create_task(_marketing_loop())]
     yield
     for t in loops:
         t.cancel()
 
 
-app = FastAPI(title="Visumcenter", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title=BRAND, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+class MetaHostRewrite:
+    """Запросы на meta.<домен> — демо-приложение для Meta: путь переписывается на /_meta/… (статика и /media — как есть)."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            host = dict(scope.get("headers") or []).get(b"host", b"").decode("latin-1")
+            if metaapp.is_meta_host(host) and not scope["path"].startswith(("/static/", "/media/")):
+                scope = dict(scope, path="/_meta" + scope["path"], meta_host=True)
+                scope["raw_path"] = scope["path"].encode()
+        await self.inner(scope, receive, send)
 
 CSP = (
     "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
@@ -123,6 +167,7 @@ app.add_middleware(
     same_site="lax",
     https_only=config.COOKIE_SECURE,
 )
+app.add_middleware(MetaHostRewrite)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -145,6 +190,11 @@ app.include_router(voucher_router)
 app.include_router(public_router)
 from .routes_blog import router as blog_router
 app.include_router(blog_router)
+from .routes_marketing import router as marketing_router  # noqa: E402
+app.include_router(marketing_router)
+from .routes_metaapp import media_router as meta_media_router, router as metaapp_router  # noqa: E402
+app.include_router(metaapp_router)
+app.include_router(meta_media_router)
 app.include_router(catalog_router)
 app.include_router(auth_router)
 app.include_router(cabinet_router)

@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F7FAFD">
+  <meta name="theme-color" content="#0f3d33">
   <meta name="csrf-token" content="{{ csrf }}">
-  <title>{% block title %}Visumcenter Frankfurt{% endblock %}</title>
+  <title>{% block title %}{{ brand }}{% endblock %}</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
   <link rel="stylesheet" href="/static/style.css?v={{ asset_v }}">
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <header class="site-header">
   <div class="wrap header-in">
-    <a class="logo" href="{{ '/admin' if user and user.is_staff else '/' }}"><img src="/static/logo.svg" alt="Visumcenter" width="196" height="38"></a>
+    <a class="logo" href="{{ '/admin' if user and user.is_staff else '/' }}"><img src="/static/{% block logo_file %}logo.svg{% endblock %}?v={{ asset_v }}" alt="{{ brand }}" width="218" height="36"></a>
     <button class="burger" type="button" aria-label="{{ t('nav_menu') }}" aria-expanded="false" aria-controls="site-nav"><span></span></button>
     <nav class="nav" id="site-nav" aria-label="main">
       {% if user and user.is_staff %}
@@ -21,6 +22,7 @@
         <a href="/admin/clients">{{ t('nav_clients') }}</a>
         <a href="/admin/vouchers">Voucher</a>
         <a href="/admin/blog">Блог</a>
+        <a href="/admin/marketing">Маркетинг</a>
         <a href="/admin/calls">Телефония</a>
         <a href="/admin/extension">{{ t('nav_ext') }}</a>
         <a href="/admin/inbox">{{ t('nav_inbox') }} <i class="nav-badge" data-inbox-count hidden></i></a>
@@ -31,8 +33,8 @@
         <a href="/documents">{{ t('nav_documents') }}</a>
         <a href="/prices">{{ t('nav_prices') }}</a>
         <a href="/blog">{{ t('nav_blog') }}</a>
-        <a class="nav-extra" href="/#faq">{{ t('nav_faq') }}</a>
-        <a class="nav-extra" href="/#kontakt">{{ t('nav_contact') }}</a>
+        {% if not user %}<a class="nav-extra" href="/#faq">{{ t('nav_faq') }}</a>
+        <a class="nav-extra" href="/#kontakt">{{ t('nav_contact') }}</a>{% endif %}
       {% endif %}
     </nav>
     <div class="header-right">
@@ -80,7 +82,7 @@
          data-greeting="{{ t('chat_greeting') }}" data-error="{{ t('chat_error') }}" data-staff="{{ t('cw_staff') }}"
          data-state-bot="{{ t('cw_state_bot') }}" data-state-waiting="{{ t('cw_state_waiting') }}" data-state-operator="{{ t('cw_state_operator') }}" data-state-closed="{{ t('cw_state_bot') }}">
   <header class="cw-head">
-    <span class="cw-avatar">V</span>
+    <span class="cw-avatar"><img src="/static/favicon.svg" alt="" width="22" height="23"></span>
     <span class="cw-title"><b>{{ t('cw_title') }}</b><small class="cw-state">{{ t('cw_state_bot') }}</small></span>
     <button class="cw-close" type="button" aria-label="{{ t('cw_close') }}">×</button>
   </header>
@@ -102,7 +104,7 @@
 <footer class="footer">
   <div class="wrap footer-cols">
     <div>
-      <img src="/static/logo.svg" alt="Visumcenter" width="170" height="33">
+      <img src="/static/logo-light.svg?v={{ asset_v }}" alt="{{ brand }}" width="218" height="36">
       <p>{{ office.address }}<br>Tel. {{ office.phone }}<br>{{ office.email }}<br>{{ loc(office.hours) }}</p>
     </div>
     <div>
@@ -129,8 +131,9 @@
       <a href="/widerruf">Widerrufsbelehrung</a>
     </div>
   </div>
-  <div class="wrap footer-bottom">© {{ now_year }} {{ office.name }}. {{ t('footer_rights') }}</div>
+  <div class="wrap footer-bottom">© {{ now_year }} {{ legal_name }}. {{ t('footer_rights') }}</div>
 </footer>
+{% block scripts %}{% endblock %}
 <script src="/static/site.js?v={{ asset_v }}" defer></script>
 <script src="/static/chat.js?v={{ asset_v }}" defer></script>
 {% if user and user.is_staff %}<script src="/static/inbox.js?v={{ asset_v }}" defer></script>{% else %}<script src="/static/widget.js?v={{ asset_v }}" defer></script>{% endif %}

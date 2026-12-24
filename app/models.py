@@ -440,3 +440,56 @@ class BlogPost(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     published_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class SocialPost(Base):
+    """Пост для соцсетей (карусель или одна картинка) на одном языке. Слайды рисуются в DATA_DIR/social/<id>/.
+    draft — ждёт проверки; approved — одобрен сотрудником (уйдёт сразу или по scheduled_at, если включён рабочий
+    режим); published — ушёл во все выбранные сети; failed — в какую-то сеть не ушёл (повтор только туда); archived."""
+    __tablename__ = "social_posts"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    lang: Mapped[str] = mapped_column(String(5), default="ru", index=True)
+    topic: Mapped[str] = mapped_column(String(200), default="")
+    slides: Mapped[str] = mapped_column(Text, default="[]")  # JSON: [{"title": "...", "text": "..."}]
+    caption: Mapped[str] = mapped_column(Text, default="")
+    hashtags: Mapped[str] = mapped_column(String(400), default="")
+    country: Mapped[str] = mapped_column(String(40), default="")  # тема картинок и цена на последнем слайде
+    link: Mapped[str] = mapped_column(String(500), default="")  # куда ведём: статья блога или страница услуги
+    channels: Mapped[str] = mapped_column(String(80), default="facebook,instagram,threads")
+    image_prompt: Mapped[str] = mapped_column(Text, default="")
+    has_background: Mapped[bool] = mapped_column(Boolean, default=False)  # есть фон от ИИ (bg.png)
+    image_count: Mapped[int] = mapped_column(Integer, default=0)  # сколько слайдов нарисовано
+    media_token: Mapped[str] = mapped_column(String(40), unique=True, index=True, default=_uuid)  # для публичных URL
+    blog_post_id: Mapped[str | None] = mapped_column(ForeignKey("blog_posts.id", ondelete="SET NULL"), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(12), default="draft", index=True)
+    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    results: Mapped[str] = mapped_column(Text, default="{}")  # JSON: {канал: {ok, id, error, test, at}}
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class MetaConnection(Base):
+    """Вход через Facebook или Threads в демо-приложении meta.soloflorentin.de (для проверки Meta и для владельца).
+    Токены и список страниц лежат в data зашифрованными. Удаляется по кнопке, по запросу Meta (data deletion callback)
+    и при отзыве доступа (deauthorize)."""
+    __tablename__ = "meta_connections"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    kind: Mapped[str] = mapped_column(String(12), index=True)  # facebook | threads
+    external_id: Mapped[str] = mapped_column(String(64), index=True)  # app-scoped user id
+    name: Mapped[str] = mapped_column(String(200), default="")
+    data: Mapped[dict] = mapped_column(EncryptedJSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class MetaDeletion(Base):
+    """Запрос на удаление данных от Meta: код подтверждения и статус для страницы проверки."""
+    __tablename__ = "meta_deletions"
+    code: Mapped[str] = mapped_column(String(40), primary_key=True)
+    external_id: Mapped[str] = mapped_column(String(64), default="")
+    removed: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

@@ -373,7 +373,7 @@
       "border:1px solid #c8d0dc;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.18);font:12px/1.35 system-ui,sans-serif;color:#1b2433";
     const head = document.createElement("div");
     head.style.cssText = "position:sticky;top:0;background:#0b3d91;color:#fff;padding:8px 10px;display:flex;justify-content:space-between;align-items:center";
-    head.textContent = "Visumcenter · дело " + (payload.caseShort || "") + " · заполнено " + filled + (unknown ? ", проверить " + unknown : "");
+    head.textContent = "Solo Florentin · дело " + (payload.caseShort || "") + " · заполнено " + filled + (unknown ? ", проверить " + unknown : "");
     const x = document.createElement("button"); x.textContent = "×"; x.style.cssText = "background:none;border:0;color:#fff;font-size:16px;cursor:pointer";
     x.onclick = () => box.remove(); head.appendChild(x); box.appendChild(head);
     const note = document.createElement("div"); note.style.cssText = "padding:6px 10px;color:#6b7686";

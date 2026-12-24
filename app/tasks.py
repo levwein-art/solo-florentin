@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import catalog, config, whatsapp
+from .brand import BRAND
 from .models import Case, StaffTask
 
 log = logging.getLogger(__name__)
@@ -58,7 +59,7 @@ def finish(task: StaffTask, by: str) -> None:
 def message(task: StaffTask) -> str:
     svc = catalog.get_service(task.case.service_key) if task.case else None
     title = catalog.loc(svc["title"], "ru") if svc else ""
-    lines = [f"🔔 Visumcenter: {KINDS[task.kind]}", f"Дело {task.case_id[:8]} · {title}".strip(" ·")]
+    lines = [f"🔔 {BRAND}: {KINDS[task.kind]}", f"Дело {task.case_id[:8]} · {title}".strip(" ·")]
     if task.note:
         lines.append(task.note)
     lines.append(f"{config.PUBLIC_BASE_URL}/admin#tasks")

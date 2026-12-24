@@ -10,8 +10,10 @@ router = APIRouter()
 
 @router.get("/")
 def landing(request: Request, user: User | None = Depends(optional_user)):
-    popular = [c for c in catalog.COUNTRIES if c["key"] in ("russia", "india", "usa", "uk", "egypt", "thailand", "vietnam", "china")]
-    return render(request, "landing.html", user=user, countries=popular, min_price=catalog.min_price)
+    by_key = {c["key"]: c for c in catalog.COUNTRIES}
+    order = [k for k in catalog.PLACES if k in by_key] + [k for k in by_key if k not in catalog.PLACES]
+    return render(request, "landing.html", user=user, countries=[by_key[k] for k in order], places=catalog.PLACES,
+                  min_price=catalog.min_price)
 
 
 @router.get("/services/{key}")

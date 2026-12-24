@@ -1,0 +1,10 @@
+{
+  "name": "solo-florentin-frontend",
+  "private": true,
+  "description": "3D-сцена главной. Сборка: npm i && npm run build → app/static/scene.js",
+  "scripts": {
+    "build": "esbuild main.js --bundle --minify --format=iife --target=es2020 --legal-comments=none --banner:js='/*! three.js, MIT, https://threejs.org/license */' --outfile=../app/static/scene.js"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "*" }
+}

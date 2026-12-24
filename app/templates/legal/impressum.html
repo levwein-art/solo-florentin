@@ -1,10 +1,10 @@
-{% extends "base.html" %}
+{% extends base_tpl | default("base.html") %}
 {% block content %}
 <section class="narrow legal">
   <h1>Impressum</h1>
   {% include "legal/_draft.html" %}
   <h2>Angaben gemäß § 5 DDG</h2>
-  <p>SOLO FLORENTIN Showbusiness- und Verlagsgesellschaft mbH<br>handelnd unter „Visumcenter“<br>Oeder Weg 14<br>60318 Frankfurt am Main</p>
+  <p>{{ legal_name }}<br>Oeder Weg 14<br>60318 Frankfurt am Main</p>
   <h2>Vertreten durch</h2>
   <p>Geschäftsführer: Lev Weinberg</p>
   <h2>Kontakt</h2>
