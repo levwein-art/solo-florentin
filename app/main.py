@@ -202,6 +202,8 @@ app.include_router(chat_router)
 app.include_router(inbox_router)
 app.include_router(ext_router)
 app.include_router(admin_router)
+from .routes_devices import router as devices_router  # noqa: E402
+app.include_router(devices_router)
 from .routes_telephony import router as telephony_router
 app.include_router(telephony_router)
 from .routes_integrations import router as integrations_router

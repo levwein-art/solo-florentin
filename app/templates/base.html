@@ -24,6 +24,7 @@
         <a href="/admin/blog">Блог</a>
         <a href="/admin/marketing">Маркетинг</a>
         <a href="/admin/calls">Телефония</a>
+        <a href="/admin/devices">Устройства</a>
         <a href="/admin/extension">{{ t('nav_ext') }}</a>
         <a href="/admin/inbox">{{ t('nav_inbox') }} <i class="nav-badge" data-inbox-count hidden></i></a>
         {% if user.is_admin %}<a href="/admin/staff">{{ t('nav_staff') }}</a><a href="/admin/audit">{{ t('nav_audit') }}</a><a href="/admin/integrations">Подключения</a><a href="/admin/insurance">{{ t('adm_nav_partners') }}</a><a href="/admin/pricing">Цены</a>{% endif %}
@@ -136,6 +137,6 @@
 {% block scripts %}{% endblock %}
 <script src="/static/site.js?v={{ asset_v }}" defer></script>
 <script src="/static/chat.js?v={{ asset_v }}" defer></script>
-{% if user and user.is_staff %}<script src="/static/inbox.js?v={{ asset_v }}" defer></script>{% else %}<script src="/static/widget.js?v={{ asset_v }}" defer></script>{% endif %}
+{% if user and user.is_staff %}<script src="/static/inbox.js?v={{ asset_v }}" defer></script><script src="/static/devices.js?v={{ asset_v }}" defer></script>{% else %}<script src="/static/widget.js?v={{ asset_v }}" defer></script>{% endif %}
 </body>
 </html>

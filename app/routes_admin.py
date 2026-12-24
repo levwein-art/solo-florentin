@@ -432,7 +432,8 @@ def insurance_stats(request: Request, admin: User = Depends(require_admin), db: 
     rows = [{"offer": o, "total": total.get(o["key"], 0), "recent": recent.get(o["key"], 0), "group": group,
              "channel": mod.channel(o)}
             for group, mod in (("ins", insurance), ("tk", tickets)) for o in mod.OFFERS]
-    return render(request, "admin/insurance.html", user=admin, rows=rows, by_source=by_source)
+    return render(request, "admin/insurance.html", user=admin, rows=rows, by_source=by_source,
+                  hm_links=insurance.catalog_links(), hm_adnr=bool(config.HANSEMERKUR_ADNR))
 
 
 # ---------- документ-сервис: черновик от ИИ, правка, выдача DOCX ----------

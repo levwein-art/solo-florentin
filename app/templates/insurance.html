@@ -6,5 +6,6 @@
   <p class="lead">{{ t('ins_page_lead') }}</p>
 </section>
 {% with aud='outbound', src='page', ins_case='' %}{% include "_insurance.html" %}{% endwith %}
+{% with aud='group', src='page', ins_case='' %}{% include "_insurance.html" %}{% endwith %}
 {% with aud='incoming', src='page', ins_case='' %}{% include "_insurance.html" %}{% endwith %}
 {% endblock %}

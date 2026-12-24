@@ -2,7 +2,7 @@
 {% set ins = insurance_offers(aud) %}
 {% if ins %}
 <section class="card ins">
-  <div class="ins-head"><h2>{{ t('ins_title') }}</h2><span class="ins-ad">{{ t('ins_ad') }}</span></div>
+  <div class="ins-head"><h2>{{ t('ins_title_' ~ aud) }}</h2><span class="ins-ad">{{ t('ins_ad') }}</span></div>
   <p class="muted">{{ t('ins_lead_' ~ aud) }}</p>
   <div class="ins-list">
     {% for o in ins %}

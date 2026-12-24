@@ -276,7 +276,7 @@ _EXTRA["ru"].update({
     "adm_sub_save": "Сохранить", "adm_sub_saved": "Данные подачи сохранены.", "adm_sub_result": "Результат",
     "adm_sub_result_btn": "Загрузить результат и отдать клиенту",
     "adm_sub_result_hint": "PDF визы, подтверждение или QR-код. Клиент получит его в чат и в «Готовый документ», дело станет «Готово».",
-    "adm_result_saved": "Результат отправлен клиенту.", "adm_followups": "Пора проверить статус заявки", "adm_reminders_done": "Напоминания разосланы (что было положено на сегодня).", "adm_urgent": "Поездка скоро, а дело не подано",
+    "adm_result_saved": "Результат отправлен клиенту.", "adm_followups": "Пора проверить статус заявки", "adm_passport_saved": "Данные паспорта записаны в анкету.", "adm_scan_unknown": "Дело по этому штрихкоду не найдено.", "adm_reminders_done": "Напоминания разосланы (что было положено на сегодня).", "adm_urgent": "Поездка скоро, а дело не подано",
     "case_sub": "Подача", "case_sub_ref": "Номер заявки", "case_sub_on": "Подано", "case_sub_decision": "Решение ожидаем к", "case_sub_appt": "Запись на приём",
     "case_new_msgs": "новых сообщений", "chat_staff": "Сотрудник", "chat_with_staff": "Вы общаетесь с сотрудником",
     "chat_attach": "Файл", "chat_attach_kind": "Какой это документ", "chat_attach_auto": "Определить автоматически",
@@ -348,7 +348,7 @@ _EXTRA["de"].update({
     "adm_sub_save": "Speichern", "adm_sub_saved": "Einreichung gespeichert.", "adm_sub_result": "Ergebnis",
     "adm_sub_result_btn": "Ergebnis hochladen und an Kunden geben",
     "adm_sub_result_hint": "Visum-PDF, Bestätigung oder QR-Code. Der Kunde erhält es im Chat und unter „Fertiges Dokument“, Status „Erledigt“.",
-    "adm_result_saved": "Ergebnis an den Kunden übergeben.", "adm_followups": "Antragsstatus prüfen", "adm_reminders_done": "Fällige Erinnerungen wurden verschickt.", "adm_urgent": "Reise bald, Antrag noch nicht gestellt",
+    "adm_result_saved": "Ergebnis an den Kunden übergeben.", "adm_followups": "Antragsstatus prüfen", "adm_passport_saved": "Passdaten in den Fragebogen übernommen.", "adm_scan_unknown": "Kein Vorgang zu diesem Barcode gefunden.", "adm_reminders_done": "Fällige Erinnerungen wurden verschickt.", "adm_urgent": "Reise bald, Antrag noch nicht gestellt",
     "case_sub": "Einreichung", "case_sub_ref": "Antragsnummer", "case_sub_on": "Eingereicht am", "case_sub_decision": "Entscheidung erwartet bis", "case_sub_appt": "Termin",
     "case_new_msgs": "neue Nachrichten", "chat_staff": "Mitarbeiter", "chat_with_staff": "Sie schreiben mit einem Mitarbeiter",
     "chat_attach": "Datei", "chat_attach_kind": "Welches Dokument", "chat_attach_auto": "Automatisch erkennen",
@@ -478,6 +478,12 @@ _EXTRA["de"].update({
 })
 _EXTRA["ru"].update({
     "adm_nav_partners": "Партнёры", "adm_partner_group_ins": "Страховки", "adm_partner_group_tk": "Билеты",
+    "ins_title_outbound": "Страховка для поездки из Германии", "ins_title_group": "Страховка для групп и семей",
+    "ins_title_incoming": "Страховка для гостей в Германии",
+    "ins_lead_group": "Едете группой или всей семьёй? Один договор на всех участников поездки.",
+    "adm_hm_catalog": "Все продукты HanseMerkur", "adm_hm_products": "продуктов",
+    "adm_hm_catalog_hint": "Ссылки из файла HanseMerkur под номером агентуры владельца. Можно скопировать и отправить клиенту нужный продукт; клик по такой ссылке у нас не считается.",
+    "adm_hm_no_adnr": "Номер агентуры HanseMerkur не задан: ссылки появятся после ввода в «Подключения → Страховки».",
     "nav_tickets": "Билеты", "tk_title": "Билеты на поездку", "tk_page_title": "Билеты: самолёт, поезд, автобус",
     "tk_lead": "Билеты можно купить напрямую у перевозчика или на сайте-агрегаторе.",
     "tk_page_lead": "Мы не продаём и не бронируем билеты: здесь ссылки на сайты партнёров. Рейс, тариф и оплату вы выбираете сами на их сайте.",
@@ -485,6 +491,12 @@ _EXTRA["ru"].update({
 })
 _EXTRA["de"].update({
     "adm_nav_partners": "Partner", "adm_partner_group_ins": "Versicherungen", "adm_partner_group_tk": "Tickets",
+    "ins_title_outbound": "Versicherung für Reisen ab Deutschland", "ins_title_group": "Versicherung für Gruppen und Familien",
+    "ins_title_incoming": "Versicherung für Gäste in Deutschland",
+    "ins_lead_group": "Sie reisen als Gruppe oder mit der ganzen Familie? Ein Vertrag für alle Reisenden.",
+    "adm_hm_catalog": "Alle HanseMerkur-Produkte", "adm_hm_products": "Produkte",
+    "adm_hm_catalog_hint": "Links aus der HanseMerkur-Datei mit der Agenturnummer des Inhabers. Zum Kopieren und Senden an Kunden; Klicks darauf zählen wir nicht.",
+    "adm_hm_no_adnr": "HanseMerkur-Agenturnummer fehlt: Links erscheinen nach Eingabe unter „Подключения → Страховки“.",
     "nav_tickets": "Tickets", "tk_title": "Tickets für die Reise", "tk_page_title": "Tickets: Flug, Bahn, Bus",
     "tk_lead": "Tickets kaufen Sie direkt beim Beförderer oder auf einem Vergleichsportal.",
     "tk_page_lead": "Wir verkaufen und buchen keine Tickets: Hier finden Sie Links zu unseren Partnern. Verbindung, Tarif und Zahlung wählen Sie selbst auf deren Website.",

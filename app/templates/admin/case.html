@@ -42,8 +42,15 @@
       {% if not rem_due and not rem_sent %}<p class="muted">Пока напоминать не о чем.</p>{% endif %}
     </section>
 
+    <section class="card" id="passport" data-passport="/admin/cases/{{ case.id }}/passport">
+      <h2>Считать паспорт</h2>
+      {% include "admin/_passport.html" %}
+    </section>
+
     <section class="card" id="track">
       <h2>Паспорт и консульство</h2>
+      <p><a class="btn btn-sm btn-secondary" href="/admin/cases/{{ case.id }}/label" target="_blank" rel="noopener">Наклейка на паспорт</a>
+        {% if order_size > 1 %}<a class="btn btn-sm btn-ghost" href="/admin/cases/{{ case.id }}/label?order=1" target="_blank" rel="noopener">Наклейки на весь заказ ({{ order_size }})</a>{% endif %}</p>
       <ol class="track">
         {% for s in track %}<li class="{{ 'done' if s.on else 'todo' }}">
           {{ '✓' if s.on else '○' }} {{ s.label }}{% if s.on %} · {{ s.on[8:10] }}.{{ s.on[5:7] }}.{{ s.on[:4] }}{% endif %}
