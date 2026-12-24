@@ -140,6 +140,6 @@ OFFICE = {
     "phone": "069 61 10 68",
     "express": "0162 3555000",
     "email": "info@visumcenter.de",
-    "hours": {"ru": "Пн–Пт, 09:00–14:00", "de": "Mo–Fr, 09:00–14:00", "en": "Mon–Fri, 09:00–14:00"},
+    "hours": {"ru": "Пн–Пт, 10:00–14:00", "de": "Mo–Fr, 10:00–14:00", "en": "Mon–Fri, 10:00–14:00"},
     "since": 1998,
 }
