@@ -67,9 +67,7 @@ def test_bad_files():
             raise AssertionError(code)
 
 
-def test_upload_page_journey_and_retention(make_session, monkeypatch):
-    monkeypatch.setattr(training.llm, "configured", lambda: True)
-    monkeypatch.setattr(training.llm, "complete", lambda system, msgs, **kw: "## Что делали\nВвод заказа" if "Müller" not in msgs[0]["content"] else None)
+def _client_case():
     with SessionLocal() as db:
         u = User(email=f"t-{uuid.uuid4().hex[:8]}@example.com", password_hash="x", role="client")
         db.add(u)
@@ -77,31 +75,55 @@ def test_upload_page_journey_and_retention(make_session, monkeypatch):
         case = Case(user_id=u.id, service_key="ru-evisa", status="review", answers={})
         db.add(case)
         db.commit()
-        uid, cid = u.id, case.id
-    admin = _admin(make_session)
+        return u.id, case.id
+
+
+def _upload(admin, cid):
     r = admin.post_form("/admin/training", {"title": "Виза РФ", "case_ref": cid},
                         files={"file": ("Aufnahme.zip", _zip(), "application/zip")}, token_from="/admin/training")
     assert r.status_code == 303 and r.headers["location"].startswith("/admin/training/")
-    rec_url = r.headers["location"]
+    return r.headers["location"]
+
+
+def test_without_ai_original_kept_encrypted_then_purged(make_session, monkeypatch):
+    monkeypatch.setattr(training.llm, "configured", lambda: False)
+    uid, cid = _client_case()
+    admin = _admin(make_session)
+    rec_url = _upload(admin, cid)
     page = admin.c.get(rec_url).text
     assert "Microsoft Access" in page and "C01X00T47" not in page and "Шаги" in page
     with SessionLocal() as db:
         rec = db.query(TrainingRecording).filter_by(case_id=cid).one()
-        assert rec.service_key == "ru-evisa" and rec.stored_name
+        assert rec.service_key == "ru-evisa" and rec.stored_name and rec.analysis is None
         raw = (config.DATA_DIR / "training" / rec.stored_name).read_bytes()
         assert b"C01X00T47" not in raw and training.read_original(rec) == _zip()
         rec_id = rec.id
-    admin.post_form(f"{rec_url}/analyze", {}, token_from=rec_url)
-    assert "Ввод заказа" in admin.c.get(rec_url).text
-    admin.post_form("/admin/training/playbook/ru-evisa", {}, token_from="/admin/training")
-    assert "Собрано из" in admin.c.get("/admin/training").text
     assert "Сотрудник оформлял: Виза РФ" in admin.c.get(f"/admin/clients/{uid}").text
     assert admin.c.get(f"/admin/training/{rec_id}/original").content == _zip()
+    assert config.TRAINING_KEEP_DAYS == 7
     with SessionLocal() as db:
-        assert training.purge_originals(db, now=datetime.now(timezone.utc) + timedelta(days=config.TRAINING_KEEP_DAYS + 1)) >= 1
+        training.purge_originals(db, now=datetime.now(timezone.utc) + timedelta(days=6))
+        assert db.get(TrainingRecording, rec_id).stored_name  # 6 дней — ещё хранится
+        assert training.purge_originals(db, now=datetime.now(timezone.utc) + timedelta(days=8)) >= 1
         rec = db.get(TrainingRecording, rec_id)
         assert rec.stored_name is None and rec.steps
     assert admin.c.get(f"/admin/training/{rec_id}/original").status_code == 404
+
+
+def test_with_ai_analysis_runs_and_original_is_deleted(make_session, monkeypatch):
+    monkeypatch.setattr(training.llm, "configured", lambda: True)
+    sent = []
+    monkeypatch.setattr(training.llm, "complete", lambda system, msgs, **kw: sent.append(msgs[0]["content"]) or "## Что делали\nВвод заказа")
+    _, cid = _client_case()
+    admin = _admin(make_session)
+    rec_url = _upload(admin, cid)
+    assert "Ввод заказа" in admin.c.get(rec_url).text
+    assert sent and all(x not in sent[0] for x in ("Müller", "Schmidt", "C01X00T47", "1234567"))
+    with SessionLocal() as db:
+        rec = db.query(TrainingRecording).filter_by(case_id=cid).one()
+        assert rec.stored_name is None and rec.original_deleted_at and rec.analysis
+    admin.post_form("/admin/training/playbook/ru-evisa", {}, token_from="/admin/training")
+    assert "Собрано из" in admin.c.get("/admin/training").text
 
 
 def test_training_is_staff_only(make_session):

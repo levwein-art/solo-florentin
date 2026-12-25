@@ -1,8 +1,8 @@
 """Обучение на работе сотрудников: записи Windows «Запись действий» (psr.exe) по одному заказу.
 
 Сотрудник открыто записывает, как оформляет заказ (Reiseauftrag, браузер, порталы), и загружает .zip в админку.
-Оригинал со снимками экрана содержит данные клиентов: он хранится зашифрованным и удаляется через
-TRAINING_KEEP_DAYS дней. Для работы из записи берутся только шаги: программа, действие и путь к элементу
+Оригинал со снимками экрана содержит данные клиентов: он хранится зашифрованным и удаляется сразу после
+разбора ИИ, но не позже TRAINING_KEEP_DAYS (7) дней. Для работы из записи берутся только шаги: программа, действие и путь к элементу
 (окно → поле). Из них убираются почта, телефоны, номера документов, даты и всё, что набрано на клавиатуре.
 ИИ получает только эти очищенные шаги, без снимков экрана.
 """
@@ -267,7 +267,17 @@ def analyze(db: Session, rec: TrainingRecording) -> bool:
     rec.analysis = text
     rec.analyzed_at = datetime.now(timezone.utc)
     db.commit()
+    # Для обучения нужны только формы, поля и порядок действий: снимки экрана с данными клиентов больше не нужны
+    delete_original(db, rec)
     return True
+
+
+def analyze_in_background(rec_id: str) -> None:
+    from .db import SessionLocal
+    with SessionLocal() as db:
+        rec = db.get(TrainingRecording, rec_id)
+        if rec is not None and rec.analysis is None:
+            analyze(db, rec)
 
 
 def build_playbook(db: Session, service_key: str) -> TrainingPlaybook | None:

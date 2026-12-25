@@ -1,5 +1,5 @@
 """Раздел «Обучение»: записи работы сотрудников по заказам, разбор по шагам, анализ ИИ и инструкции по услугам."""
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -49,7 +49,7 @@ def index(request: Request, staff: User = Depends(require_staff), db: Session = 
 
 
 @router.post("", dependencies=[Depends(csrf_guard)])
-def upload(request: Request, file: UploadFile = File(...), title: str = Form(""), service_key: str = Form(""),
+def upload(request: Request, background: BackgroundTasks, file: UploadFile = File(...), title: str = Form(""), service_key: str = Form(""),
            case_ref: str = Form(""), staff: User = Depends(require_staff), db: Session = Depends(get_db)):
     service_key = service_key if service_key in catalog.CATALOG else ""
     case_id = None
@@ -68,6 +68,8 @@ def upload(request: Request, file: UploadFile = File(...), title: str = Form("")
         _say(request, ERRORS.get(e.code, "Не удалось прочитать запись."), ok=False)
         return RedirectResponse("/admin/training", status_code=303)
     audit(db, "staff_training_uploaded", user_id=staff.id, case_id=case_id, detail=f"{rec.id}:{len(rec.steps)}")
+    if llm.configured():
+        background.add_task(training.analyze_in_background, rec.id)  # разбор, затем оригинал удаляется
     return RedirectResponse(f"/admin/training/{rec.id}", status_code=303)
 
 
@@ -86,7 +88,7 @@ def analyze(rec_id: str, request: Request, staff: User = Depends(require_staff),
         _say(request, "ИИ не подключён (ключ Anthropic в «Подключениях»). Шаги сохранены, разбор можно сделать позже.", ok=False)
     elif training.analyze(db, rec):
         audit(db, "staff_training_analyzed", user_id=staff.id, detail=rec.id)
-        _say(request, "Разбор готов.")
+        _say(request, "Разбор готов. Оригинал со снимками экрана удалён.")
     else:
         _say(request, "ИИ не ответил, попробуйте ещё раз.", ok=False)
     return RedirectResponse(f"/admin/training/{rec.id}", status_code=303)
