@@ -150,3 +150,31 @@ def test_vietnam_and_kenya():
     assert s["radios"] == "01,01,00"
     assert out["multi"]["radios"] == "11,11,00" and out["multi"]["nddnTtdtDenNgayStr"] == "20/03/2027 ?"
     assert out["ke"]["hits"] == ["🇩🇪Germany"] and out["ke"]["r"]["filled"] == 1
+
+
+def test_uzbekistan_and_new_zealand():
+    """e-visa.gov.uz и NZeTA: даты через календари портала, следующий шаг заполняется сам; прежние имена и цена визы остаются человеку."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node не установлен")
+    root = Path(__file__).resolve().parent.parent
+    r = subprocess.run([node, str(root / "tests/js/uz_nz_check.js"), str(root / "extension")],
+                       capture_output=True, text=True, timeout=120)
+    if "Cannot find module 'playwright'" in r.stderr:
+        pytest.skip("playwright для node не установлен")
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout)
+    assert (out["s1"]["infoCitizenship"], out["s1"]["visaType"], out["s1"]["applicantPurposeVisit"]) == ("1", "1", "1")
+    assert out["picked"] == ["10.03.2027", "20.03.2027"]
+    s = out["s3"]
+    assert s["dpIssueDate"] == "01.03.2024" and s["dpExpiredDate"] == "28.02.2034" and s["applicantBirthday"] == "12.08.1985"
+    assert s["applicantFemale"] == "true" and s["applicantSurnameChanged"] == "false" and s["nexts"] == 2  # оба «Далее» нажал тест
+    assert out["s0"]["visaType"] == " ?"
+    n = out["ns"]
+    assert (n["ed"], n["em"], n["ey"], n["bd"], n["bm"], n["by"]) == ("28", "February", "2034", "12", "August", "1985")
+    assert n["nat"] == n["bc"] == "Germany" and n["radios"] == "Yes,Female" and n["oln"] == " ?" and n["nexts"] == 0

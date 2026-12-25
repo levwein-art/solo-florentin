@@ -541,6 +541,7 @@
       text("applicantSurname", v.last_name_latin); text("applicantName", v.first_name_latin);
       // прежние фамилии в деле одним текстом: что из них фамилия, а что имя, решает сотрудник
       const prev = inEl("applicantSurnameChanged"); if (prev && v.other_names === "yes") done(prev.closest("label") || prev.parentElement, false);
+      const cit = inEl("applicantCitizenshipChanged"); if (cit && v.other_citizenship === "yes") done(cit.closest("label") || cit.parentElement, false);
       const sex = inEl(v.sex === "m" ? "applicantMale" : "applicantFemale"); if (sex && v.sex) { if (!sex.checked) sex.click(); done(sex.parentElement, sex.checked); }
       text("applicantBirthday", v.birth_date && v.birth_date.split("-").reverse().join(".")); text("applicantBirthPlace", [v.birth_place, v.birth_country && countryEn(v.birth_country)].filter(Boolean).join(", "));
       text("applicantDocSeriesNumber", String(v.passport_number || "").replace(/\s/g, ""));
@@ -575,7 +576,7 @@
     const find = (tag, re) => Array.from(document.querySelectorAll(tag)).find((e) => e.offsetWidth && re.test(nzLabel(e)));
     const names = (c) => { const k = countryKey(c); return c ? [countryEn(c), k].concat(k ? COUNTRIES[k].filter((x) => x.length > 3) : []) : []; };
     const chosen = (e) => !!e.querySelector(".mat-mdc-select-value-text");
-    const text = (re, value, check) => { const e = find("input[type=text],input[type=email]", re); if (!e || (e.value.trim() && !over)) return; if (value) setNative(e, translit(value)); done(e, !!value && !!e.value.trim() && !check); };
+    const text = (re, value, check) => { const e = Array.from(document.querySelectorAll("input")).find((x) => /^(text|email)$/.test(x.type) && x.offsetWidth && re.test(nzLabel(x))); if (!e || (e.value.trim() && !over)) return; if (value) setNative(e, translit(value)); done(e, !!value && !!e.value.trim() && !check); };
     const country = async (re, c) => { const e = find("mat-select", re); if (!e || (chosen(e) && !over)) return; done(e, await nzPick(e, names(c))); };
     const date = async (re, iso) => {
       const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/), box = Array.from(document.querySelectorAll("inz-date-picker")).find((b) => b.offsetWidth && re.test(plain(b.textContent)));
@@ -593,12 +594,14 @@
     await country(/^nationality/, v.citizenship); await sleep(1200); // страну выдачи паспорта портал ставит сам
     text(/enter your passport number/, String(v.passport_number || "").replace(/\s/g, "").toUpperCase());
     await date(/expiry date/, v.passport_expiry_date); await sleep(1200);
-    text(/family\/last name/, v.last_name_latin); text(/given name/, v.first_name_latin);
+    text(/^enter your family/, v.last_name_latin); text(/^enter your given/, v.first_name_latin);
     radio(/known by a different name/, v.other_names); await sleep(400);
+    // прежние имена в деле одним текстом: на фамилию и имя делит сотрудник
+    if (v.other_names === "yes") { text(/^other family/, ""); text(/^other given/, ""); }
     radio(/gender/, v.sex_word); await date(/date of birth/, v.birth_date);
-    text(/place of birth/, v.birth_place); await country(/country or territory of birth/, v.birth_country);
+    text(/^enter your place of birth/, v.birth_place); await country(/country or territory of birth/, v.birth_country);
     if (v.national_id) text(/national identity/, v.national_id);
-    text(/enter a valid email/, v.email); text(/confirm email/, v.email);
+    text(/^enter a valid email/, v.email); text(/^confirm email/, v.email);
     panel(payload, v, filled, unknown);
     return { filled, unknown, captcha: hasCaptcha() };
   }
