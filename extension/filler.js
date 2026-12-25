@@ -578,7 +578,8 @@
     const text = (re, value, check) => { const e = find("input[type=text],input[type=email]", re); if (!e || (e.value.trim() && !over)) return; if (value) setNative(e, translit(value)); done(e, !!value && !!e.value.trim() && !check); };
     const country = async (re, c) => { const e = find("mat-select", re); if (!e || (chosen(e) && !over)) return; done(e, await nzPick(e, names(c))); };
     const date = async (re, iso) => {
-      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/), all = Array.from(document.querySelectorAll("mat-select")).filter((e) => e.offsetWidth && re.test(nzLabel(e))).slice(-3);
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/), box = Array.from(document.querySelectorAll("inz-date-picker")).find((b) => b.offsetWidth && re.test(plain(b.textContent)));
+      const all = box ? Array.from(box.querySelectorAll("mat-select")) : [];
       if (all.length < 3 || (all.every(chosen) && !over)) return;
       const full = m && new Date(iso + "T00:00:00Z").toLocaleString("en", { month: "long", timeZone: "UTC" });
       const parts = m ? [m[3], full, m[1]] : ["", "", ""];
