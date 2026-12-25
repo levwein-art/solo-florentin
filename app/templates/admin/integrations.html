@@ -30,6 +30,7 @@
     {% endfor %}
     <button class="btn" type="submit">Сохранить</button>
   </form>
+  {% if it.i.slug == "meta" %}<form method="post" action="/admin/integrations/meta/import" class="inline">{{ token() }}<button class="btn btn-ghost btn-sm" type="submit">Взять страницу, Instagram и Threads из входа на meta.soloflorentin.de</button></form>{% endif %}
   {% if it.i.checkable %}<form method="post" action="/admin/integrations/{{ it.i.slug }}/check" class="inline">{{ token() }}<button class="btn btn-ghost btn-sm" type="submit">Проверить подключение</button></form>{% endif %}
 </section>
 {% endfor %}

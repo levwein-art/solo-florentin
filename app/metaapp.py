@@ -196,3 +196,34 @@ def cleanup(db: Session, days: int = 90) -> int:
             if datetime.fromtimestamp(f.stat().st_mtime, timezone.utc) < border:
                 f.unlink(missing_ok=True)
     return n
+
+
+# ---------- перенос входа в «Маркетинг» ----------
+
+def import_to_marketing(db: Session, user_id: str | None = None) -> tuple[bool, str]:
+    """Взять токены последнего входа на meta.soloflorentin.de и записать их в «Подключения → Meta»,
+    чтобы раздел «Маркетинг» публиковал от имени страницы, Instagram и Threads. Значения токенов не возвращаются."""
+    from . import integrations  # integrations импортирует marketing; здесь — без цикла
+
+    done: list[str] = []
+    fb = db.scalars(select(MetaConnection).where(MetaConnection.kind == "facebook")
+                    .order_by(MetaConnection.updated_at.desc())).first()
+    pages = (fb.data or {}).get("pages", []) if fb else []
+    page = next((p for p in pages if p.get("ig_id")), None) or (pages[0] if len(pages) == 1 else None)
+    if page and page.get("token"):
+        integrations.set_value(db, "META_PAGE_ID", str(page["id"]), user_id)
+        integrations.set_value(db, "META_PAGE_TOKEN", page["token"], user_id)
+        done.append(f"страница {page.get('name') or page['id']}")
+        if page.get("ig_id"):
+            integrations.set_value(db, "META_IG_USER_ID", str(page["ig_id"]), user_id)
+            done.append(f"Instagram @{page.get('ig_username') or page['ig_id']}")
+    th = db.scalars(select(MetaConnection).where(MetaConnection.kind == "threads")
+                    .order_by(MetaConnection.updated_at.desc())).first()
+    if th and (th.data or {}).get("token"):
+        integrations.set_value(db, "THREADS_USER_ID", th.external_id, user_id)
+        integrations.set_value(db, "THREADS_TOKEN", th.data["token"], user_id)
+        integrations.set_value(db, "THREADS_TOKEN_EXPIRES", th.data.get("expires", ""), user_id)
+        done.append(f"Threads @{th.name or th.external_id}")
+    if not done:
+        return False, "Нет входа на meta.soloflorentin.de: сначала войдите через Facebook и Threads"
+    return True, "Перенесено: " + ", ".join(done)

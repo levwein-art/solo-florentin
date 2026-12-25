@@ -344,7 +344,7 @@ def write_article(item: BlogItem, lang: str, issues: list[str] | None = None,
     )
     if issues:
         prompt += "\nVerbessere den Artikel, diese SEO-Prüfungen sind fehlgeschlagen:\n- " + "\n- ".join(issues)
-    answer = llm.complete(SYSTEM_PROMPT, [{"role": "user", "content": prompt}], max_tokens=2500, timeout=120.0)
+    answer = llm.complete(SYSTEM_PROMPT, [{"role": "user", "content": prompt}], max_tokens=8000, timeout=180.0)
     return _parse_answer(answer) if answer else None
 
 
