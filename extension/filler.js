@@ -476,7 +476,135 @@
     return { filled: a ? 1 : 0, unknown: a ? 0 : 1, captcha: hasCaptcha() };
   }
 
+  // Порталы, где страницы сменяются без перезагрузки: после «Далее», которое нажал человек, следующая заполняется сама.
+  let stepTimer = null;
+  function follow(stepOf, fill, payload) {
+    const own = document.documentElement.dataset.vcOwner = String(Date.now());
+    let last = "", busy = false;
+    const run = async (p) => { busy = true; last = stepOf(); try { return await fill(p); } finally { busy = false; } };
+    clearInterval(stepTimer);
+    stepTimer = setInterval(() => {
+      if (document.documentElement.dataset.vcOwner !== own) { clearInterval(stepTimer); return; }
+      const s = stepOf(); if (!busy && s && s !== last) run(Object.assign({}, payload, { overwrite: false }));
+    }, 700);
+    return run(payload);
+  }
+
+  // ---------- e-visa.gov.uz, e-виза Узбекистана (сверено 25.12.2026) ----------
+  const uzStep = () => inEl("infoCitizenship") ? "country" : inEl("applicantSurname") ? "person" : document.querySelectorAll("ngb-datepicker").length === 2 ? "dates" : "";
+  // календарь портала: ввод даты с клавиатуры он не принимает
+  async function uzCal(dp, iso) {
+    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m || !dp) return false;
+    const y = +m[1], mo = +m[2], sel = dp.querySelectorAll("select");
+    if (sel.length === 2) {
+      for (const [s, val] of [[sel[1], y], [sel[0], mo]]) {
+        if (!Array.from(s.options).some((o) => o.value === String(val))) return false;
+        s.value = String(val); s.dispatchEvent(new Event("change", { bubbles: true })); await sleep(150);
+      }
+    } else {
+      for (let i = 0; ; i++) {
+        const h = norm((dp.querySelector(".ngb-dp-month-name") || {}).textContent), hy = +(h.match(/\d{4}/) || [0])[0];
+        const hm = MONTHS.findIndex((_, k) => monthIs(h, k)) + 1;
+        if (!hy || !hm || i > 24) return false;
+        const diff = (y - hy) * 12 + mo - hm; if (!diff) break;
+        const b = dp.querySelectorAll(".ngb-dp-arrow-btn")[diff > 0 ? 1 : 0]; if (!b || b.disabled) return false;
+        b.click(); await sleep(150);
+      }
+    }
+    const day = Array.from(dp.querySelectorAll(".ngb-dp-day:not(.disabled):not(.hidden)")).find((d) => d.textContent.trim() === String(+m[3]));
+    if (!day) return false;
+    day.click(); await sleep(250); return true;
+  }
+  async function uzFill(payload) {
+    const v = derive(payload.values || {}), over = !!payload.overwrite, step = uzStep();
+    let filled = 0, unknown = 0;
+    const done = (el, ok) => { mark(el, ok); ok ? filled++ : unknown++; };
+    const text = (id, value) => { const e = inEl(id); if (!e || (e.value.trim() && !over)) return; if (value) setNative(e, translit(value)); done(e, !!value && !!e.value.trim()); };
+    const pick = async (id, fn) => {
+      const e = inEl(id); if (!e || (e.selectedIndex > 0 && !over)) return;
+      for (let i = 0; i < 20 && e.options.length < 2; i++) await sleep(200); // списки подгружаются по очереди
+      done(e, !!fn(e));
+    };
+    const value = (x) => (e) => { if (!x || !Array.from(e.options).some((o) => o.value === x)) return false; setNative(e, x); return e.value === x; };
+    const country = (x) => (e) => { const n = plain(countryEn(x)); const o = x && (Array.from(e.options).find((o) => plain(o.text) === n)); if (o) { setNative(e, o.value); return true; } return !!x && pickOption(e, x); };
+    if (step === "country") {
+      await pick("infoCitizenship", country(v.citizenship)); await sleep(500);
+      await pick("applicantDocType", value("1")); await sleep(500);
+      await pick("visaType", value({ single: "1", double: "2", multiple: "3" }[v.entries])); await sleep(500);
+      const p = plain(v.visa_purpose || v.purpose);
+      const t = inEl("visaType");
+      if (t && t.selectedIndex > 0) await pick("applicantPurposeVisit", value(/tour|турист|отдых|urlaub/.test(p) ? "1" : /business|geschaft|делов/.test(p) ? "2" : ""));
+    } else if (step === "dates") {
+      const dps = document.querySelectorAll("ngb-datepicker");
+      done(dps[0], await uzCal(dps[0], v.arrival_date)); done(dps[1], await uzCal(dps[1], v.departure_date));
+    } else if (step === "person") {
+      text("applicantSurname", v.last_name_latin); text("applicantName", v.first_name_latin);
+      // прежние фамилии в деле одним текстом: что из них фамилия, а что имя, решает сотрудник
+      const prev = inEl("applicantSurnameChanged"); if (prev && v.other_names === "yes") done(prev.closest("label") || prev.parentElement, false);
+      const sex = inEl(v.sex === "m" ? "applicantMale" : "applicantFemale"); if (sex && v.sex) { if (!sex.checked) sex.click(); done(sex.parentElement, sex.checked); }
+      text("applicantBirthday", v.birth_date && v.birth_date.split("-").reverse().join(".")); text("applicantBirthPlace", [v.birth_place, v.birth_country && countryEn(v.birth_country)].filter(Boolean).join(", "));
+      text("applicantDocSeriesNumber", String(v.passport_number || "").replace(/\s/g, ""));
+      for (const [name, iso] of [["dpIssueDate", v.passport_issue_date], ["dpExpiredDate", v.passport_expiry_date]]) {
+        const e = document.querySelector('[name="' + name + '"]'); if (!e || (e.value && !over)) continue;
+        const b = e.parentElement.querySelector("button"); if (!document.querySelector("ngb-datepicker") && b) { b.click(); await sleep(300); }
+        await uzCal(document.querySelector("ngb-datepicker"), iso);
+        done(e, !!e.value && !!iso && e.value.replace(/\D/g, "") === iso.split("-").reverse().join(""));
+        if (document.querySelector("ngb-datepicker") && b) { b.click(); await sleep(200); }
+      }
+      text("applicantPermanentResidence", v.home_address); text("applicantWorkPosition", [v.employer_name, v.job_title].filter(Boolean).join(", "));
+      text("applicantPhoneNumber", v.phone); text("applicantPreliminaryPlaceResidence", v.accommodation);
+    }
+    panel(payload, v, filled, unknown);
+    return { filled, unknown, captcha: hasCaptcha() };
+  }
+
+  // ---------- nzeta.immigration.govt.nz, NZeTA (сверено 25.12.2026): паспорт и данные человека, дальше фото и декларация ----------
+  const nzLabel = (el) => { let p = el; for (let i = 0; i < 7 && p; i++) { p = p.parentElement; const l = p && p.querySelector("label,.label,legend"); if (l && l.textContent.trim()) return plain(l.textContent); } return ""; };
+  async function nzPick(el, names) {
+    const want = names.map(plain).filter(Boolean); if (!want.length) return false;
+    (el.querySelector(".mat-mdc-select-trigger") || el).click();
+    let hit = null;
+    for (let i = 0; i < 15 && !hit; i++) { await sleep(150); const os = Array.from(document.querySelectorAll("mat-option")); hit = want.map((w) => os.find((o) => plain(o.textContent) === w)).find(Boolean); if (os.length > 1 && i > 3) break; }
+    if (hit) hit.click(); else { const back = document.querySelector(".cdk-overlay-backdrop"); if (back) back.click(); }
+    await sleep(400); return !!hit;
+  }
+  async function nzFill(payload) {
+    const v = derive(payload.values || {}), over = !!payload.overwrite;
+    let filled = 0, unknown = 0;
+    const done = (el, ok) => { mark(el, ok); ok ? filled++ : unknown++; };
+    const find = (tag, re) => Array.from(document.querySelectorAll(tag)).find((e) => e.offsetWidth && re.test(nzLabel(e)));
+    const names = (c) => { const k = countryKey(c); return c ? [countryEn(c), k].concat(k ? COUNTRIES[k].filter((x) => x.length > 3) : []) : []; };
+    const chosen = (e) => !!e.querySelector(".mat-mdc-select-value-text");
+    const text = (re, value, check) => { const e = find("input[type=text],input[type=email]", re); if (!e || (e.value.trim() && !over)) return; if (value) setNative(e, translit(value)); done(e, !!value && !!e.value.trim() && !check); };
+    const country = async (re, c) => { const e = find("mat-select", re); if (!e || (chosen(e) && !over)) return; done(e, await nzPick(e, names(c))); };
+    const date = async (re, iso) => {
+      const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/), all = Array.from(document.querySelectorAll("mat-select")).filter((e) => e.offsetWidth && re.test(nzLabel(e))).slice(-3);
+      if (all.length < 3 || (all.every(chosen) && !over)) return;
+      const full = m && new Date(iso + "T00:00:00Z").toLocaleString("en", { month: "long", timeZone: "UTC" });
+      const parts = m ? [m[3], full, m[1]] : ["", "", ""];
+      for (let i = 0; i < 3; i++) done(all[i], await nzPick(all[i], [parts[i]]));
+    };
+    const radio = (re, word) => {
+      const g = find("mat-radio-group", re); if (!g || (g.querySelector("input:checked") && !over)) return;
+      const b = word && Array.from(g.querySelectorAll("mat-radio-button")).find((x) => plain(x.textContent) === word), r = b && b.querySelector("input");
+      if (r && !r.checked) r.click(); done(g, !!r && r.checked);
+    };
+    await country(/^nationality/, v.citizenship); await sleep(1200); // страну выдачи паспорта портал ставит сам
+    text(/enter your passport number/, String(v.passport_number || "").replace(/\s/g, "").toUpperCase());
+    await date(/expiry date/, v.passport_expiry_date); await sleep(1200);
+    text(/family\/last name/, v.last_name_latin); text(/given name/, v.first_name_latin);
+    radio(/known by a different name/, v.other_names); await sleep(400);
+    radio(/gender/, v.sex_word); await date(/date of birth/, v.birth_date);
+    text(/place of birth/, v.birth_place); await country(/country or territory of birth/, v.birth_country);
+    if (v.national_id) text(/national identity/, v.national_id);
+    text(/enter a valid email/, v.email); text(/confirm email/, v.email);
+    panel(payload, v, filled, unknown);
+    return { filled, unknown, captcha: hasCaptcha() };
+  }
+
   window.__vcFill = function (payload) {
+    if (location.hostname === "e-visa.gov.uz" && uzStep()) return follow(uzStep, uzFill, payload);
+    if (location.hostname === "nzeta.immigration.govt.nz" && document.querySelector("mat-select")) return nzFill(payload);
     if (/(^|\.)etakenya\.go\.ke$/.test(location.hostname) && document.querySelector('a[phx-click="select_residence_country"]')) return keFill(payload);
     if (location.hostname === "evisa.gov.vn" && document.getElementById("basic_ttcnHo")) return vnFill(payload);
     if (location.hostname === "visa.kdmid.ru" && kdStep()) return kdStart(payload);

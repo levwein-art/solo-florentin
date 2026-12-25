@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Solo Florentin Portal Assistant",
   "short_name": "Solo Florentin",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Рабочий инструмент сотрудников Solo Florentin: вписывает данные дела в форму официального портала. Капчу, оплату и отправку делает сотрудник.",
   "action": {
     "default_popup": "popup.html",

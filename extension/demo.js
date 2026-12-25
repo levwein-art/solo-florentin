@@ -463,6 +463,15 @@ const DEMO_EXTRA = {
     service_key: "ke-eta-tourist", service: "Тестовое дело: eTA в Кению", country: "KE", portal: { name: "Kenya eTA", url: "https://etakenya.go.ke/" },
     values: { accommodation: "Hotel Test, Nairobi", ke_purpose: "Holiday", ke_visited_before: "no" },
   },
+  // гражданам Германии эта виза не нужна, портал их дальше не пускает: для пробы другое гражданство
+  "e-visa.gov.uz": {
+    service_key: "uz-visa", service: "Тестовое дело: e-виза в Узбекистан", country: "UZ", portal: { name: "Uzbekistan e-Visa", url: "https://e-visa.gov.uz/" },
+    values: { citizenship: "India", birth_country: "India", birth_place: "Mumbai", visa_purpose: "Tourism", accommodation: "Hotel Test, Tashkent" },
+  },
+  "nzeta.immigration.govt.nz": {
+    service_key: "nz-eta", service: "Тестовое дело: NZeTA", country: "NZ", portal: { name: "NZeTA", url: "https://nzeta.immigration.govt.nz/" },
+    values: { nz_transit: "no", q_nz_prison: "no" },
+  },
   "evisa.gov.vn": {
     service_key: "vn-evisa-single", service: "Тестовое дело: e-виза во Вьетнам, один въезд", country: "VN",
     portal: { name: "Vietnam National e-Visa", url: "https://evisa.gov.vn/" },
