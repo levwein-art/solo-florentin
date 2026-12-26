@@ -128,3 +128,17 @@ def test_with_ai_analysis_runs_and_original_is_deleted(make_session, monkeypatch
 
 def test_training_is_staff_only(make_session):
     assert make_session().c.get("/admin/training", follow_redirects=False).status_code in (303, 401, 403, 404)
+
+
+def test_recording_without_screenshots_and_window_titles_cleaned():
+    xml = XML.replace("<ScreenshotFileName>screenshot0001.JPEG</ScreenshotFileName>", "")
+    xml = xml.replace('Name="Reiseauftrag" ControlType="Fenster"', 'Name="Kunde: Petrova Anna" ControlType="Fenster"')
+    steps, _ = training.parse(_zip(xml))
+    assert len(steps) == 3 and not any(s["screenshot"] for s in steps)
+    blob = repr(steps)
+    for name in ("Müller", "Schmidt", "Petrova", "Anna"):
+        assert name not in blob
+    assert steps[0]["description"].endswith('in "‹окно›" geklickt')
+    assert steps[0]["path"].startswith("‹окно› (Fenster)")
+    assert training.window_title("Auftrag 4711 - Schmidt - Reiseauftrag") == "Reiseauftrag"
+    assert training.window_title("Reiseauftrag") == "Reiseauftrag"

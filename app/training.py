@@ -97,11 +97,32 @@ _WINDOW_TYPES = {"fenster", "window", "dialog", "окно", "dialogfeld", "titel
 BERLIN = ZoneInfo("Europe/Berlin")
 
 
+KNOWN_APPS = ("reiseauftrag", "access", "chrome", "edge", "firefox", "internet explorer", "outlook", "word", "excel",
+              "acrobat", "explorer", "p-touch", "ups", "elster", "anydesk", "visumcenter", "solo florentin")
+
+
+def window_title(name: str) -> str:
+    """Заголовки окон часто содержат клиента («Auftrag 4711 - Müller - Reiseauftrag», «Kunde: Müller»).
+    Простой заголовок без разделителей оставляем. Составной — только известную программу из него, иначе «‹окно›»."""
+    name = (name or "").strip()
+    if " - " not in name and ":" not in name.replace("://", ""):
+        return name
+    parts = [p.strip() for p in re.split(r" - |: ", name) if p.strip()]
+    known = [p for p in parts if any(a in p.lower() for a in KNOWN_APPS)]
+    return known[-1] if known else "‹окно›"
+
+
+_IN_WINDOW = re.compile(r'\b(in|im|auf|on|в)\s+"([^"]*)"', re.I)
+
+
+def clean_description(text: str) -> str:
+    """Описание шага psr: «... auf "Kunde (Bearbeiten)" in "Auftrag 4711 - Müller" geklickt» → заголовок окна укорачиваем."""
+    return redact(_IN_WINDOW.sub(lambda m: f'{m.group(1)} "{window_title(m.group(2))}"', text or ""))
+
+
 def _level(name: str, ctype: str) -> str:
-    """Заголовки окон часто содержат клиента («Auftrag 4711 - Müller - Reiseauftrag»): оставляем последнюю часть,
-    по правилам Windows это название программы."""
-    if ctype.lower() in _WINDOW_TYPES and " - " in name:
-        name = name.rsplit(" - ", 1)[-1]
+    if ctype.lower() in _WINDOW_TYPES:
+        name = window_title(name)
     name = redact(name)
     return f"{name} ({ctype})" if ctype else name
 
@@ -124,7 +145,7 @@ def _xml_steps(html: str) -> tuple[list[dict], datetime | None]:
             "time": (a.get("Time") or "")[:20],
             "program": redact(a.get("FileDescription") or a.get("FileName") or ""),
             "action": redact(a.findtext("Action") or ""),
-            "description": redact(a.findtext("Description") or ""),
+            "description": clean_description(a.findtext("Description") or ""),
             "path": " → ".join(_level(n, t) for n, t in levels if n or t)[:400],
             "screenshot": bool((a.findtext("ScreenshotFileName") or "").strip()),
         })
@@ -155,7 +176,7 @@ def _text_steps(html: str) -> list[dict]:
         desc = m.group(3)
         prog = re.search(r'"([^"]+)"\s*$', desc)
         steps.append({"n": int(m.group(1)), "time": redact(m.group(2).replace("\u200e", ""))[:20], "program": "",
-                      "action": "", "description": redact(desc), "path": redact(prog.group(1)) if prog else "",
+                      "action": "", "description": clean_description(desc), "path": redact(prog.group(1)) if prog else "",
                       "screenshot": True})
         if len(steps) >= MAX_STEPS:
             break
